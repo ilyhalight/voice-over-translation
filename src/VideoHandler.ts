@@ -22,6 +22,10 @@ import {
   workerHost,
 } from "./config/config";
 import { resolveOverlayMountTargets } from "./core/overlayMountTargets";
+import {
+  configureSafariAudio,
+  isMacSafariYouTube,
+} from "./core/safariYoutubeAudio";
 import { VOTTranslationHandler } from "./core/translationHandler";
 import { TranslationOrchestrator } from "./core/translationOrchestrator";
 import { VideoLifecycleController } from "./core/videoLifecycleController";
@@ -701,7 +705,22 @@ export class VideoHandler {
       preferAudio,
     });
     if (preferAudio && audioContext) {
-      (this.audioPlayer as any).audioContext = audioContext;
+      const initialContext = this.audioPlayer.audioContext;
+      this.audioPlayer.audioContext = audioContext;
+      if (isMacSafariYouTube(this.site.host)) {
+        if (initialContext && initialContext !== audioContext) {
+          void initialContext
+            .close()
+            .catch((err) =>
+              debug.log("Failed to close unused audio context", err),
+            );
+        }
+        configureSafariAudio(
+          this.audioPlayer,
+          audioContext,
+          !!this.data?.audioBooster,
+        );
+      }
     }
     return this;
   }

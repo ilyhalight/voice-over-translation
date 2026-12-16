@@ -1,6 +1,9 @@
 import YoutubeHelper from "@vot.js/ext/helpers/youtube";
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import { VOTVideoManager } from "../src/core/videoManager.ts";
+import { browserInfo } from "../src/utils/browserInfo";
+
+afterEach(() => vi.restoreAllMocks());
 
 const YOUTUBE_PLAYER_VOLUME_STORAGE_KEY = "yt-player-volume";
 
@@ -54,5 +57,31 @@ describe("VOTVideoManager YouTube volume writes", () => {
     } finally {
       YoutubeHelper.setVolume = originalSetVolume;
     }
+  });
+});
+
+describe("YouTube volume reads on macOS Safari", () => {
+  test("syncs the slider from the ducked media element even if YouTube reports full volume", () => {
+    vi.spyOn(YoutubeHelper, "getVolume").mockReturnValue(1);
+    vi.spyOn(YoutubeHelper, "isMuted").mockReturnValue(false);
+    const setVideoVolume = vi.fn();
+    const video = { volume: 0.15, muted: false };
+    const handler = {
+      site: { host: "youtube" },
+      video,
+      uiManager: {
+        votOverlayView: { overlayViewControls: { setVideoVolume } },
+      },
+    };
+    vi.spyOn(browserInfo, "browser", "get").mockReturnValue({ name: "Safari" });
+    vi.spyOn(browserInfo, "os", "get").mockReturnValue({ name: "macOS" });
+    const manager = new VOTVideoManager(handler as any);
+    manager.syncVideoVolumeSlider();
+    expect(setVideoVolume).toHaveBeenLastCalledWith(15);
+    video.muted = true;
+    manager.syncVideoVolumeSlider();
+    expect(setVideoVolume).toHaveBeenLastCalledWith(0);
+    handler.site.host = "googledrive";
+    expect(manager.getVideoVolume()).toBe(1);
   });
 });

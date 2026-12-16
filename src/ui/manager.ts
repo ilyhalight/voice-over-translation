@@ -1,6 +1,10 @@
 import { matchesMedia } from "#utils/inputDevice.ts";
 import logger from "#utils/logger.ts";
 import { ACTUAL_COMPAT_VERSION, repositoryUrl } from "../config/config";
+import {
+  configureSafariAudio,
+  isMacSafariYouTube,
+} from "../core/safariYoutubeAudio";
 import { t } from "../localization/localizationProvider";
 import { captureException } from "../modules/telemetry/client";
 import {
@@ -378,7 +382,15 @@ export class UIManager {
 
         await this.videoHandler.refreshAutoSubtitlesForCurrentLangPair();
       })
-      .addEventListener("change:audioBooster", () => {
+      .addEventListener("change:audioBooster", (checked) => {
+        const handler = this.videoHandler;
+        if (handler?.audioPlayer && isMacSafariYouTube(handler.site.host)) {
+          configureSafariAudio(
+            handler.audioPlayer,
+            handler.audioContext,
+            checked,
+          );
+        }
         const overlayViewControls = this.votOverlayView.overlayViewControls;
         if (!overlayViewControls) {
           return;
