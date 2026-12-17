@@ -22,10 +22,7 @@ import {
   workerHost,
 } from "./config/config";
 import { resolveOverlayMountTargets } from "./core/overlayMountTargets";
-import {
-  configureSafariAudio,
-  isMacSafariYouTube,
-} from "./core/safariYoutubeAudio";
+import { isMacSafariYouTube } from "./core/safariYoutubeAudio";
 import { VOTTranslationHandler } from "./core/translationHandler";
 import { TranslationOrchestrator } from "./core/translationOrchestrator";
 import { VideoLifecycleController } from "./core/videoLifecycleController";
@@ -678,8 +675,8 @@ export class VideoHandler {
    * Determines if audio should be preferred.
    * @returns {boolean} True if audio is preferred.
    */
-  getPreferAudio() {
-    if (!this.getAudioContext()) return true;
+  getPreferAudio(hasAudioContext = !!this.getAudioContext()) {
+    if (!hasAudioContext) return true;
     if (!this.data) return true;
     if (!this.data.newAudioPlayer) return true;
     if (this.videoData?.isStream) return true;
@@ -692,10 +689,13 @@ export class VideoHandler {
    * @returns {VideoHandler} The VideoHandler instance.
    */
   createPlayer() {
-    const preferAudio = this.getPreferAudio();
-    const audioContext = this.getAudioContext();
+    const safari = isMacSafariYouTube(this.site.host);
+    const audioContext = safari ? undefined : this.getAudioContext();
+    const preferAudio = this.getPreferAudio(
+      safari ? this.isAudioContextSupported : !!audioContext,
+    );
     debug.log("preferAudio:", preferAudio);
-    this.audioPlayer = new Chaimu({
+    const options = {
       video: this.video,
       debug: Boolean(DEBUG_MODE),
       fetchFn: GM_fetch,
@@ -703,24 +703,11 @@ export class VideoHandler {
         timeout: 0,
       },
       preferAudio,
-    });
+      nativeOutput: safari && preferAudio && !this.data?.audioBooster,
+    };
+    this.audioPlayer = new Chaimu(options);
     if (preferAudio && audioContext) {
-      const initialContext = this.audioPlayer.audioContext;
-      this.audioPlayer.audioContext = audioContext;
-      if (isMacSafariYouTube(this.site.host)) {
-        if (initialContext && initialContext !== audioContext) {
-          void initialContext
-            .close()
-            .catch((err) =>
-              debug.log("Failed to close unused audio context", err),
-            );
-        }
-        configureSafariAudio(
-          this.audioPlayer,
-          audioContext,
-          !!this.data?.audioBooster,
-        );
-      }
+      (this.audioPlayer as any).audioContext = audioContext;
     }
     return this;
   }

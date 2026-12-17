@@ -2,8 +2,8 @@ import { matchesMedia } from "#utils/inputDevice.ts";
 import logger from "#utils/logger.ts";
 import { ACTUAL_COMPAT_VERSION, repositoryUrl } from "../config/config";
 import {
-  configureSafariAudio,
   isMacSafariYouTube,
+  syncSafariAudioOutput,
 } from "../core/safariYoutubeAudio";
 import { t } from "../localization/localizationProvider";
 import { captureException } from "../modules/telemetry/client";
@@ -385,10 +385,9 @@ export class UIManager {
       .addEventListener("change:audioBooster", (checked) => {
         const handler = this.videoHandler;
         if (handler?.audioPlayer && isMacSafariYouTube(handler.site.host)) {
-          configureSafariAudio(
-            handler.audioPlayer,
-            handler.audioContext,
-            checked,
+          this.runDetached(
+            syncSafariAudioOutput(handler.audioPlayer.player, checked),
+            "Failed to switch translation audio output",
           );
         }
         const overlayViewControls = this.votOverlayView.overlayViewControls;

@@ -23,7 +23,6 @@ import type { VideoHandler } from "../VideoHandler";
 import VOTLocalizedError from "../VOTLocalizedError";
 import { normalizeMediaProxyHost } from "../videoHandler/modules/proxyShared";
 import { isExternalVolumeHost } from "./hostPolicies";
-import { isMacSafariYouTube } from "./safariYoutubeAudio";
 
 const FORCED_DETECTED_LANGUAGE_BY_HOST: Record<string, RequestLang> = {
   rutube: "ru",
@@ -625,14 +624,6 @@ export class VOTVideoManager {
   getVideoVolume() {
     const video = this.videoHandler.video;
     if (!video) return undefined;
-
-    // YouTube can keep reporting 100% after Safari applies ducking to the video.
-    if (
-      isMacSafariYouTube(this.videoHandler.site.host) &&
-      Number.isFinite(video.volume)
-    ) {
-      return snapVolume01(video.volume);
-    }
 
     if (isExternalVolumeHost(this.videoHandler.site.host)) {
       const extVolume = YoutubeHelper.getVolume();
