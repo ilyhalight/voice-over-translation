@@ -689,13 +689,13 @@ export class VideoHandler {
    * @returns {VideoHandler} The VideoHandler instance.
    */
   createPlayer() {
-    const safari = isMacSafariYouTube(this.site.host);
-    const audioContext = safari ? undefined : this.getAudioContext();
+    const isSafariYT = isMacSafariYouTube(this.site.host);
+    const audioContext = isSafariYT ? undefined : this.getAudioContext();
     const preferAudio = this.getPreferAudio(
-      safari ? this.isAudioContextSupported : !!audioContext,
+      isSafariYT ? this.isAudioContextSupported : !!audioContext,
     );
     debug.log("preferAudio:", preferAudio);
-    const options = {
+    this.audioPlayer = new Chaimu({
       video: this.video,
       debug: Boolean(DEBUG_MODE),
       fetchFn: GM_fetch,
@@ -703,11 +703,10 @@ export class VideoHandler {
         timeout: 0,
       },
       preferAudio,
-      nativeOutput: safari && preferAudio && !this.data?.audioBooster,
-    };
-    this.audioPlayer = new Chaimu(options);
+      nativeOutput: isSafariYT && preferAudio && !this.data?.audioBooster,
+    });
     if (preferAudio && audioContext) {
-      (this.audioPlayer as any).audioContext = audioContext;
+      this.audioPlayer.audioContext = audioContext;
     }
     return this;
   }

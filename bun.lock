@@ -11,7 +11,7 @@
         "@vot.js/shared": "^3.3.0",
         "astring": "1.9.0",
         "bowser": "^2.15.0",
-        "chaimu": "^1.1.0",
+        "chaimu": "^1.2.0",
         "googlevideo": "^5.0.1",
         "meriyah": "7.4.0",
         "solid-js": "^1.9.19",
@@ -613,7 +613,7 @@
 
     "chai": ["chai@6.3.0", "", {}, "sha512-XWAtwJ6OHO+tj0EKCs0Y2UamnyOxseZWltU4x2U2wh8g4AigdjwvtUjvLP2tqkA/avxHEtzxNaqGq/YGNwckKg=="],
 
-    "chaimu": ["chaimu@1.1.0", "", {}, "sha512-lctamq+xsBJzy5gr/RjtVzUp7ByWZVdOxnh28jkOe49h/B+DENh5qRf3E01jLbrekncNUQJ2B7jgd/yzVBSeTQ=="],
+    "chaimu": ["chaimu@1.2.0", "", {}, "sha512-s0fIFfsB9zmS2L2wr1B0cRtuz2s7DBQwdZBPsWmlHAlxHg/kxDrIp+3Ekh9c7lm2w8PSYZz19fUNaikaROe4Pw=="],
 
     "chalk": ["chalk@5.6.2", "", {}, "sha512-7NzBL0rN6fMUW+f7A6Io4h40qQlG+xGmtMxfbnH/K7TAtt8JQWVQK+6g0UXKMeVJoyV5EkkNsErQ8pVD3bLHbA=="],
 

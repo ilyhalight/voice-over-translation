@@ -13,7 +13,6 @@ export async function syncSafariAudioOutput(
   player: Chaimu["player"],
   booster: boolean,
 ) {
-  // Chaimu 1.1.0 and the decoded player do not expose output switching.
   if (
     "setNativeOutput" in player &&
     typeof player.setNativeOutput === "function"

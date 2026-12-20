@@ -87,7 +87,7 @@
     "@vot.js/shared": "^3.3.0",
     "astring": "1.9.0",
     "bowser": "^2.15.0",
-    "chaimu": "^1.1.0",
+    "chaimu": "^1.2.0",
     "googlevideo": "^5.0.1",
     "meriyah": "7.4.0",
     "solid-js": "^1.9.19"
