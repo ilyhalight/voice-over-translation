@@ -170,7 +170,6 @@
     "*://bsky.app/*",
     "*://dai.ly/*",
     "*://*.ted.com/*",
-    "*://ted.com/*",
     "*://*/*.mp4*",
     "*://*/*.webm*"
   ],
@@ -223,6 +222,7 @@
     "vot-worker.vtrans.eu.cc",
     "ingest.nirel.cc",
     "kinopoisk.ru",
-    "api.bilibili.com"
+    "api.bilibili.com",
+    "ted.com"
   ]
 }
