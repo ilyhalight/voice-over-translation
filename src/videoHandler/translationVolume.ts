@@ -110,11 +110,8 @@ export function safeSetPlayerVolume(
   const gainNode = player.gainNode;
   if (gainNode?.gain) {
     const normalizedGain = normalizeGainVolume(volume);
+    player.volume = normalizedGain;
     setAudioParamInstant(gainNode.gain, normalizedGain, gainNode.context);
-    if ("storedVolume" in player) {
-      (player as GainBackedPlayer & { storedVolume?: number }).storedVolume =
-        normalizedGain;
-    }
     const media = player.audio ?? player.audioElement;
     if (media) {
       ensureUnityMediaVolumeGuard(player, media);
