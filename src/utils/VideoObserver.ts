@@ -1,31 +1,11 @@
+import { isAdMarkerElement, isInsideAdMarker } from "./adMarkers";
 import debug from "./debug";
-import { someComposedAncestor } from "./domTraversal";
 import { getNowMs } from "./environment";
 import { EventImpl } from "./eventImpl";
 import {
   createIntervalIdleChecker,
   type IntervalIdleChecker,
 } from "./intervalIdleChecker";
-
-const AD_ATTRS = ["class", "id", "title"] as const;
-const AD_KEYWORDS = [
-  "advertise",
-  "advertisement",
-  "promo",
-  "sponsor",
-  "banner",
-  "commercial",
-  "preroll",
-  "midroll",
-  "postroll",
-  "ad-container",
-  "sponsored",
-] as const;
-const AD_KEYWORD_PATTERN = new RegExp(
-  AD_KEYWORDS.map((keyword) =>
-    keyword.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`),
-  ).join("|"),
-);
 
 type HTMLVideoWithAudioMetadata = HTMLVideoElement & {
   audioTracks?: { length: number };
@@ -175,27 +155,6 @@ export class VideoObserver {
     this.intervalIdleChecker = intervalIdleChecker;
   }
 
-  private static containsAdKeyword(value: string): boolean {
-    return value.length > 0 && AD_KEYWORD_PATTERN.test(value);
-  }
-
-  private isAdRelated(element: Element): boolean {
-    for (const attr of AD_ATTRS) {
-      const rawValue = element.getAttribute(attr);
-      if (!rawValue) continue;
-
-      if (VideoObserver.containsAdKeyword(rawValue.toLowerCase())) {
-        return true;
-      }
-    }
-
-    return false;
-  }
-
-  private isInsideAd(video: HTMLVideoElement): boolean {
-    return someComposedAncestor(video, (p) => this.isAdRelated(p as Element));
-  }
-
   private getCapturedAudioTrackCount(video: HTMLVideoElement): number | null {
     const candidate = video as HTMLVideoWithCaptureStream;
     const captureStream = candidate.captureStream ?? candidate.mozCaptureStream;
@@ -275,8 +234,9 @@ export class VideoObserver {
   }
 
   private isValidVideo(video: HTMLVideoElement): boolean {
-    if (this.isAdRelated(video)) return false;
-    if (this.isInsideAd(video)) return false;
+    if (isAdMarkerElement(video) || isInsideAdMarker(video)) {
+      return false;
+    }
 
     if (!this.hasAudio(video)) {
       debug.log("Ignoring video without audio:", video);
