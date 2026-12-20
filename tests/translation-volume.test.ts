@@ -55,14 +55,24 @@ function createMockGainPlayer(options?: {
 
   const context = { currentTime };
   const media = { volume: initialMediaVolume, muted: initialMuted };
-  const player: Record<string, unknown> = {
-    volume: initialGain,
-    storedVolume: initialGain,
+  let storedVolume = initialGain;
+  const gainNode = {
+    context,
+    gain,
+  } as unknown as GainNode;
+  const player = {
+    get storedVolume() {
+      return storedVolume;
+    },
+    set volume(value: number) {
+      storedVolume = value;
+      gain.value = value;
+    },
+    get volume() {
+      return storedVolume;
+    },
     [mediaProp]: media,
-    gainNode: {
-      context,
-      gain,
-    } as unknown as GainNode,
+    gainNode,
   };
 
   return {
