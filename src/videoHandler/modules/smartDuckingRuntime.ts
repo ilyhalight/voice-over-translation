@@ -467,7 +467,8 @@ function smartDuckingTick(handler: VideoHandler): void {
   const currentVideoVolume = handler.getVideoVolume();
 
   const hostVideo = handler.video;
-  const hostVideoActive = !(hostVideo && (hostVideo.paused || hostVideo.ended));
+  const hostVideoActive =
+    !(hostVideo && (hostVideo.paused || hostVideo.ended)) && !handler.isMuted();
   const duckingStrength =
     clamp(
       handler.data?.smartDuckingStrength ?? DEFAULT_SMART_DUCKING_STRENGTH,

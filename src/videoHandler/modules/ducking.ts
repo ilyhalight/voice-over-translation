@@ -1,5 +1,9 @@
 import { clamp } from "#utils/number.ts";
-import { snapVolume01Towards, VIDEO_VOLUME_STEP_01 } from "../../utils/volume";
+import {
+  snapVolume01,
+  snapVolume01Towards,
+  VIDEO_VOLUME_STEP_01,
+} from "../../utils/volume";
 
 const VOLUME_MIN_01 = 0;
 const VOLUME_MAX_01 = 1;
@@ -166,13 +170,18 @@ function resolveBaseline(
   volumeOnStart: number | null | undefined,
   config: SmartDuckingConfig,
 ): number {
-  if (
-    runtime.isDucked &&
-    isFiniteNumber(runtime.lastApplied) &&
-    Math.abs(currentVideoVolume - runtime.lastApplied) >
-      config.externalBaselineDelta01
-  ) {
-    runtime.baseline = currentVideoVolume;
+  if (runtime.isDucked && isFiniteNumber(runtime.lastApplied)) {
+    const externalDelta =
+      Math.abs(currentVideoVolume - runtime.lastApplied) >
+      config.externalBaselineDelta01;
+    // An explicit zero falls within externalBaselineDelta01 when ducked to 1-2%;
+    // compare against the snapped value that setVideoVolume actually writes.
+    const externalZero =
+      currentVideoVolume === 0 &&
+      snapVolume01(runtime.lastApplied, "nearest", config.volumeStep01) > 0;
+    if (externalDelta || externalZero) {
+      runtime.baseline = currentVideoVolume;
+    }
   }
 
   if (!runtime.isDucked) {

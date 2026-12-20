@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import {
   computeSmartDuckingStep,
   initSmartDuckingRuntime,
@@ -365,6 +365,126 @@ describe("smart ducking engine", () => {
     expect(withoutBaseline.kind).toBe("stop");
     if (withoutBaseline.kind === "stop") {
       expect(withoutBaseline.restoreVolume).toBe(0.6);
+    }
+  });
+
+  test("external zero overrides baseline even when ducked within delta tolerance", () => {
+    const config: SmartDuckingConfig = {
+      ...INSTANT_CONFIG,
+      holdMs: 100,
+    };
+    const state: TickState = {
+      nowMs: 0,
+      currentVolume: 0.05,
+      runtime: initSmartDuckingRuntime(0.05),
+    };
+
+    runTick(
+      state,
+      { rms: 0.05, duckingStrength01: 0.8, volumeOnStart: 0.05 },
+      config,
+    );
+    expect(state.runtime.isDucked).toBe(true);
+    expect(state.currentVolume).toBe(0.01);
+
+    state.nowMs += 50;
+    runTick(
+      state,
+      {
+        rms: 0,
+        currentVideoVolume: 0,
+        duckingStrength01: 0.8,
+        volumeOnStart: 0.05,
+      },
+      config,
+    );
+
+    state.nowMs += 200;
+    runTick(
+      state,
+      { rms: 0, duckingStrength01: 0.8, volumeOnStart: 0.05 },
+      config,
+    );
+
+    expect(state.runtime.baseline).toBe(0);
+    expect(state.currentVolume).toBe(0);
+  });
+
+  test("sub-step zero from ducking itself keeps the baseline", () => {
+    const config: SmartDuckingConfig = {
+      ...INSTANT_CONFIG,
+      holdMs: 100,
+    };
+    const state: TickState = {
+      nowMs: 0,
+      currentVolume: 0.05,
+      runtime: initSmartDuckingRuntime(0.05),
+    };
+
+    // 0.05 * (1 - 0.92) = 0.004, which snaps to 0 when written via setVideoVolume.
+    const duckDecision = runTick(
+      state,
+      { rms: 0.05, duckingStrength01: 0.92, volumeOnStart: 0.05 },
+      config,
+    );
+    expect(duckDecision.kind).toBe("apply");
+
+    state.nowMs += 50;
+    runTick(
+      state,
+      {
+        rms: 0.05,
+        currentVideoVolume: 0,
+        duckingStrength01: 0.92,
+        volumeOnStart: 0.05,
+      },
+      config,
+    );
+
+    expect(state.runtime.baseline).toBe(0.05);
+  });
+
+  test("smart ducking tick does not write video volume while muted", async () => {
+    (globalThis as unknown as { DEBUG_MODE: boolean }).DEBUG_MODE = false;
+    vi.useFakeTimers();
+
+    try {
+      const { setupAudioSettings, stopSmartVolumeDucking } = await import(
+        "../src/videoHandler/modules/smartDuckingRuntime.ts"
+      );
+      const volumeWrites: number[] = [];
+      let currentVolume = 0.05;
+      const handler = {
+        data: {
+          enabledAutoVolume: true,
+          syncVolume: false,
+          enabledSmartDucking: true,
+          smartDuckingStrength: 50,
+        },
+        audioPlayer: {
+          player: {
+            volume: 1,
+            audio: { paused: false, muted: false, volume: 1 },
+          },
+        },
+        video: { paused: false, ended: false },
+        hasActiveSource: () => true,
+        getVideoVolume: () => currentVolume,
+        isMuted: () => true,
+        setVideoVolume: (volume: number) => {
+          currentVolume = volume;
+          volumeWrites.push(volume);
+        },
+        setVideoMuted: () => {},
+      } as any;
+
+      setupAudioSettings.call(handler);
+      vi.advanceTimersByTime(400);
+      stopSmartVolumeDucking(handler);
+
+      expect(volumeWrites).toEqual([]);
+    } finally {
+      vi.useRealTimers();
     }
   });
 });
