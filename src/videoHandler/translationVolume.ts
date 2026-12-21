@@ -1,4 +1,5 @@
 import { clamp } from "../utils/number";
+import { volume01ToPercent } from "../utils/volume";
 
 type MediaElementLike = {
   volume: number;
@@ -13,7 +14,16 @@ type GainBackedPlayer = {
   audioElement?: MediaElementLike;
 };
 
-const guardedMediaElements = new WeakSet<object>();
+const MEDIA_VOLUME_RESTORE_BUDGET = 3;
+const MEDIA_VOLUME_STABLE_WINDOW_MS = 1_000;
+
+type MediaVolumeGuardState = {
+  restoring: boolean;
+  restoresLeft: number;
+  stableSince?: number;
+};
+
+const mediaVolumeGuards = new WeakMap<object, MediaVolumeGuardState>();
 
 // Infinity must not reach AudioParam (TypeError) or saturate to max volume.
 function normalizeMediaElementVolume(volume: number): number {
@@ -48,58 +58,108 @@ function setAudioParamInstant(
     try {
       param.setValueAtTime(value, now);
     } catch {
-      // Intrinsic param.value is already updated above.
+      // The direct assignment still takes effect if scheduling fails.
     }
   }
 }
 
+function getPlayerMedia(
+  player: GainBackedPlayer,
+): MediaElementLike | undefined {
+  return player.audio ?? player.audioElement;
+}
+
+function restoreMediaVolume(media: MediaElementLike): void {
+  const state = mediaVolumeGuards.get(media);
+  if (!state) {
+    media.volume = 1;
+    return;
+  }
+
+  if (state.restoring) {
+    return;
+  }
+
+  if (media.volume === 1) {
+    state.stableSince ??= Date.now();
+    return;
+  }
+
+  const now = Date.now();
+  if (
+    state.stableSince !== undefined &&
+    now - state.stableSince >= MEDIA_VOLUME_STABLE_WINDOW_MS
+  ) {
+    state.restoresLeft = MEDIA_VOLUME_RESTORE_BUDGET;
+  }
+
+  if (state.restoresLeft <= 0) {
+    state.stableSince = undefined;
+    return;
+  }
+
+  state.restoresLeft -= 1;
+  state.restoring = true;
+  try {
+    media.volume = 1;
+  } finally {
+    state.restoring = false;
+  }
+
+  // An extension can synchronously undo the write before the setter returns.
+  state.stableSince = media.volume === 1 ? now : undefined;
+}
+
 /**
- * Keeps the underlying media element at unity gain while a GainNode drives
- * translation volume. Third-party volume-control extensions often hook
- * `HTMLMediaElement.prototype.volume` and mirror the video's volume onto the
- * hidden translation `<audio>`, causing double attenuation (`video * gain`).
+ * The GainNode already controls loudness, so lowering the element volume
+ * would attenuate the translation twice.
+ * Retries are bounded because extensions can undo every correction.
  */
-function ensureUnityMediaVolumeGuard(
+function ensureMediaVolumeGuard(
   player: GainBackedPlayer,
   media: MediaElementLike,
 ): void {
   if (
-    guardedMediaElements.has(media) ||
+    mediaVolumeGuards.has(media) ||
     typeof media.addEventListener !== "function"
   ) {
     return;
   }
 
-  guardedMediaElements.add(media);
-
-  let restoring = false;
-  let burstStartMs = 0;
-  let burstCount = 0;
-  const BURST_WINDOW_MS = 100;
-  const MAX_RESTORES_PER_WINDOW = 60;
+  mediaVolumeGuards.set(media, {
+    restoring: false,
+    restoresLeft: MEDIA_VOLUME_RESTORE_BUDGET,
+    stableSince: media.volume === 1 ? Date.now() : undefined,
+  });
 
   media.addEventListener("volumechange", () => {
-    if (restoring || !player.gainNode?.gain || media.volume === 1) {
+    if (!player.gainNode?.gain) {
       return;
     }
 
-    const now = Date.now();
-    if (now - burstStartMs > BURST_WINDOW_MS) {
-      burstStartMs = now;
-      burstCount = 0;
-    }
-    if (burstCount >= MAX_RESTORES_PER_WINDOW) {
-      return;
-    }
-
-    burstCount += 1;
-    restoring = true;
-    try {
-      media.volume = 1;
-    } finally {
-      restoring = false;
-    }
+    restoreMediaVolume(media);
   });
+}
+
+export function rearmMediaVolumeGuard(
+  player: GainBackedPlayer | undefined,
+): void {
+  if (!player) {
+    return;
+  }
+
+  const media = getPlayerMedia(player);
+  const state = media ? mediaVolumeGuards.get(media) : undefined;
+  if (!media || !state) {
+    return;
+  }
+
+  state.restoresLeft = MEDIA_VOLUME_RESTORE_BUDGET;
+
+  // With unlinked sliders, changing the video may trigger no audio update.
+  if (player.gainNode?.gain) {
+    restoreMediaVolume(media);
+  }
 }
 
 // #1650
@@ -112,14 +172,14 @@ export function safeSetPlayerVolume(
     const normalizedGain = normalizeGainVolume(volume);
     player.volume = normalizedGain;
     setAudioParamInstant(gainNode.gain, normalizedGain, gainNode.context);
-    const media = player.audio ?? player.audioElement;
+    const media = getPlayerMedia(player);
     if (media) {
-      ensureUnityMediaVolumeGuard(player, media);
+      ensureMediaVolumeGuard(player, media);
       if ("muted" in media) {
         media.muted = normalizedGain === 0;
       }
       if (media.volume !== 1) {
-        media.volume = 1;
+        restoreMediaVolume(media);
       }
     }
     return;
@@ -127,10 +187,36 @@ export function safeSetPlayerVolume(
 
   const normalizedVolume = normalizeMediaElementVolume(volume);
   player.volume = normalizedVolume;
-  const media = player.audio ?? player.audioElement;
+  const media = getPlayerMedia(player);
   if (media && "muted" in media) {
     media.muted = normalizedVolume === 0;
   }
+}
+
+/**
+ * AutoVolume sets both muted and volume = 0 to silence only the original.
+ * A native mute with a nonzero volume also silences the linked translation.
+ */
+export function isLinkedPlaybackMuted(
+  syncVolume: boolean | undefined,
+  muted: boolean | undefined,
+  rawVideoVolume: number,
+): boolean {
+  return Boolean(syncVolume && muted) && rawVideoVolume > 0;
+}
+
+/**
+ * A zero baseline would turn unmuting into a volume increase.
+ */
+export function resolveLinkedVideoPercent(
+  syncVolume: boolean | undefined,
+  muted: boolean | undefined,
+  rawVideoVolume: number,
+  displayedPercent: number,
+): number {
+  return isLinkedPlaybackMuted(syncVolume, muted, rawVideoVolume)
+    ? volume01ToPercent(rawVideoVolume)
+    : displayedPercent;
 }
 
 export function applyTranslationPlaybackVolume(

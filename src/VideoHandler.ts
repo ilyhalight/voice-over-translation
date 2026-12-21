@@ -101,6 +101,10 @@ import {
 } from "./videoHandler/modules/translation";
 import { ensureCountryCode, getCountryCode } from "./videoHandler/shared";
 import {
+  isLinkedPlaybackMuted,
+  resolveLinkedVideoPercent,
+} from "./videoHandler/translationVolume";
+import {
   type ApplyVolumeLinkDeltaResult,
   applyVolumeLinkDelta,
   syncTranslationLinkSnapshot,
@@ -1066,28 +1070,24 @@ export class VideoHandler {
    * Keeps internal syncVolume state aligned with observed/programmatic video-volume changes.
    */
   onVideoVolumeSliderSynced(volumePercent: number) {
-    const normalized = clampPercentInt(volumePercent);
-
-    if (!this.volumeLinkState.initialized) {
-      syncVideoLinkSnapshot(this.volumeLinkState, normalized);
+    const displayed = clampPercentInt(volumePercent);
+    if (!this.data?.syncVolume || !this.hasActiveSource()) {
+      syncVideoLinkSnapshot(this.volumeLinkState, displayed);
       return;
     }
 
-    if (
-      this.data?.syncVolume &&
-      this.hasActiveSource() &&
-      !this.isLikelyInternalVideoVolumeChange(normalized)
+    // Unmuting must not replay volume changes made while muted.
+    const volume = this.video.volume;
+    if (isLinkedPlaybackMuted(this.data.syncVolume, this.isMuted(), volume)) {
+      syncVideoLinkSnapshot(this.volumeLinkState, volume01ToPercent(volume));
+    } else if (
+      !this.volumeLinkState.initialized ||
+      this.isLikelyInternalVideoVolumeChange(displayed)
     ) {
-      return;
+      syncVideoLinkSnapshot(this.volumeLinkState, displayed);
     }
-
-    syncVideoLinkSnapshot(this.volumeLinkState, normalized);
   }
 
-  /**
-   * Keeps internal translation-volume snapshot aligned when syncVolume is
-   * temporarily disabled, so re-enabling link mode does not apply stale deltas.
-   */
   onTranslationVolumeSliderSynced(volumePercent: number) {
     syncTranslationLinkSnapshot(this.volumeLinkState, volumePercent);
   }
@@ -1097,7 +1097,15 @@ export class VideoHandler {
    * Useful when toggling syncVolume on/off to avoid stale delta state.
    */
   resetVolumeLinkState(videoPercent: number, translationPercent: number): void {
-    syncVideoLinkSnapshot(this.volumeLinkState, videoPercent);
+    syncVideoLinkSnapshot(
+      this.volumeLinkState,
+      resolveLinkedVideoPercent(
+        this.data?.syncVolume,
+        this.isMuted(),
+        this.video.volume,
+        videoPercent,
+      ),
+    );
     syncTranslationLinkSnapshot(this.volumeLinkState, translationPercent);
     this.volumeLinkState.initialized = true;
   }
@@ -1145,6 +1153,20 @@ export class VideoHandler {
     const overlayViewControls =
       this.uiManager.votOverlayView?.overlayViewControls;
     if (!overlayViewControls) {
+      return undefined;
+    }
+
+    // A linked write could unmute the video or make the translation
+    // audible by lowering the video volume to zero.
+    if (
+      fromType === "translation" &&
+      isLinkedPlaybackMuted(
+        this.data?.syncVolume,
+        this.isMuted(),
+        this.video.volume,
+      )
+    ) {
+      this.onTranslationVolumeSliderSynced(newVolume);
       return undefined;
     }
 
