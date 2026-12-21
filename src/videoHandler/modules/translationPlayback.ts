@@ -13,7 +13,11 @@ import debug from "../../utils/debug";
 import { toErrorMessage } from "../../utils/errors";
 import type { VideoHandler } from "../../VideoHandler";
 import VOTLocalizedError from "../../VOTLocalizedError";
-import { applyTranslationPlaybackVolume } from "../translationVolume";
+import {
+  applyTranslationPlaybackVolume,
+  isLinkedPlaybackMuted,
+  rearmMediaVolumeGuard,
+} from "../translationVolume";
 import {
   isYandexAudioUrlOrProxy,
   proxifyYandexAudioUrl,
@@ -73,7 +77,10 @@ async function resumePlayerAudioContextIfNeeded(
   return result;
 }
 
-const translationSourceOwners = new WeakMap<object, ActionContext | undefined>();
+const translationSourceOwners = new WeakMap<
+  object,
+  ActionContext | undefined
+>();
 
 async function rollbackStaleAppliedSourceIfStillCurrent(
   handler: VideoHandler,
@@ -512,6 +519,8 @@ export async function updateTranslation(
   }
 
   this.clearVolumeLinkState();
+  // Reloading the same URL can reuse an element that exhausted its retries.
+  rearmMediaVolumeGuard(this.audioPlayer?.player);
   this.setupAudioSettings();
   this.transformBtn("success", getTranslationActiveVoiceLabel(usedLivelyVoice));
   this.afterUpdateTranslation(resolvedAudioUrl);
@@ -522,7 +531,16 @@ export function syncTranslationPlaybackVolume(this: VideoHandler): void {
   const overlayViewControls =
     this.uiManager.votOverlayView?.overlayViewControls;
   const nextVolume = overlayViewControls?.getTranslationVolume();
-  applyTranslationPlaybackVolume(player, nextVolume, this.data?.defaultVolume);
+  const linkedMute = isLinkedPlaybackMuted(
+    this.data?.syncVolume,
+    this.isMuted(),
+    this.video.volume,
+  );
+  applyTranslationPlaybackVolume(
+    player,
+    linkedMute ? 0 : nextVolume,
+    this.data?.defaultVolume,
+  );
 }
 
 async function applyTranslationWithDirectFallback(

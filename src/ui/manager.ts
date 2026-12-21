@@ -24,7 +24,10 @@ import {
   downloadBlob,
 } from "../utils/utils";
 import type { VideoHandler } from "../VideoHandler";
-import { safeSetPlayerVolume } from "../videoHandler/translationVolume";
+import {
+  rearmMediaVolumeGuard,
+  safeSetPlayerVolume,
+} from "../videoHandler/translationVolume";
 import { applyOverlayMountUpdate } from "./mount";
 import { OverlayController } from "./overlayController";
 import type { QuickAction } from "./quickAction";
@@ -256,8 +259,12 @@ export class UIManager {
           return;
         }
 
+        rearmMediaVolumeGuard(this.videoHandler.audioPlayer?.player);
+
         if (volume === 0) {
+          this.videoHandler.setVideoVolume(0);
           this.videoHandler.setVideoMuted(true);
+          this.videoHandler.applyManualVideoVolumeOverride(0);
         } else {
           if (this.videoHandler.isMuted()) {
             this.videoHandler.setVideoMuted(false);
@@ -279,17 +286,17 @@ export class UIManager {
           return;
         }
 
-        // Prefer the actual event payload (the overlay also updates `data`, but
-        // using the payload is simpler and avoids accidental desyncs).
         const nextVolume = volume ?? this.data.defaultVolume ?? 100;
-        safeSetPlayerVolume(
-          this.videoHandler.audioPlayer.player,
-          nextVolume / 100,
-        );
+        rearmMediaVolumeGuard(this.videoHandler.audioPlayer?.player);
         if (!this.data.syncVolume) {
+          safeSetPlayerVolume(
+            this.videoHandler.audioPlayer.player,
+            nextVolume / 100,
+          );
           this.videoHandler.onTranslationVolumeSliderSynced(nextVolume);
           return;
         }
+        this.videoHandler.syncTranslationPlaybackVolume();
         const syncResult = this.videoHandler.syncVolumeWrapper(
           "translation",
           nextVolume,
@@ -384,6 +391,7 @@ export class UIManager {
           return;
         }
 
+        rearmMediaVolumeGuard(this.videoHandler?.audioPlayer?.player);
         const nextTranslation = overlayViewControls.getTranslationVolume();
         this.videoHandler?.onTranslationVolumeSliderSynced(nextTranslation);
         this.videoHandler?.syncTranslationPlaybackVolume();
@@ -392,6 +400,8 @@ export class UIManager {
         if (!this.videoHandler) {
           return;
         }
+
+        rearmMediaVolumeGuard(this.videoHandler.audioPlayer?.player);
         this.videoHandler.setupAudioSettings();
 
         const overlayViewControls = this.votOverlayView.overlayViewControls;
@@ -400,9 +410,9 @@ export class UIManager {
         }
 
         const nextTranslation = overlayViewControls.getTranslationVolume();
-        this.videoHandler.syncVolumeWrapper("translation", nextTranslation);
         this.videoHandler.syncTranslationPlaybackVolume();
         if (!checked) {
+          this.videoHandler.onTranslationVolumeSliderSynced(nextTranslation);
           return;
         }
 
