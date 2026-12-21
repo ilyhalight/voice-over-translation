@@ -8,10 +8,7 @@ import { browserInfo } from "../../utils/browserInfo";
 import debug from "../../utils/debug";
 import { snapVolume01 } from "../../utils/volume";
 import type { VideoHandler } from "../../VideoHandler";
-import {
-  isLinkedPlaybackMuted,
-  safeSetPlayerVolume,
-} from "../translationVolume";
+import { safeSetPlayerVolume } from "../translationVolume";
 import {
   computeSmartDuckingStep,
   initSmartDuckingRuntime,
@@ -518,18 +515,8 @@ function smartDuckingTick(handler: VideoHandler): void {
 }
 
 export function setupAudioSettings(this: VideoHandler) {
-  const defaultVolume = this.data?.defaultVolume;
-  if (typeof defaultVolume === "number") {
-    // A translation can start while the site is already muted.
-    const linkedMute = isLinkedPlaybackMuted(
-      this.data?.syncVolume,
-      this.isMuted(),
-      this.video.volume,
-    );
-    safeSetPlayerVolume(
-      this.audioPlayer.player,
-      linkedMute ? 0 : defaultVolume / 100,
-    );
+  if (typeof this.data?.defaultVolume === "number") {
+    safeSetPlayerVolume(this.audioPlayer.player, this.data.defaultVolume / 100);
   }
 
   const autoVolumeMode = getAutoVolumeMode(this);
