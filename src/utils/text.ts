@@ -16,6 +16,8 @@ const REMOVABLE_TOKEN_FILTER = new RegExp(
     String.raw`\b(?:bc1|tb1|bcrt1)[ac-hj-np-z02-9]{11,71}\b`,
     // TON raw format.
     String.raw`\b(?:-1|0):[a-f0-9]{64}\b`,
+    // Nano (XNO).
+    String.raw`\b(?:nano|xrb)_[13][13-9a-km-uw-z]{59}\b`,
   ].join("|"),
   "giu",
 );
