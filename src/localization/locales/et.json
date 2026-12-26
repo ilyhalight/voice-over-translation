@@ -282,5 +282,9 @@
   "QuickAction": "Kiire tegevus # {0}",
   "textTranslationFailed": "Teksti Tõlkimine nurjus",
   "VOTDeeplApiKey": "DeepL API võti (nõutav)",
-  "VOTDeeplApiKeyPlaceholder": "Sisestage oma DeepL API võti"
+  "VOTDeeplApiKeyPlaceholder": "Sisestage oma DeepL API võti",
+  "VOTSyncVolumeOff": "Maha",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Nagu Yabrowseris",
+  "VOTSyncVolumeRatio": "Tõlke maht võrreldes videoga"
 }

@@ -626,7 +626,7 @@ export class VOTVideoManager {
     if (!video) return undefined;
 
     if (isExternalVolumeHost(this.videoHandler.site.host)) {
-      const extVolume = YoutubeHelper.getVolume();
+      const extVolume = YoutubeHelper.getVolume(video.volume);
       if (typeof extVolume === "number" && Number.isFinite(extVolume)) {
         return snapVolume01(extVolume);
       }
@@ -684,24 +684,18 @@ export class VOTVideoManager {
   }
 
   /**
-   * Syncs the video volume slider with the actual video volume.
+   * Returns the underlying level even when mute makes the slider display zero.
    */
   syncVideoVolumeSlider() {
     const overlayViewControls =
       this.videoHandler.uiManager.votOverlayView?.overlayViewControls;
-    if (!overlayViewControls) {
-      return this;
-    }
+    if (!overlayViewControls) return;
 
-    const volumePercent = this.isMuted()
-      ? 0
-      : volume01ToPercent(this.getVideoVolume() ?? 0);
-
-    overlayViewControls.setVideoVolume(volumePercent);
-
-    // Keep syncVolume delta state aligned with programmatic slider updates.
-    this.videoHandler.onVideoVolumeSliderSynced?.(volumePercent);
-    return this;
+    const volumePercent = volume01ToPercent(this.getVideoVolume() ?? 0);
+    const displayed = this.isMuted() ? 0 : volumePercent;
+    overlayViewControls.setVideoVolume(displayed);
+    this.videoHandler.onVideoVolumeSliderSynced?.(displayed);
+    return volumePercent;
   }
 
   setSelectMenuValues(from: RequestLang, to: ResponseLang): this {

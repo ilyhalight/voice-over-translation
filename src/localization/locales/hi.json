@@ -282,5 +282,9 @@
   "QuickAction": "त्वरित कार्रवाई #{0}",
   "textTranslationFailed": "पाठ का अनुवाद करने में विफल",
   "VOTDeeplApiKey": "डीपएल एपीआई कुंजी (आवश्यक)",
-  "VOTDeeplApiKeyPlaceholder": "अपनी डीपएल एपीआई कुंजी दर्ज करें"
+  "VOTDeeplApiKeyPlaceholder": "अपनी डीपएल एपीआई कुंजी दर्ज करें",
+  "VOTSyncVolumeOff": "बंद",
+  "VOTSyncVolumeDelta": "डेल्टा",
+  "VOTSyncVolumeYandexLike": "याब्रोसर की तरह",
+  "VOTSyncVolumeRatio": "वीडियो के सापेक्ष अनुवाद की मात्रा"
 }

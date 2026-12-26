@@ -282,5 +282,9 @@
   "QuickAction": "Hurtig handling # {0}",
   "textTranslationFailed": "Kunne ikke oversætte tekst",
   "VOTDeeplApiKey": "DEEPL API-nøgle (påkrævet)",
-  "VOTDeeplApiKeyPlaceholder": "Indtast din DEEPL API-nøgle"
+  "VOTDeeplApiKeyPlaceholder": "Indtast din DEEPL API-nøgle",
+  "VOTSyncVolumeOff": "Ved",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Ligesom i Jørgensen",
+  "VOTSyncVolumeRatio": "Oversættelsesvolumen i forhold til video"
 }

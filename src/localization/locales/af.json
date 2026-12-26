@@ -282,5 +282,9 @@
   "QuickAction": "Vinnige aksie #{0}",
   "textTranslationFailed": "Kon nie teks vertaal nie",
   "VOTDeeplApiKey": "DeepL API sleutel (vereis)",
-  "VOTDeeplApiKeyPlaceholder": "Tik Jou DeepL API sleutel"
+  "VOTDeeplApiKeyPlaceholder": "Tik Jou DeepL API sleutel",
+  "VOTSyncVolumeOff": "Af",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Soos In YaBrowser",
+  "VOTSyncVolumeRatio": "Vertaalvolume relatief tot video"
 }

@@ -282,5 +282,9 @@
   "QuickAction": "Brza akcija #{0}",
   "textTranslationFailed": "Prijevod teksta nije uspio",
   "VOTDeeplApiKey": "A-B-ključ a-b (potreban)",
-  "VOTDeeplApiKeyPlaceholder": "Unesite svoj 's-tipka' s"
+  "VOTDeeplApiKeyPlaceholder": "Unesite svoj 's-tipka' s",
+  "VOTSyncVolumeOff": "Daleko",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Kao u",
+  "VOTSyncVolumeRatio": "Opseg prijevoda u odnosu na video"
 }

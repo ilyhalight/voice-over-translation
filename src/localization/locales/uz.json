@@ -282,5 +282,9 @@
   "QuickAction": "Tezkor harakat # {0}",
   "textTranslationFailed": "Matnni tarjima qilib bo'lmadi",
   "VOTDeeplApiKey": "DeepL API kaliti (talab qilinadi)",
-  "VOTDeeplApiKeyPlaceholder": "DeepL API kalitingizni kiriting"
+  "VOTDeeplApiKeyPlaceholder": "DeepL API kalitingizni kiriting",
+  "VOTSyncVolumeOff": "Yopiq",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Yabrosserdagi kabi",
+  "VOTSyncVolumeRatio": "Videoga nisbatan tarjima hajmi"
 }

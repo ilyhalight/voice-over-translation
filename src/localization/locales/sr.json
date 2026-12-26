@@ -282,5 +282,9 @@
   "QuickAction": "Брза акција #{0}",
   "textTranslationFailed": "Превод текста није успео",
   "VOTDeeplApiKey": "Деепл АПИ кључ (потребан)",
-  "VOTDeeplApiKeyPlaceholder": "Унесите свој ДЕЕПЛ АПИ кључ"
+  "VOTDeeplApiKeyPlaceholder": "Унесите свој ДЕЕПЛ АПИ кључ",
+  "VOTSyncVolumeOff": "Далеко",
+  "VOTSyncVolumeDelta": "Делта",
+  "VOTSyncVolumeYandexLike": "Као у Иабровсер-у",
+  "VOTSyncVolumeRatio": "Обим превода у односу на видео"
 }

@@ -282,5 +282,9 @@
   "QuickAction": "ඉක්මන් පියවර #{0}",
   "textTranslationFailed": "පෙළ පරිවර්තනය කිරීමට අසමත්",
   "VOTDeeplApiKey": "DeepL API යතුර (අවශ්ය)",
-  "VOTDeeplApiKeyPlaceholder": "ඔබගේ DeepL API යතුර ඇතුලත් කරන්න"
+  "VOTDeeplApiKeyPlaceholder": "ඔබගේ DeepL API යතුර ඇතුලත් කරන්න",
+  "VOTSyncVolumeOff": "අක් රියයි",
+  "VOTSyncVolumeDelta": "ඩෙල්ටා",
+  "VOTSyncVolumeYandexLike": "YaBrowser වල වගේ",
+  "VOTSyncVolumeRatio": "වීඩියෝවට සාපේක්ෂව පරිවර්තන පරිමාව"
 }

@@ -3,6 +3,7 @@ import {
   type CompatibilityVersion,
   type StorageKey,
   storageKeys,
+  VolumeSyncMode,
 } from "../types/storage";
 import debug from "./debug";
 import { getGMRuntime, isGM4Supported } from "./gm";
@@ -83,6 +84,26 @@ async function migrateNovember2026(
   };
 }
 
+async function migrateDecember2026(
+  data: Record<string, unknown>,
+): Promise<Record<string, unknown>> {
+  const next = { ...data };
+  const validMode = Object.values(VolumeSyncMode).some(
+    (mode) => mode === data.syncVolume,
+  );
+  if (!validMode) {
+    const mode =
+      data.syncVolume === true ? VolumeSyncMode.Delta : VolumeSyncMode.Disabled;
+    await votStorage.set("syncVolume", mode);
+    next.syncVolume = mode;
+  }
+  if (next.syncVolume && next.enabledSmartDucking) {
+    await votStorage.set("enabledSmartDucking", false);
+    next.enabledSmartDucking = false;
+  }
+  return next;
+}
+
 export async function updateConfig<T>(
   data: Record<string, unknown>,
 ): Promise<T> {
@@ -100,6 +121,10 @@ export async function updateConfig<T>(
   if (sourceVersion === "2026-08-18") {
     migratedData = await migrateNovember2026(migratedData);
     sourceVersion = "2026-11-07";
+  }
+
+  if (sourceVersion === "2026-11-07") {
+    migratedData = await migrateDecember2026(migratedData);
   }
 
   return {

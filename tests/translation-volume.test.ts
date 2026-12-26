@@ -1,7 +1,12 @@
 import YoutubeHelper from "@vot.js/ext/helpers/youtube";
 import { describe, expect, onTestFinished, test, vi } from "vitest";
+import { OverlayView } from "../src/components/OverlayView/OverlayView";
 import { VOTVideoManager } from "../src/core/videoManager.ts";
+import { settings } from "../src/stores/settings";
+import { VolumeSyncMode } from "../src/types/storage";
 import { UIManager } from "../src/ui/manager";
+import { OverlayController } from "../src/ui/overlayController";
+import { updateConfig, votStorage } from "../src/utils/storage";
 import {
   clampInt,
   clampPercentInt,
@@ -20,7 +25,10 @@ import {
   bindVideoVolumeChangeEvents,
   syncAudioTranslationVolumeFromVideo,
 } from "../src/videoHandler/modules/events";
-import { syncTranslationPlaybackVolume } from "../src/videoHandler/modules/translationPlayback";
+import {
+  syncTranslationPlaybackVolume,
+  updateTranslation,
+} from "../src/videoHandler/modules/translationPlayback";
 import {
   applyTranslationPlaybackVolume,
   isLinkedPlaybackMuted,
@@ -28,7 +36,11 @@ import {
   safeSetPlayerVolume,
 } from "../src/videoHandler/translationVolume";
 import {
+  applyProportionalVideoVolume,
   applyVolumeLinkDelta,
+  DEFAULT_SYNC_VOLUME_RATIO,
+  getSyncVolumeRatio,
+  resolveProportionalTranslationStep,
   syncTranslationLinkSnapshot,
   syncVideoLinkSnapshot,
   type VolumeLinkState,
@@ -38,7 +50,19 @@ import {
 vi.mock("chaimu/client", () => ({}));
 vi.mock("chaimu/player", () => ({}));
 vi.mock("../src/subtitles/widget", () => ({}));
-vi.mock("../src/ui/overlayController", () => ({}));
+vi.mock("../src/components/OverlayView/OverlayView", () => ({
+  OverlayView: vi.fn(),
+}));
+vi.mock("../src/ui/solid/renderer", () => ({
+  render: (mount: () => void) => {
+    mount();
+    return () => {};
+  },
+}));
+vi.mock("../src/ui/shadowMount", () => ({
+  createShadowMount: () => ({ root: {} }),
+  destroyShadowMount: () => {},
+}));
 vi.mock("../src/ui/settingsController", () => ({}));
 
 function createMockGainPlayer(options?: {
@@ -178,7 +202,7 @@ async function withFakeTimers(run: () => void | Promise<void>): Promise<void> {
 function createGuardRearmHarness(options?: {
   host?: string;
   additionalData?: string;
-  syncVolume?: boolean;
+  syncVolume?: VolumeSyncMode;
 }) {
   const guard = createGuardHarness({ initialMediaVolume: 1 });
   const player = Object.assign(guard.player, { src: "blob:translation" });
@@ -199,7 +223,7 @@ function createGuardRearmHarness(options?: {
       host: options?.host ?? "vk",
       additionalData: options?.additionalData,
     },
-    data: { syncVolume: options?.syncVolume ?? false },
+    data: { syncVolume: options?.syncVolume ?? VolumeSyncMode.Disabled },
     video,
     audioPlayer: { player },
     smartVolumeDuckingInterval: undefined as number | undefined,
@@ -700,7 +724,10 @@ describe("translationVolume (GainNode & HTMLMediaElement)", () => {
 describe("media volume guard rearmed by native video volume changes", () => {
   test("restores every fast native volume step mirrored onto the element", () =>
     withFakeTimers(() => {
-      for (const syncVolume of [false, true]) {
+      for (const syncVolume of [
+        VolumeSyncMode.Disabled,
+        VolumeSyncMode.Delta,
+      ]) {
         const harness = createGuardRearmHarness({ syncVolume });
 
         safeSetPlayerVolume(harness.player, 0.7);
@@ -795,7 +822,9 @@ describe("media volume guard rearmed by native video volume changes", () => {
 
   test("ignores audio-only writes and unchanged reports but resyncs mute transitions", () =>
     withFakeTimers(() => {
-      const harness = createGuardRearmHarness({ syncVolume: true });
+      const harness = createGuardRearmHarness({
+        syncVolume: VolumeSyncMode.Delta,
+      });
 
       safeSetPlayerVolume(harness.player, 0.7);
       harness.dragVideoVolume([0.6], "mirror-then-handler");
@@ -939,7 +968,8 @@ describe("volumeLink (delta-based linked sliders)", () => {
 function createLinkedMuteHarness(options?: {
   videoPercent?: number;
   translationPercent?: number;
-  syncVolume?: boolean;
+  syncVolume?: VolumeSyncMode;
+  syncVolumeRatio?: number;
   muted?: boolean;
   // Rutube and OK skip the site's volume slider listener.
   skipSliderListeners?: boolean;
@@ -953,6 +983,8 @@ function createLinkedMuteHarness(options?: {
   const audioPlayer = {
     player: Object.assign(player, {
       src: options?.started === false ? undefined : "blob:translation",
+      removeVideoEvents: vi.fn(),
+      clear: vi.fn(),
     }),
   };
   const state: VolumeLinkState = {
@@ -981,39 +1013,35 @@ function createLinkedMuteHarness(options?: {
       slider.translation = value;
     },
     getMaxTranslationVolume: () => 100,
+    getStatus: () => "success",
+    setShowTranslationVolume: vi.fn(),
+    setShowDownloadTranslation: vi.fn(),
   };
   const wrapperCalls: number[] = [];
-  // Keep these thresholds in sync with isLikelyInternalVideoVolumeChange.
-  let internalVideoVolumeChange: boolean | undefined;
-  let now = 0;
-  const internalVideoVolumeSetHistory: Array<{ at: number; percent: number }> =
-    [];
-  const isInternalVideoVolumeChange = (percent: number) =>
-    internalVideoVolumeChange ??
-    internalVideoVolumeSetHistory.some(
-      (entry) =>
-        now - entry.at <= 250 && Math.abs(percent - entry.percent) <= 1,
-    );
-
   const self: Record<string, any> = Object.create(VideoHandler.prototype);
   Object.assign(self, {
     site: { host: options?.skipSliderListeners ? "rutube" : "vk" },
     data: {
-      syncVolume: options?.syncVolume ?? true,
+      syncVolume: options?.syncVolume ?? VolumeSyncMode.Delta,
+      syncVolumeRatio: options?.syncVolumeRatio,
       defaultVolume: translationPercent,
     },
     video,
     audioPlayer,
+    stopTranslatePromise: null,
+    transformBtn: vi.fn(),
+    resetActionsAbortController: vi.fn(),
     smartVolumeDuckingInterval: undefined,
-    isLikelyInternalVideoVolumeChange: isInternalVideoVolumeChange,
+    internalVideoVolumeSetHistory: [],
+    internalVideoVolumeSetPercent: null,
+    internalVideoVolumeSuppressionMs: 250,
+    internalVideoVolumeSetHistoryLimit: 48,
     isMuted: () => self.videoManager.isMuted(),
+    getVideoVolume: () => self.videoManager.getVideoVolume(),
     syncVideoVolumeSlider: () => self.videoManager.syncVideoVolumeSlider(),
     syncTranslationPlaybackVolume: () =>
       syncTranslationPlaybackVolume.call(self),
     volumeLinkState: state,
-    setVideoVolume: (volume: number) =>
-      self.videoManager.setVideoVolume(volume),
-    applyManualVideoVolumeOverride: vi.fn(),
     syncVolumeWrapper: (
       fromType: "translation" | "video",
       newVolume: number,
@@ -1026,19 +1054,39 @@ function createLinkedMuteHarness(options?: {
       );
     },
   });
+  vi.spyOn(self, "applyManualVideoVolumeOverride");
   self.videoManager = new VOTVideoManager(self);
-  const inputs: Record<string, (volume: number) => void> = {};
   self.uiManager = Object.create(UIManager.prototype);
   self.uiManager.videoHandler = self;
   self.uiManager.data = self.data;
-  self.uiManager.votOverlayView = {
-    overlayViewControls,
-    addEventListener(type: string, listener: (volume: number) => void) {
-      inputs[type] = listener;
-      return this;
-    },
-  };
+  const controller = new OverlayController({
+    data: self.data,
+    mount: {} as any,
+    intervalIdleChecker: {} as any,
+    videoHandler: self as VideoHandler,
+  });
+  vi.spyOn(controller as any, "setupResizeObserver").mockImplementation(
+    () => {},
+  );
+  controller.initUI();
+  const overlay = vi.mocked(OverlayView).mock.lastCall?.[0];
+  if (
+    !overlay?.controlsRef ||
+    !overlay.onVideoVolumeInput ||
+    !overlay.onTranslationVolumeInput
+  ) {
+    throw new Error("Overlay volume controls are not connected");
+  }
+  const { onVideoVolumeInput, onTranslationVolumeInput } = overlay;
+  overlay.controlsRef(overlayViewControls as any);
+  onTestFinished(() => {
+    clearTimeout((controller as any).defaultVolumePersistTimer);
+  });
+  self.uiManager.votOverlayView = controller;
   self.uiManager.bindOverlayViewEvents();
+  if (self.data.syncVolume === VolumeSyncMode.Proportional) {
+    self.refreshVolumeLink();
+  }
 
   bindVideoVolumeChangeEvents({
     self,
@@ -1053,29 +1101,36 @@ function createLinkedMuteHarness(options?: {
     }
   };
   const emitObservedVolumeChange = () => {
-    if (options?.skipSliderListeners) {
+    if (
+      options?.skipSliderListeners ||
+      self.data.syncVolume === VolumeSyncMode.Proportional
+    ) {
       return;
     }
-    self.syncVideoVolumeSlider();
-    syncAudioTranslationVolumeFromVideo(
-      self,
-      overlayViewControls.getVideoVolume(),
-      { skipYouTubeLikeHosts: true },
-    );
+    syncAudioTranslationVolumeFromVideo(self, { skipYouTubeLikeHosts: true });
   };
 
   return {
     self,
     gain,
     state,
+    controller,
+    emitVideoVolumeChange,
     overlayViewControls,
     get wrapperCalls() {
       return wrapperCalls;
     },
+    setMode: (mode: VolumeSyncMode, ratio = self.data.syncVolumeRatio) =>
+      self.applyVolumeLinkSettings(mode, ratio),
+    setVideoSlider: (percent: number) => {
+      overlayViewControls.setVideoVolume(percent);
+      onVideoVolumeInput(percent);
+      emitVideoVolumeChange();
+      emitObservedVolumeChange();
+    },
     setTranslationSlider: (percent: number) => {
       overlayViewControls.setTranslationVolume(percent);
-      self.data.defaultVolume = percent;
-      inputs["input:translationVolume"](percent);
+      onTranslationVolumeInput(percent);
     },
     setNativeVolume: (percent: number) => {
       video.volume = percent / 100;
@@ -1083,35 +1138,582 @@ function createLinkedMuteHarness(options?: {
       emitObservedVolumeChange();
     },
     setProgrammaticVolume: (percent: number) => {
-      internalVideoVolumeSetHistory.push({ at: now, percent });
-      video.volume = percent / 100;
+      self.setVideoVolume(percent / 100);
       emitVideoVolumeChange();
       emitObservedVolumeChange();
-    },
-    advanceTime: (ms: number) => {
-      now += ms;
     },
     setNativeMuted: (muted: boolean) => {
       video.muted = muted;
       emitVideoVolumeChange();
       emitObservedVolumeChange();
     },
-    // On restart the muted video slider reports zero even at nonzero volume.
     retranslate: () => {
       self.audioPlayer.player.src = "blob:translation";
-      self.resetVolumeLinkState(0, overlayViewControls.getTranslationVolume());
-      self.syncTranslationPlaybackVolume();
-    },
-    enableSync: () => {
-      self.data.syncVolume = true;
-      self.syncTranslationPlaybackVolume();
-      self.resetVolumeLinkState(0, overlayViewControls.getTranslationVolume());
-    },
-    setInternalVideoVolumeChange: (value: boolean) => {
-      internalVideoVolumeChange = value;
+      self.setupAudioSettings();
     },
   };
 }
+
+describe("volume link migration", () => {
+  test.each([
+    [false, VolumeSyncMode.Disabled],
+    [true, VolumeSyncMode.Delta],
+    [VolumeSyncMode.Disabled, VolumeSyncMode.Disabled],
+    [VolumeSyncMode.Delta, VolumeSyncMode.Delta],
+    [VolumeSyncMode.Proportional, VolumeSyncMode.Proportional],
+    [3, VolumeSyncMode.Disabled],
+    ["invalid", VolumeSyncMode.Disabled],
+  ] as const)(
+    "migrates %s and persists the compatible mode",
+    async (previous, mode) => {
+      const write = vi.spyOn(votStorage, "set").mockResolvedValue(undefined);
+      onTestFinished(() => write.mockRestore());
+      const data = await updateConfig({
+        compatVersion: "2026-11-07",
+        syncVolume: previous,
+        enabledSmartDucking: true,
+      });
+      expect(data).toMatchObject({
+        syncVolume: mode,
+        enabledSmartDucking: !mode,
+      });
+      const writes = [];
+      if (previous !== mode) writes.push(["syncVolume", mode]);
+      if (mode) writes.push(["enabledSmartDucking", false]);
+      expect(write.mock.calls).toEqual(writes);
+      write.mockClear();
+      expect(await updateConfig(data as Record<string, unknown>)).toEqual(data);
+      expect(write).not.toHaveBeenCalled();
+    },
+  );
+});
+
+describe("proportional volume math", () => {
+  test("derives the translation level from the static ratio, capped at 100%", () => {
+    for (const [ratio, video, expected] of [
+      [0.1, 40, 4],
+      [0.5, 40, 20],
+      [1, 40, 40],
+      [2.5, 40, 100],
+      [4, 40, 100],
+      [4, 10, 40],
+      [4, 0, 0],
+    ] as const) {
+      expect(applyProportionalVideoVolume(ratio, video)).toBe(expected);
+    }
+  });
+
+  test("defaults missing ratios and clamps the multiplier to 0.1–4", () => {
+    expect(getSyncVolumeRatio(undefined)).toBe(DEFAULT_SYNC_VOLUME_RATIO);
+    expect(getSyncVolumeRatio(Number.NaN)).toBe(DEFAULT_SYNC_VOLUME_RATIO);
+    expect(getSyncVolumeRatio(9)).toBe(4);
+    expect(getSyncVolumeRatio(-1)).toBe(0.1);
+    expect(applyProportionalVideoVolume(undefined, 25)).toBe(25);
+  });
+
+  test("larger native range changes keep their requested targets", () => {
+    for (const next of [0, 50, 70, 100]) {
+      expect(resolveProportionalTranslationStep(3, next, 60)).toBe(next);
+    }
+  });
+});
+
+describe("proportional playback", () => {
+  const createHarness = (
+    videoPercent = 20,
+    translationPercent = 80,
+    syncVolumeRatio = 4,
+  ) =>
+    createLinkedMuteHarness({
+      videoPercent,
+      translationPercent,
+      syncVolume: VolumeSyncMode.Proportional,
+      syncVolumeRatio,
+    });
+
+  test.each(["vk", "youtube", "rutube"])(
+    "tracks native levels and mute on %s without saving transient levels",
+    (host) => {
+      const h = createHarness();
+      h.self.site.host = host;
+      if (host === "youtube") {
+        const player = vi.spyOn(YoutubeHelper, "getPlayer").mockReturnValue({
+          isMuted: () => h.self.video.muted,
+          getVolume: () => h.self.video.volume * 100,
+        } as ReturnType<typeof YoutubeHelper.getPlayer>);
+        onTestFinished(() => player.mockRestore());
+      }
+      const saved = settings.defaultVolume;
+      const syncPlayback = vi.spyOn(h.self, "syncTranslationPlaybackVolume");
+      for (const [video, translation] of [
+        [50, 100],
+        [10, 40],
+        [0, 0],
+        [20, 80],
+      ]) {
+        syncPlayback.mockClear();
+        h.setNativeVolume(video);
+        if (host === "youtube") {
+          syncAudioTranslationVolumeFromVideo(h.self);
+        }
+        expect(syncPlayback).toHaveBeenCalledTimes(1);
+        expect(h.overlayViewControls.getVideoVolume()).toBe(video);
+        expect(h.overlayViewControls.getTranslationVolume()).toBe(translation);
+        expect(h.gain.value).toBe(translation / 100);
+        h.setNativeMuted(true);
+        expect(h.gain.value).toBe(0);
+        h.setNativeMuted(false);
+        expect(h.gain.value).toBe(translation / 100);
+        expect(h.self.data.defaultVolume).toBe(80);
+        expect(settings.defaultVolume).toBe(saved);
+      }
+    },
+  );
+
+  test("YouTube uses the player volume, not the underlying media gain or the muted slider", () => {
+    const h = createHarness();
+    h.self.site.host = "youtube";
+    let level = 40;
+    let muted = false;
+    const setVolume = vi.fn((value: number) => {
+      level = value;
+      h.emitVideoVolumeChange();
+    });
+    const player = vi.spyOn(YoutubeHelper, "getPlayer").mockReturnValue({
+      isMuted: () => muted,
+      getVolume: () => level,
+      setVolume,
+    } as ReturnType<typeof YoutubeHelper.getPlayer>);
+    onTestFinished(() => player.mockRestore());
+    const observe = () => syncAudioTranslationVolumeFromVideo(h.self);
+    h.self.refreshVolumeLink();
+    expect(h.overlayViewControls.getTranslationVolume()).toBe(100);
+    muted = true;
+    level = 15;
+    h.self.refreshVolumeLink();
+    expect(h.overlayViewControls.getTranslationVolume()).toBe(60);
+    h.setTranslationSlider(40);
+    expect(setVolume).not.toHaveBeenCalled();
+    expect(h.gain.value).toBe(0);
+    muted = false;
+    observe();
+    expect(h.gain.value).toBe(0.6);
+    level = 10;
+    observe();
+    expect(h.gain.value).toBe(0.4);
+    const playback = vi.spyOn(h.self, "syncTranslationPlaybackVolume");
+    h.setTranslationSlider(51);
+    observe();
+    expect(setVolume).toHaveBeenCalledExactlyOnceWith(13);
+    expect(h.overlayViewControls.getVideoVolume()).toBe(13);
+    expect(h.overlayViewControls.getTranslationVolume()).toBe(52);
+    expect(h.gain.value).toBe(0.52);
+    expect(playback).toHaveBeenCalledTimes(1);
+  });
+
+  test("both overlay sliders and native changes share the fixed ratio without saving derived levels", () => {
+    const write = vi.spyOn(votStorage, "set").mockResolvedValue(undefined);
+    onTestFinished(() => write.mockRestore());
+    const h = createHarness(30, 75, 2);
+    const saved = settings.defaultVolume;
+    h.self.afterUpdateTranslation("blob:translation");
+    expect(h.overlayViewControls.setShowTranslationVolume).toHaveBeenCalledWith(
+      true,
+    );
+    expect(h.overlayViewControls.getTranslationVolume()).toBe(60);
+    h.setTranslationSlider(40);
+    expect(h.self.video.volume).toBe(0.2);
+    expect(h.overlayViewControls.getVideoVolume()).toBe(20);
+    expect(h.overlayViewControls.getTranslationVolume()).toBe(40);
+    expect(h.gain.value).toBe(0.4);
+    expect(h.self.audioPlayer.player.storedVolume).toBe(0.4);
+    h.setVideoSlider(65);
+    expect(h.overlayViewControls.getTranslationVolume()).toBe(100);
+    expect(h.gain.value).toBe(1);
+    h.setNativeVolume(21);
+    expect(h.overlayViewControls.getVideoVolume()).toBe(21);
+    expect(h.overlayViewControls.getTranslationVolume()).toBe(42);
+    expect(h.gain.value).toBe(0.42);
+    expect(h.self.data).toMatchObject({
+      defaultVolume: 75,
+      syncVolumeRatio: 2,
+    });
+    expect(settings.defaultVolume).toBe(saved);
+    h.controller.release();
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    [0.1, 30, 8, 80, 8],
+    [0.1, 30, 80, 100, 10],
+    [0.5, 30, 80, 100, 50],
+    [0.5, 30, 18, 36, 18],
+    [1.5, 30, 20, 13, 20],
+    [2, 30, 41, 21, 42],
+    [4, 20, 63, 16, 64],
+    [4, 16, 63, 16, 64],
+    [2, 85, 100, 85, 100],
+    [2, 30, 100, 50, 100],
+  ])(
+    "×%s at %i: requesting %i gives video %i and translation %i even after echoes",
+    (ratio, start, requested, video, translation) => {
+      const h = createHarness(start, 70, ratio);
+      const write = vi.spyOn(h.self, "setVideoVolume");
+      const playback = vi.spyOn(h.self, "syncTranslationPlaybackVolume");
+      h.setTranslationSlider(requested);
+      expect(h.self.video.volume).toBe(video / 100);
+      expect(h.overlayViewControls.getVideoVolume()).toBe(video);
+      expect(h.overlayViewControls.getTranslationVolume()).toBe(translation);
+      expect(h.gain.value).toBe(translation / 100);
+      h.emitVideoVolumeChange();
+      h.overlayViewControls.setVideoVolume(start);
+      syncAudioTranslationVolumeFromVideo(h.self);
+      expect(h.overlayViewControls.getVideoVolume()).toBe(video);
+      expect(write).toHaveBeenCalledTimes(start === video ? 0 : 1);
+      expect(playback).toHaveBeenCalledTimes(1);
+      expect(h.gain.value).toBe(translation / 100);
+      expect(h.self.data.syncVolumeRatio).toBe(ratio);
+      expect(h.self.data.defaultVolume).toBe(70);
+    },
+  );
+
+  test.each([
+    [2, 30, [60, 58, 56, 54, 56, 58, 60]],
+    [3, 30, [90, 87, 84, 87, 90, 93]],
+    [1.5, 30, [45, 44, 42, 41, 42, 44, 45, 47]],
+    [2, 70, [100, 98, 96, 98, 100]],
+    [3, 50, [100, 99, 96, 93, 96, 99, 100]],
+    [4, 30, [100, 96, 92, 96, 100]],
+    [0.5, 100, [50, 49, 48, 49, 50]],
+    [1, 0, [0, 1, 2, 1, 0]],
+  ] as const)(
+    "native steps at ×%s from video %i traverse adjacent reachable levels",
+    (ratio, video, levels) => {
+      const h = createHarness(video, 75, ratio);
+      expect(h.overlayViewControls.getTranslationVolume()).toBe(levels[0]);
+      for (const expected of levels.slice(1)) {
+        const current = h.overlayViewControls.getTranslationVolume();
+        const next = current + Math.sign(expected - current);
+        h.setTranslationSlider(
+          resolveProportionalTranslationStep(ratio, next, current),
+        );
+        h.emitVideoVolumeChange();
+        expect(h.overlayViewControls.getTranslationVolume()).toBe(expected);
+        expect(h.gain.value).toBe(expected / 100);
+        expect(h.self.data.syncVolumeRatio).toBe(ratio);
+      }
+    },
+  );
+
+  test("both sliders can leave zero without a native unmute", () => {
+    const h = createHarness(30, 75, 2);
+    for (const silence of [h.setTranslationSlider, h.setVideoSlider]) {
+      silence(0);
+      expect(h.self.video.volume).toBe(0);
+      expect(h.self.video.muted).toBe(false);
+      expect(h.gain.value).toBe(0);
+      h.setTranslationSlider(40);
+      expect(h.self.video.volume).toBe(0.2);
+      expect(h.gain.value).toBe(0.4);
+      expect(h.self.audioPlayer.player.audio.muted).toBe(false);
+    }
+  });
+
+  test("editing translation while natively muted cannot write the player or leak sound", () => {
+    const h = createHarness(30, 75, 2);
+    const write = vi.spyOn(h.self, "setVideoVolume");
+    h.setNativeMuted(true);
+    for (const value of [40, 0, 100]) {
+      h.setTranslationSlider(value);
+      expect(h.self.video.muted).toBe(true);
+      expect(h.gain.value).toBe(0);
+      expect(h.overlayViewControls.getVideoVolume()).toBe(0);
+      expect(h.overlayViewControls.getTranslationVolume()).toBe(60);
+    }
+    h.setNativeVolume(0);
+    h.setTranslationSlider(40);
+    expect(h.gain.value).toBe(0);
+    expect(write).not.toHaveBeenCalled();
+    h.setNativeVolume(15);
+    h.setNativeMuted(false);
+    expect(h.gain.value).toBe(0.3);
+    expect(h.overlayViewControls.getTranslationVolume()).toBe(30);
+  });
+
+  test("both sliders stay adjustable at the minimum multiplier", () => {
+    const h = createHarness(20, 80, 0.1);
+    expect(h.gain.value).toBe(0.02);
+    h.setTranslationSlider(5);
+    expect(h.self.video.volume).toBe(0.5);
+    expect(h.gain.value).toBe(0.05);
+    h.setVideoSlider(30);
+    expect(h.gain.value).toBe(0.03);
+    h.setMode(VolumeSyncMode.Proportional, 1.5);
+    expect(h.gain.value).toBe(0.45);
+    expect(h.self.video.volume).toBe(0.3);
+  });
+
+  test.each([VolumeSyncMode.Disabled, VolumeSyncMode.Delta])(
+    "restores the manual non-booster level directly on return to mode %i",
+    (mode) => {
+      const h = createHarness(30, 75, 2);
+      h.setTranslationSlider(40);
+      h.setMode(mode);
+      expect(h.overlayViewControls.getTranslationVolume()).toBe(75);
+      expect(h.gain.value).toBe(0.75);
+      h.setNativeVolume(25);
+      expect(h.gain.value).toBe(mode === VolumeSyncMode.Disabled ? 0.75 : 0.8);
+    },
+  );
+
+  test("teardown after returning to Off does not save a proportional adjustment", () => {
+    const write = vi.spyOn(votStorage, "set").mockResolvedValue(undefined);
+    onTestFinished(() => write.mockRestore());
+    const h = createHarness();
+    h.setTranslationSlider(40);
+    h.setMode(VolumeSyncMode.Disabled);
+    h.controller.release();
+    expect(write).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    [VolumeSyncMode.Delta, 70],
+    [VolumeSyncMode.Disabled, 55],
+  ] as const)(
+    "teardown only saves the pending level from mode %i",
+    (syncVolume, expected) => {
+      const write = vi.spyOn(votStorage, "set").mockResolvedValue(undefined);
+      onTestFinished(() => write.mockRestore());
+      const h = createLinkedMuteHarness({
+        videoPercent: 30,
+        translationPercent: 60,
+        syncVolume,
+      });
+      if (syncVolume === VolumeSyncMode.Delta) h.setVideoSlider(40);
+      else h.setTranslationSlider(55);
+      h.setMode(VolumeSyncMode.Proportional, 2);
+      h.setTranslationSlider(40);
+      h.setNativeVolume(5);
+      expect(h.self.data.defaultVolume).toBe(expected);
+      h.controller.release();
+      expect(write).toHaveBeenCalledExactlyOnceWith("defaultVolume", expected);
+    },
+  );
+
+  test("starts muted using the nonzero player level, not the displayed zero", () => {
+    const h = createLinkedMuteHarness({
+      videoPercent: 25,
+      translationPercent: 75,
+      syncVolume: VolumeSyncMode.Proportional,
+      syncVolumeRatio: 3,
+      muted: true,
+    });
+    expect(h.overlayViewControls.getVideoVolume()).toBe(0);
+    expect(h.overlayViewControls.getTranslationVolume()).toBe(75);
+    expect(h.gain.value).toBe(0);
+    h.setNativeMuted(false);
+    expect(h.gain.value).toBe(0.75);
+    h.setNativeVolume(10);
+    expect(h.gain.value).toBe(0.3);
+  });
+
+  test("a zero video level silences the translation until the level returns", () => {
+    const h = createHarness(0);
+    expect(h.gain.value).toBe(0);
+    h.setNativeMuted(true);
+    expect(h.gain.value).toBe(0);
+    h.setNativeMuted(false);
+    expect(h.gain.value).toBe(0);
+    h.setNativeVolume(40);
+    expect(h.gain.value).toBe(1);
+    h.setNativeVolume(10);
+    expect(h.gain.value).toBe(0.4);
+  });
+
+  test("classic auto-volume never applies in proportional mode", () => {
+    const h = createHarness(80);
+    Object.assign(h.self.data, { enabledAutoVolume: true, autoVolume: 20 });
+    h.self.setupAudioSettings();
+    expect(h.self.video.volume).toBe(0.8);
+    expect(h.overlayViewControls.getVideoVolume()).toBe(80);
+    expect(h.gain.value).toBe(1);
+  });
+
+  test("reapplies the derived level after a translation restart", async () => {
+    const h = createHarness(80);
+    h.self.volumeOnStart = h.self.getVideoVolume();
+    Object.assign(h.self.data, {
+      enabledAutoVolume: true,
+      enabledSmartDucking: true,
+      autoVolume: 20,
+    });
+    h.self.video.paused = true;
+    await updateTranslation.call(h.self, "blob:translation");
+    // Classic auto-volume ducking must not apply in proportional mode.
+    expect(h.overlayViewControls.getVideoVolume()).toBe(80);
+    expect(h.self.smartVolumeDuckingInterval).toBeUndefined();
+    expect(h.gain.value).toBe(1);
+    h.setNativeVolume(0);
+    expect(h.gain.value).toBe(0);
+    await updateTranslation.call(h.self, "blob:translation");
+    expect(h.gain.value).toBe(0);
+    h.setNativeVolume(10);
+    expect(h.gain.value).toBe(0.4);
+    h.self.data.syncVolumeRatio = 2.5;
+    h.self.setupAudioSettings();
+    expect(h.gain.value).toBe(0.25);
+  });
+
+  test.each([VolumeSyncMode.Disabled, VolumeSyncMode.Delta])(
+    "switching from mode %i undoes classic zero-volume ducking but preserves native mute",
+    (syncVolume) => {
+      for (const muted of [false, true]) {
+        const h = createLinkedMuteHarness({
+          videoPercent: 30,
+          syncVolume,
+          syncVolumeRatio: 2,
+          muted,
+        });
+        Object.assign(h.self.data, {
+          enabledAutoVolume: true,
+          enabledSmartDucking: false,
+          autoVolume: 0,
+        });
+        h.self.setupAudioSettings();
+        expect(h.self.video.volume).toBe(0);
+        expect(h.self.video.muted).toBe(true);
+        h.setMode(VolumeSyncMode.Proportional);
+        expect(h.self.video.volume).toBe(0.3);
+        expect(h.self.video.muted).toBe(muted);
+        expect(h.gain.value).toBe(muted ? 0 : 0.6);
+        h.setTranslationSlider(40);
+        expect(h.self.video.volume).toBe(muted ? 0.3 : 0.2);
+        expect(h.gain.value).toBe(muted ? 0 : 0.4);
+      }
+    },
+  );
+
+  test.each([
+    [false, VolumeSyncMode.Proportional],
+    [true, VolumeSyncMode.Proportional],
+    [false, VolumeSyncMode.Disabled],
+    [true, VolumeSyncMode.Delta],
+  ] as const)(
+    "keeps native volume on stop after proportional playback (classic before: %s, final mode: %i)",
+    async (classic, finalMode) => {
+      const h = createLinkedMuteHarness({
+        videoPercent: 80,
+        syncVolume: classic
+          ? VolumeSyncMode.Delta
+          : VolumeSyncMode.Proportional,
+        syncVolumeRatio: 2,
+      });
+      h.self.volumeOnStart = h.self.getVideoVolume();
+      Object.assign(h.self.data, { enabledAutoVolume: true, autoVolume: 20 });
+      h.self.setupAudioSettings();
+      if (classic) {
+        expect(h.self.video.volume).toBe(0.2);
+        h.setMode(VolumeSyncMode.Proportional);
+      }
+      expect(h.self.video.volume).toBe(0.8);
+      h.setTranslationSlider(40);
+      h.setNativeVolume(35);
+      expect(h.gain.value).toBe(0.7);
+      if (finalMode !== VolumeSyncMode.Proportional) h.setMode(finalMode);
+      await h.self.stopTranslate();
+      expect(h.self.video.volume).toBe(0.35);
+    },
+  );
+
+  test.each([VolumeSyncMode.Disabled, VolumeSyncMode.Delta])(
+    "manual translation changes in mode %i stay local to the overlay",
+    (syncVolume) => {
+      const saved = settings.defaultVolume;
+      const h = createLinkedMuteHarness({ syncVolume });
+      h.setTranslationSlider(12);
+      expect(h.gain.value).toBe(0.12);
+      expect(settings.defaultVolume).toBe(saved);
+      h.setVideoSlider(50);
+      expect(settings.defaultVolume).toBe(saved);
+    },
+  );
+
+  test("entering proportional mode keeps native adjustments made after ducking", () => {
+    const h = createLinkedMuteHarness({ videoPercent: 80, syncVolumeRatio: 2 });
+    Object.assign(h.self.data, { enabledAutoVolume: true, autoVolume: 20 });
+    h.self.setupAudioSettings();
+    h.setNativeVolume(35);
+    h.setMode(VolumeSyncMode.Proportional);
+    expect(h.self.video.volume).toBe(0.35);
+    expect(h.gain.value).toBe(0.7);
+    expect(h.self.smartVolumeIsDucked).toBe(false);
+  });
+
+  test("preserves a site adjustment before the first smart ducking tick", () => {
+    const h = createLinkedMuteHarness({ syncVolume: VolumeSyncMode.Disabled });
+    Object.assign(h.self.data, {
+      enabledAutoVolume: true,
+      enabledSmartDucking: true,
+    });
+    h.self.setupAudioSettings();
+    h.setNativeVolume(35);
+    h.setMode(VolumeSyncMode.Proportional, 2);
+    expect(h.self.smartVolumeDuckingInterval).toBeUndefined();
+    expect(h.self.video.volume).toBe(0.35);
+    expect(h.gain.value).toBe(0.7);
+  });
+
+  test("stops smart ducking when switching to proportional mode", () => {
+    const h = createLinkedMuteHarness({
+      videoPercent: 15,
+      translationPercent: 80,
+      syncVolume: VolumeSyncMode.Disabled,
+      syncVolumeRatio: 4,
+    });
+    Object.assign(h.self.data, { enabledAutoVolume: true, autoVolume: 20 });
+    h.self.smartVolumeDuckingBaseline = 0.8;
+    h.self.smartVolumeLastApplied = 0.15;
+    h.self.smartVolumeDuckingInterval = setTimeout(() => {}, 0);
+    h.setMode(VolumeSyncMode.Proportional);
+    expect(h.self.smartVolumeDuckingInterval).toBeUndefined();
+    expect(h.self.video.volume).toBe(0.8);
+    expect(h.gain.value).toBe(1);
+    h.setProgrammaticVolume(20);
+    expect(h.gain.value).toBe(0.8);
+    h.setNativeVolume(19);
+    expect(h.gain.value).toBe(0.76);
+  });
+
+  test("switches modes without reapplying auto-volume or losing booster defaults", () => {
+    const h = createLinkedMuteHarness({
+      videoPercent: 50,
+      translationPercent: 200,
+      syncVolume: VolumeSyncMode.Disabled,
+      syncVolumeRatio: 2,
+    });
+    Object.assign(h.self.data, {
+      enabledAutoVolume: true,
+      autoVolume: 10,
+      audioBooster: true,
+    });
+    h.setMode(VolumeSyncMode.Proportional);
+    expect(h.gain.value).toBe(1);
+    h.setMode(VolumeSyncMode.Disabled);
+    expect(h.gain.value).toBe(2);
+    h.setMode(VolumeSyncMode.Proportional);
+    h.setNativeVolume(30);
+    expect(h.gain.value).toBe(0.6);
+    expect(h.self.data.defaultVolume).toBe(200);
+    h.setMode(VolumeSyncMode.Delta);
+    h.setNativeVolume(25);
+    expect(h.gain.value).toBe(0.95);
+    h.setMode(VolumeSyncMode.Disabled);
+    h.setNativeVolume(10);
+    expect(h.gain.value).toBe(0.95);
+    h.setMode(VolumeSyncMode.Proportional);
+    expect(h.gain.value).toBe(0.2);
+  });
+});
 
 describe("linked playback through a native mute", () => {
   test("keeps the selected translation volume and offset across a mute cycle", () => {
@@ -1188,11 +1790,7 @@ describe("linked playback through a native mute", () => {
       if (host === "youtube") {
         // YouTube's aria-valuenow observer can run after the native unmute.
         expect(harness.wrapperCalls).toEqual([]);
-        harness.self.syncVideoVolumeSlider();
-        syncAudioTranslationVolumeFromVideo(
-          harness.self,
-          harness.overlayViewControls.getVideoVolume(),
-        );
+        syncAudioTranslationVolumeFromVideo(harness.self);
       }
       expect(harness.overlayViewControls.getTranslationVolume()).toBe(30);
       expect(harness.self.data.defaultVolume).toBe(30);
@@ -1207,7 +1805,7 @@ describe("linked playback through a native mute", () => {
     const harness = createLinkedMuteHarness({
       videoPercent: 80,
       translationPercent: 30,
-      syncVolume: false,
+      syncVolume: VolumeSyncMode.Disabled,
     });
 
     harness.setNativeMuted(true);
@@ -1231,7 +1829,7 @@ describe("linked playback through a native mute", () => {
     harness.setNativeMuted(true);
     expect(harness.gain.value).toBe(0);
 
-    harness.setInternalVideoVolumeChange(true);
+    harness.setProgrammaticVolume(80);
     harness.setNativeMuted(false);
 
     expect(harness.wrapperCalls).toEqual([]);
@@ -1281,7 +1879,9 @@ describe("linked playback through a native mute", () => {
       expect(harness.state.lastVideoPercent).toBe(20);
 
       // Let suppression expire so it cannot hide a stale baseline.
-      harness.advanceTime(400);
+      vi.useFakeTimers();
+      onTestFinished(() => vi.useRealTimers());
+      vi.advanceTimersByTime(400);
       harness.setNativeMuted(false);
 
       expect(harness.overlayViewControls.getTranslationVolume()).toBe(30);
@@ -1370,11 +1970,17 @@ describe("linked playback through a native mute", () => {
 
   test("seeds the unmute baseline when link state is re-created while muted", () => {
     const scenarios: Array<{
-      syncVolume: boolean;
+      syncVolume: VolumeSyncMode;
       seed: (harness: ReturnType<typeof createLinkedMuteHarness>) => void;
     }> = [
-      { syncVolume: true, seed: (harness) => harness.retranslate() },
-      { syncVolume: false, seed: (harness) => harness.enableSync() },
+      {
+        syncVolume: VolumeSyncMode.Delta,
+        seed: (harness) => harness.retranslate(),
+      },
+      {
+        syncVolume: VolumeSyncMode.Disabled,
+        seed: (harness) => harness.setMode(VolumeSyncMode.Delta),
+      },
     ];
 
     for (const { syncVolume, seed } of scenarios) {
@@ -1401,10 +2007,12 @@ describe("linked playback through a native mute", () => {
   });
 
   test("limits the transient mute to linked playback with a real video volume", () => {
-    expect(isLinkedPlaybackMuted(true, true, 0.8)).toBe(true);
-    expect(isLinkedPlaybackMuted(true, true, 0)).toBe(false);
-    expect(isLinkedPlaybackMuted(false, true, 0.8)).toBe(false);
-    expect(isLinkedPlaybackMuted(true, false, 0.8)).toBe(false);
+    expect(isLinkedPlaybackMuted(VolumeSyncMode.Delta, true, 0.8)).toBe(true);
+    expect(isLinkedPlaybackMuted(VolumeSyncMode.Delta, true, 0)).toBe(false);
+    expect(isLinkedPlaybackMuted(VolumeSyncMode.Disabled, true, 0.8)).toBe(
+      false,
+    );
+    expect(isLinkedPlaybackMuted(VolumeSyncMode.Delta, false, 0.8)).toBe(false);
     expect(isLinkedPlaybackMuted(undefined, true, 0.8)).toBe(false);
   });
 });
@@ -1430,86 +2038,41 @@ describe("utils/volume math", () => {
 });
 
 describe("smartDuckingRuntime + translation volume integration", () => {
-  test("setupAudioSettings applies defaultVolume to gainNode and forces classic mode when syncVolume is enabled", async () => {
-    (globalThis as unknown as { DEBUG_MODE: boolean }).DEBUG_MODE = false;
-    const { setupAudioSettings } = await import(
-      "../src/videoHandler/modules/smartDuckingRuntime.ts"
-    );
-    const { player, gain, media } = createMockGainPlayer({
-      initialGain: 1,
-      initialMediaVolume: 0.5,
+  test("setupAudioSettings applies defaultVolume and forces classic ducking in Delta mode", () => {
+    const { self, gain } = createLinkedMuteHarness({
+      videoPercent: 80,
+      translationPercent: 65,
     });
-
-    let videoVolume = 0.8;
-    const handler = {
-      data: {
-        defaultVolume: 65,
-        enabledAutoVolume: true,
-        enabledSmartDucking: true,
-        syncVolume: true,
-        autoVolume: 15,
-      },
-      audioPlayer: { player },
-      video: {
-        get volume() {
-          return videoVolume;
-        },
-      },
-      hasActiveSource: () => true,
-      getVideoVolume: () => videoVolume,
-      isMuted: () => false,
-      setVideoVolume: (v: number) => {
-        videoVolume = v;
-      },
-      setVideoMuted: vi.fn(),
-    } as any;
-
-    setupAudioSettings.call(handler);
-
+    Object.assign(self.data, {
+      enabledAutoVolume: true,
+      enabledSmartDucking: true,
+      autoVolume: 15,
+    });
+    const { player } = self.audioPlayer;
+    player.volume = 1;
+    player.audio.volume = 0.5;
+    self.setupAudioSettings();
     expect(gain.value).toBe(0.65);
     expect(player.storedVolume).toBe(0.65);
-    expect(media.volume).toBe(1);
-    expect(media.muted).toBe(false);
-    expect(handler.smartVolumeDuckingInterval).toBeUndefined();
-    expect(videoVolume).toBe(0.15);
-    expect(handler.smartVolumeDuckingBaseline).toBe(0.8);
+    expect(player.audio.volume).toBe(1);
+    expect(player.audio.muted).toBe(false);
+    expect(self.smartVolumeDuckingInterval).toBeUndefined();
+    expect(self.video.volume).toBe(0.15);
+    expect(self.smartVolumeDuckingBaseline).toBe(0.8);
   });
 
-  test("setupAudioSettings applies the default volume unless a linked mute is transient", async () => {
-    (globalThis as unknown as { DEBUG_MODE: boolean }).DEBUG_MODE = false;
-    const { setupAudioSettings } = await import(
-      "../src/videoHandler/modules/smartDuckingRuntime.ts"
-    );
-    const { player, gain, media } = createMockGainPlayer({ initialGain: 0.3 });
-
-    let muted = true;
-    let videoVolume = 0.8;
-    const handler = {
-      data: { defaultVolume: 65, enabledAutoVolume: false, syncVolume: true },
-      audioPlayer: { player },
-      video: {
-        get volume() {
-          return videoVolume;
-        },
-      },
-      hasActiveSource: () => true,
-      getVideoVolume: () => videoVolume,
-      isMuted: () => muted,
-      setVideoVolume: (v: number) => {
-        videoVolume = v;
-      },
-      setVideoMuted: (next: boolean) => {
-        muted = next;
-      },
-    } as any;
-
-    setupAudioSettings.call(handler);
-
+  test("setupAudioSettings applies the default volume unless a linked mute is transient", () => {
+    const { self, gain } = createLinkedMuteHarness({
+      translationPercent: 65,
+      muted: true,
+    });
+    const media = self.audioPlayer.player.audio;
+    self.setupAudioSettings();
     expect(gain.value).toBe(0);
     expect(media.muted).toBe(true);
 
-    videoVolume = 0;
-    setupAudioSettings.call(handler);
+    self.video.volume = 0;
+    self.setupAudioSettings();
 
     expect(gain.value).toBeCloseTo(0.65);
     expect(media.muted).toBe(false);

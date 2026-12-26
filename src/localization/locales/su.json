@@ -282,5 +282,9 @@
   "QuickAction": "Aksi gancang #{0}",
   "textTranslationFailed": "Teu bisa narjamahkeun téks",
   "VOTDeeplApiKey": "DEEPL API konci (diperlukeun)",
-  "VOTDeeplApiKeyPlaceholder": "Tuliskeun KONCI API deepl anjeun"
+  "VOTDeeplApiKeyPlaceholder": "Tuliskeun KONCI API deepl anjeun",
+  "VOTSyncVolumeOff": "Kaluar",
+  "VOTSyncVolumeDelta": "Délta",
+  "VOTSyncVolumeYandexLike": "Saperti Dina YaBrowser",
+  "VOTSyncVolumeRatio": "Volume tarjamahan relatif ka video"
 }

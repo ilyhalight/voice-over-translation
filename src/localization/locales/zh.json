@@ -282,5 +282,9 @@
   "QuickAction": "快速行动#{0}",
   "textTranslationFailed": "未能翻译文本",
   "VOTDeeplApiKey": "DeepL API密钥（必需）",
-  "VOTDeeplApiKeyPlaceholder": "输入您的Deeplapi密钥"
+  "VOTDeeplApiKeyPlaceholder": "输入您的Deeplapi密钥",
+  "VOTSyncVolumeOff": "关",
+  "VOTSyncVolumeDelta": "等量增减",
+  "VOTSyncVolumeYandexLike": "就像在YaBrowser",
+  "VOTSyncVolumeRatio": "译音相对于视频原声的音量倍数"
 }

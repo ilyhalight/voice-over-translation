@@ -282,5 +282,9 @@
   "QuickAction": "မြန်ဆန်သောလုပ်ဆောင်ချက်#{0}",
   "textTranslationFailed": "စာသားကိုဘာသာပြန်ရန်ပျက်ကွက်",
   "VOTDeeplApiKey": "DeepL API ကီး(လိုအပ်သည်)",
-  "VOTDeeplApiKeyPlaceholder": "သင်၏DeepL API ကီးကိုရိုက်ထည့်ပါ"
+  "VOTDeeplApiKeyPlaceholder": "သင်၏DeepL API ကီးကိုရိုက်ထည့်ပါ",
+  "VOTSyncVolumeOff": "ထွက်သွား",
+  "VOTSyncVolumeDelta": "ဒယ်လ်တာ",
+  "VOTSyncVolumeYandexLike": "YaBrowser မှာလိုပေါ့။",
+  "VOTSyncVolumeRatio": "ဗီဒီယိုနှင့်စပ်လျဉ်း၍ဘာသာပြန်မှုပမာဏ"
 }

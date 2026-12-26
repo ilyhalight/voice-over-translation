@@ -4,14 +4,11 @@ import {
   DEFAULT_AUTO_VOLUME,
   DEFAULT_SMART_DUCKING_STRENGTH,
 } from "../../config/config";
+import { VolumeSyncMode } from "../../types/storage";
 import { browserInfo } from "../../utils/browserInfo";
 import debug from "../../utils/debug";
 import { snapVolume01 } from "../../utils/volume";
 import type { VideoHandler } from "../../VideoHandler";
-import {
-  isLinkedPlaybackMuted,
-  safeSetPlayerVolume,
-} from "../translationVolume";
 import {
   computeSmartDuckingStep,
   initSmartDuckingRuntime,
@@ -65,7 +62,10 @@ function getPlayerMediaElement(
 }
 
 function getAutoVolumeMode(handler: VideoHandler): AutoVolumeMode {
-  if (!handler.data?.enabledAutoVolume) {
+  if (
+    !handler.data?.enabledAutoVolume ||
+    handler.data.syncVolume === VolumeSyncMode.Proportional
+  ) {
     return "off";
   }
   if (handler.data?.syncVolume) {
@@ -304,6 +304,7 @@ export function stopSmartVolumeDucking(
   options: StopSmartVolumeDuckingOptions = {},
 ): void {
   const { restoreVolume } = options;
+  const lastApplied = handler.smartVolumeLastApplied;
 
   if (handler.smartVolumeDuckingInterval !== undefined) {
     clearTimeout(handler.smartVolumeDuckingInterval);
@@ -315,12 +316,13 @@ export function stopSmartVolumeDucking(
       ? restoreVolume
       : (handler.smartVolumeDuckingBaseline ?? handler.volumeOnStart);
 
-  if (
-    typeof baseline === "number" &&
-    (typeof restoreVolume === "number" || handler.smartVolumeIsDucked)
-  ) {
+  // A later site adjustment supersedes the volume VOT applied.
+  if (typeof baseline === "number" && lastApplied !== undefined) {
     try {
-      handler.setVideoVolume(baseline);
+      const current = handler.getVideoVolume();
+      if (current !== baseline && current === snapVolume01(lastApplied)) {
+        handler.setVideoVolume(baseline);
+      }
     } catch {
       // ignore
     }
@@ -450,6 +452,7 @@ function smartDuckingTick(handler: VideoHandler): void {
     handler.setVideoVolume(targetVolume, {
       preserveYoutubeVolumeStorage: true,
     });
+    handler.smartVolumeLastApplied = targetVolume;
     return;
   }
 
@@ -518,30 +521,19 @@ function smartDuckingTick(handler: VideoHandler): void {
 }
 
 export function setupAudioSettings(this: VideoHandler) {
-  const defaultVolume = this.data?.defaultVolume;
-  if (typeof defaultVolume === "number") {
-    // A translation can start while the site is already muted.
-    const linkedMute = isLinkedPlaybackMuted(
-      this.data?.syncVolume,
-      this.isMuted(),
-      this.video.volume,
-    );
-    safeSetPlayerVolume(
-      this.audioPlayer.player,
-      linkedMute ? 0 : defaultVolume / 100,
-    );
+  if (!this.hasActiveSource()) {
+    stopSmartVolumeDucking(this);
+    return;
   }
+  applyAutoVolume.call(this);
+  this.refreshVolumeLink();
+}
 
+function applyAutoVolume(this: VideoHandler) {
   const autoVolumeMode = getAutoVolumeMode(this);
 
   if (autoVolumeMode === "off") {
-    stopSmartVolumeDucking(this, {
-      restoreVolume: this.smartVolumeDuckingBaseline ?? this.volumeOnStart,
-    });
-    return;
-  }
-
-  if (!this.hasActiveSource()) {
+    stopSmartVolumeDucking(this);
     return;
   }
 
@@ -557,56 +549,34 @@ export function setupAudioSettings(this: VideoHandler) {
     ? Number.NaN
     : clamp(autoVolume, 0, 100) / 100;
 
-  if (targetVolume === 0) {
-    if (this.smartVolumeDuckingInterval !== undefined) {
-      clearTimeout(this.smartVolumeDuckingInterval);
-      this.smartVolumeDuckingInterval = undefined;
-    }
-
-    if (typeof this.smartVolumeDuckingBaseline !== "number") {
-      this.smartVolumeDuckingBaseline = this.getVideoVolume();
-    }
-    if (typeof this.autoVolumeMutedOnStart !== "boolean") {
-      this.autoVolumeMutedOnStart = Boolean(this.isMuted());
-    }
-
-    this.setVideoVolume(0, { preserveYoutubeVolumeStorage: true });
-    this.setVideoMuted(true);
-    writeSmartDuckingRuntime(
-      this,
-      initSmartDuckingRuntime(this.smartVolumeDuckingBaseline),
-    );
-    this.smartVolumeIsDucked = true;
-    return;
-  }
-
-  restoreAutoVolumeMute(this);
-
   if (this.smartVolumeDuckingInterval !== undefined) {
     clearTimeout(this.smartVolumeDuckingInterval);
     this.smartVolumeDuckingInterval = undefined;
   }
 
-  if (typeof this.smartVolumeDuckingBaseline !== "number") {
-    this.smartVolumeDuckingBaseline = this.getVideoVolume();
+  if (targetVolume === 0) {
+    this.autoVolumeMutedOnStart ??= Boolean(this.isMuted());
+  } else {
+    restoreAutoVolumeMute(this);
   }
 
   const baseline = this.smartVolumeDuckingBaseline ?? this.getVideoVolume();
   const nextVolume = Math.min(baseline, targetVolume);
   this.setVideoVolume(nextVolume, { preserveYoutubeVolumeStorage: true });
+  if (targetVolume === 0) this.setVideoMuted(true);
 
-  writeSmartDuckingRuntime(
-    this,
-    initSmartDuckingRuntime(this.smartVolumeDuckingBaseline),
-  );
-  this.smartVolumeIsDucked = true;
+  writeSmartDuckingRuntime(this, {
+    ...initSmartDuckingRuntime(baseline),
+    isDucked: true,
+    lastApplied: snapVolume01(nextVolume),
+  });
 }
 
 export function applyManualVideoVolumeOverride(
   this: VideoHandler,
   volume01: number,
 ): void {
-  if (!this.data?.enabledAutoVolume || !this.hasActiveSource()) {
+  if (getAutoVolumeMode(this) === "off" || !this.hasActiveSource()) {
     return;
   }
 

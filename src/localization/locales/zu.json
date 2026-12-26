@@ -282,5 +282,9 @@
   "QuickAction": "Isenzo esisheshayo #{0}",
   "textTranslationFailed": "Yehlulekile ukuhumusha umbhalo",
   "VOTDeeplApiKey": "Deepl API key (edingekayo)",
-  "VOTDeeplApiKeyPlaceholder": "Faka Ukhiye Wakho DeepL API"
+  "VOTDeeplApiKeyPlaceholder": "Faka Ukhiye Wakho DeepL API",
+  "VOTSyncVolumeOff": "Ukuvala",
+  "VOTSyncVolumeDelta": "Idelta",
+  "VOTSyncVolumeYandexLike": "Njengaseyabrowser",
+  "VOTSyncVolumeRatio": "Umthamo wokuhumusha ngokuqondene nevidiyo"
 }

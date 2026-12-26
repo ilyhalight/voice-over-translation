@@ -282,5 +282,9 @@
   "QuickAction": "Rychlá akce # {0}",
   "textTranslationFailed": "Nepodařilo se přeložit text",
   "VOTDeeplApiKey": "Klíč DEEPL API (vyžadováno)",
-  "VOTDeeplApiKeyPlaceholder": "Zadejte svůj klíč DEEPL API"
+  "VOTDeeplApiKeyPlaceholder": "Zadejte svůj klíč DEEPL API",
+  "VOTSyncVolumeOff": "Z",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Jako v YaBrowser",
+  "VOTSyncVolumeRatio": "Objem překladu vzhledem k videu"
 }

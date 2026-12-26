@@ -110,6 +110,7 @@ export type OverlayViewProps = {
     Pick<
       SegmentedButtonMenuOverlayProps,
       | "videoVolume"
+      | "translationVolume"
       | "onVideoVolumeInput"
       | "onTranslationVolumeInput"
       | "onDownloadTranslationClick"
@@ -249,6 +250,7 @@ export function OverlayView(props: OverlayViewProps): JSX.Element {
     getTranslationVolume: () => {
       return (
         segmentedButtonMenuControls?.getTranslationVolume() ??
+        finalProps.translationVolume ??
         settings.defaultVolume
       );
     },
@@ -690,7 +692,9 @@ export function OverlayView(props: OverlayViewProps): JSX.Element {
         position={normalizedPosition()}
         hidden={menuHidden()}
         videoVolume={finalProps.videoVolume}
-        translationVolume={settings.defaultVolume}
+        translationVolume={
+          finalProps.translationVolume ?? settings.defaultVolume
+        }
         showTranslationVolume={showTranslationVolume()}
         showDownloadTranslation={showDownloadTranslation()}
         showDownloadSubtitles={showDownloadSubtitles()}

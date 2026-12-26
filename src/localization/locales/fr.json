@@ -282,5 +282,9 @@
   "QuickAction": "Action rapide #{0}",
   "textTranslationFailed": "Impossible de traduire le texte",
   "VOTDeeplApiKey": "Clé API DeepL (obligatoire)",
-  "VOTDeeplApiKeyPlaceholder": "Entrez votre clé API DeepL"
+  "VOTDeeplApiKeyPlaceholder": "Entrez votre clé API DeepL",
+  "VOTSyncVolumeOff": "Éteint",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Comme dans le navigateur YaBrowser",
+  "VOTSyncVolumeRatio": "Volume de traduction par rapport à la vidéo"
 }

@@ -282,5 +282,9 @@
   "QuickAction": "Azzjoni ta'malajr #{0}",
   "textTranslationFailed": "Naqas milli jittraduċi test",
   "VOTDeeplApiKey": "Ċavetta DeepL API (meħtieġa)",
-  "VOTDeeplApiKeyPlaceholder": "Daħħal iċ-ċavetta DeepL API tiegħek"
+  "VOTDeeplApiKeyPlaceholder": "Daħħal iċ-ċavetta DeepL API tiegħek",
+  "VOTSyncVolumeOff": "Off",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Bħal F'yabrowser",
+  "VOTSyncVolumeRatio": "Volum tat-traduzzjoni relattiv għall-vidjo"
 }

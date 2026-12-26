@@ -282,5 +282,9 @@
   "QuickAction": "Snelle actie #{0}",
   "textTranslationFailed": "Kon tekst niet vertalen",
   "VOTDeeplApiKey": "DeepL API key (vereist)",
-  "VOTDeeplApiKeyPlaceholder": "Voer uw DeepL API key in"
+  "VOTDeeplApiKeyPlaceholder": "Voer uw DeepL API key in",
+  "VOTSyncVolumeOff": "Van",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Zoals in YaBrowser",
+  "VOTSyncVolumeRatio": "Vertaalvolume ten opzichte van video"
 }

@@ -282,5 +282,9 @@
   "QuickAction": "Nopea toiminto #{0}",
   "textTranslationFailed": "Tekstin kääntäminen epäonnistui",
   "VOTDeeplApiKey": "DeepL API-avain (pakollinen)",
-  "VOTDeeplApiKeyPlaceholder": "Syötä DeepL API-avain"
+  "VOTDeeplApiKeyPlaceholder": "Syötä DeepL API-avain",
+  "VOTSyncVolumeOff": "Pois",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Kuten Yabrowserissa",
+  "VOTSyncVolumeRatio": "Käännöksen määrä suhteessa videoon"
 }

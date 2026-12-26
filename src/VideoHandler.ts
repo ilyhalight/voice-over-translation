@@ -39,7 +39,11 @@ import { toPublicHost } from "./modules/telemetry/reporter";
 import { Notifier } from "./notify";
 import { setSettings } from "./stores/settings";
 import { SubtitlesWidget } from "./subtitles/widget";
-import type { ResponseLanguageSubtitles, StorageData } from "./types/storage";
+import {
+  type ResponseLanguageSubtitles,
+  type StorageData,
+  VolumeSyncMode,
+} from "./types/storage";
 import type { ProcessedSubtitles } from "./types/subtitles";
 import type { OverlayMount } from "./types/uiManager";
 import type { VideoData } from "./types/videoHandler";
@@ -103,13 +107,17 @@ import {
 import { ensureCountryCode, getCountryCode } from "./videoHandler/shared";
 import {
   isLinkedPlaybackMuted,
-  resolveLinkedVideoPercent,
+  rearmMediaVolumeGuard,
 } from "./videoHandler/translationVolume";
 import {
   type ApplyVolumeLinkDeltaResult,
+  applyProportionalVideoVolume,
   applyVolumeLinkDelta,
+  resetVolumeLink,
+  resolveProportionalVideoVolume,
   syncTranslationLinkSnapshot,
   syncVideoLinkSnapshot,
+  type VolumeLinkState,
 } from "./videoHandler/volumeLink";
 
 const RESOLVED_VOID_PROMISE: Promise<void> = Promise.resolve();
@@ -199,11 +207,7 @@ export class VideoHandler {
   volumeOnStart?: number;
   autoVolumeMutedOnStart?: boolean;
 
-  /**
-   * syncVolume (link translation and video volume) runtime state.
-   * We keep last-known slider values to apply deltas reliably.
-   */
-  volumeLinkState = {
+  volumeLinkState: VolumeLinkState = {
     initialized: false,
     lastVideoPercent: 0,
     lastTranslationPercent: 0,
@@ -1075,6 +1079,7 @@ export class VideoHandler {
    * Keeps internal syncVolume state aligned with observed/programmatic video-volume changes.
    */
   onVideoVolumeSliderSynced(volumePercent: number) {
+    if (this.data?.syncVolume === VolumeSyncMode.Proportional) return;
     const displayed = clampPercentInt(volumePercent);
     if (!this.data?.syncVolume || !this.hasActiveSource()) {
       syncVideoLinkSnapshot(this.volumeLinkState, displayed);
@@ -1097,28 +1102,70 @@ export class VideoHandler {
     syncTranslationLinkSnapshot(this.volumeLinkState, volumePercent);
   }
 
-  /**
-   * Re-seeds syncVolume baseline from current UI slider values.
-   * Useful when toggling syncVolume on/off to avoid stale delta state.
-   */
-  resetVolumeLinkState(videoPercent: number, translationPercent: number): void {
-    syncVideoLinkSnapshot(
-      this.volumeLinkState,
-      resolveLinkedVideoPercent(
-        this.data?.syncVolume,
-        this.isMuted(),
-        this.video.volume,
-        videoPercent,
-      ),
-    );
-    syncTranslationLinkSnapshot(this.volumeLinkState, translationPercent);
-    this.volumeLinkState.initialized = true;
-  }
-
-  clearVolumeLinkState(): void {
+  private clearVolumeLinkState(): void {
     this.volumeLinkState.initialized = false;
     this.volumeLinkState.lastVideoPercent = 0;
     this.volumeLinkState.lastTranslationPercent = 0;
+    this.volumeLinkState.lastMuted = undefined;
+  }
+
+  applyVolumeLinkSettings(mode: VolumeSyncMode, ratio: number): void {
+    if (!this.data) return;
+    this.data.syncVolume = mode;
+    this.data.syncVolumeRatio = ratio;
+    if (mode) this.data.enabledSmartDucking = false;
+    if (!this.hasActiveSource()) return;
+
+    rearmMediaVolumeGuard(this.audioPlayer?.player);
+    if (
+      (mode === VolumeSyncMode.Proportional && this.smartVolumeIsDucked) ||
+      this.smartVolumeDuckingInterval !== undefined
+    ) {
+      this.setupAudioSettings();
+      return;
+    }
+    this.refreshVolumeLink();
+  }
+
+  refreshVolumeLink(): void {
+    const controls = this.uiManager.votOverlayView?.overlayViewControls;
+    const videoPercent = this.syncVideoVolumeSlider();
+    if (!controls || videoPercent === undefined) return;
+    if (this.data?.syncVolume === VolumeSyncMode.Proportional) {
+      this.applyProportionalTranslation(videoPercent, controls);
+      return;
+    }
+    if (typeof this.data?.defaultVolume === "number") {
+      controls.setTranslationVolume(this.data.defaultVolume);
+    }
+    if (this.data?.syncVolume === VolumeSyncMode.Delta) {
+      resetVolumeLink(
+        this.volumeLinkState,
+        videoPercent,
+        controls.getTranslationVolume(),
+      );
+    } else {
+      this.clearVolumeLinkState();
+    }
+    this.syncTranslationPlaybackVolume();
+  }
+
+  private applyProportionalTranslation(
+    videoPercent: number,
+    controls: {
+      getTranslationVolume(): number;
+      setTranslationVolume(volume: number): void;
+    },
+  ): void {
+    const next = applyProportionalVideoVolume(
+      this.data?.syncVolumeRatio,
+      videoPercent,
+    );
+    resetVolumeLink(this.volumeLinkState, videoPercent, next);
+    if (next !== controls.getTranslationVolume()) {
+      controls.setTranslationVolume(next);
+    }
+    this.syncTranslationPlaybackVolume();
   }
 
   /**
@@ -1144,22 +1191,54 @@ export class VideoHandler {
     );
   };
 
-  /**
-   * Keeps translation and video sliders linked (syncVolume option).
-   *
-   * The implementation is delta-based inside the shared 0..100 link range.
-   * Translation booster values above 100 remain available only while link mode
-   * is disabled.
-   */
   syncVolumeWrapper(
     fromType: "translation" | "video",
     newVolume: number,
   ): ApplyVolumeLinkDeltaResult | undefined {
     const overlayViewControls =
       this.uiManager.votOverlayView?.overlayViewControls;
-    if (!overlayViewControls) {
+    if (!overlayViewControls || !this.data?.syncVolume) {
       return undefined;
     }
+
+    if (this.data.syncVolume === VolumeSyncMode.Proportional) {
+      const state = this.volumeLinkState;
+      const muted = this.isMuted();
+      if (fromType === "translation") {
+        const currentVideo = volume01ToPercent(
+          this.getVideoVolume() ?? this.video.volume,
+        );
+        // Changing an external player's volume can also cancel native mute.
+        const nextVideo = muted
+          ? currentVideo
+          : resolveProportionalVideoVolume(
+              this.data.syncVolumeRatio,
+              newVolume,
+              currentVideo,
+            );
+        // Always reflect the attainable level, even if rounding kept the video
+        // unchanged and there won't be a volumechange event.
+        this.applyProportionalTranslation(nextVideo, overlayViewControls);
+        if (nextVideo === currentVideo) return undefined;
+        overlayViewControls.setVideoVolume(nextVideo);
+        this.setVideoVolume(nextVideo / 100);
+        return { nextVideo };
+      }
+      // YouTube can send both volumechange and aria-valuenow for one write.
+      if (
+        state.initialized &&
+        state.lastVideoPercent === newVolume &&
+        state.lastMuted === muted &&
+        state.lastTranslationPercent ===
+          overlayViewControls.getTranslationVolume()
+      ) {
+        return undefined;
+      }
+      this.applyProportionalTranslation(newVolume, overlayViewControls);
+      return undefined;
+    }
+
+    if (fromType === "translation") this.syncTranslationPlaybackVolume();
 
     // A linked write could unmute the video or make the translation
     // audible by lowering the video volume to zero.
@@ -1189,10 +1268,7 @@ export class VideoHandler {
 
     if (typeof nextTranslation === "number") {
       overlayViewControls.setTranslationVolume(nextTranslation);
-      if (this.data) {
-        this.data.defaultVolume = nextTranslation;
-      }
-      setSettings("defaultVolume", nextTranslation);
+      this.uiManager.votOverlayView.setDefaultVolume(nextTranslation);
       this.syncTranslationPlaybackVolume();
       return result;
     }
@@ -1255,14 +1331,8 @@ export class VideoHandler {
       this.hadAsyncWait = false;
       this.translationHandler?.stopTranslationEtaCountdown();
       this.transformBtn("none", t("translateVideo"));
-      debug.log(`Volume on start: ${this.volumeOnStart}`);
-
-      const restoreVolume =
-        typeof this.smartVolumeDuckingBaseline === "number"
-          ? this.smartVolumeDuckingBaseline
-          : this.volumeOnStart;
-
-      stopSmartVolumeDuckingImpl(this, { restoreVolume });
+      stopSmartVolumeDuckingImpl(this);
+      this.clearVolumeLinkState();
       this.volumeOnStart = undefined;
       this.autoVolumeMutedOnStart = undefined;
       if (this.autoRetry !== undefined) {
@@ -1422,15 +1492,7 @@ export class VideoHandler {
     const overlayView = this.uiManager.votOverlayView;
     const overlayViewControls = overlayView?.overlayViewControls;
     const isSuccess = overlayViewControls?.getStatus() === "success";
-    if (overlayViewControls) {
-      overlayViewControls.setShowTranslationVolume(isSuccess);
-      this.resetVolumeLinkState(
-        overlayViewControls.getVideoVolume(),
-        overlayViewControls.getTranslationVolume(),
-      );
-    } else {
-      this.volumeLinkState.initialized = false;
-    }
+    overlayViewControls?.setShowTranslationVolume(isSuccess);
 
     if (this.videoData && !this.videoData.isStream) {
       overlayViewControls?.setShowDownloadTranslation(true);
@@ -1443,7 +1505,6 @@ export class VideoHandler {
       "afterUpdateTranslation downloadTranslation",
       this.downloadTranslation,
     );
-    this.syncTranslationPlaybackVolume();
     if (this.data?.sendNotifyOnComplete && this.hadAsyncWait && isSuccess) {
       this.notifier.translationCompleted(globalThis.location.hostname);
       this.hadAsyncWait = false;

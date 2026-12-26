@@ -282,5 +282,9 @@
   "QuickAction": "សកម្មភាពរហ័ស#{0}",
   "textTranslationFailed": "បរាជ័យក្នុងការបកប្រែអត្ថបទ",
   "VOTDeeplApiKey": "គន្លឹះ API ជ្រៅ(បានទាមទារ)",
-  "VOTDeeplApiKeyPlaceholder": "បញ្ចូលសោ API ជ្រៅរបស់អ្នក"
+  "VOTDeeplApiKeyPlaceholder": "បញ្ចូលសោ API ជ្រៅរបស់អ្នក",
+  "VOTSyncVolumeOff": "បិទ",
+  "VOTSyncVolumeDelta": "តំបន់ដីសណ្ត",
+  "VOTSyncVolumeYandexLike": "ចូលចិត្តនៅក្នុង YaBrowser",
+  "VOTSyncVolumeRatio": "កម្រិតសំឡេងបកប្រែដែលទាក់ទងទៅនឹងវីដេអូ"
 }

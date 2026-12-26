@@ -282,5 +282,9 @@
   "QuickAction": "Aksi cepet #{0}",
   "textTranslationFailed": "Gagal kanggo nerjemahake teks",
   "VOTDeeplApiKey": "Tombol API DeepL (dibutuhake)",
-  "VOTDeeplApiKeyPlaceholder": "Ketik tombol API DeepL"
+  "VOTDeeplApiKeyPlaceholder": "Ketik tombol API DeepL",
+  "VOTSyncVolumeOff": "Ora ana",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Kaya Ing YaBrowser",
+  "VOTSyncVolumeRatio": "Jilid terjemahan relatif kanggo video"
 }

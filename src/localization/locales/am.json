@@ -282,5 +282,9 @@
   "QuickAction": "ፈጣን እርምጃ #{0}",
   "textTranslationFailed": "ጽሑፍ መተርጎም አልተሳካም",
   "VOTDeeplApiKey": "ጥልቅ ኤፒአይ ቁልፍ (ያስፈልጋል)",
-  "VOTDeeplApiKeyPlaceholder": "ጥልቅ የኤፒአይ ቁልፍዎን ያስገቡ"
+  "VOTDeeplApiKeyPlaceholder": "ጥልቅ የኤፒአይ ቁልፍዎን ያስገቡ",
+  "VOTSyncVolumeOff": "ጠፍቷል",
+  "VOTSyncVolumeDelta": "ዴልታ",
+  "VOTSyncVolumeYandexLike": "እንደ ያብሮዘር",
+  "VOTSyncVolumeRatio": "የትርጉም ጥራዝ ከቪዲዮ ጋር አንጻራዊ"
 }

@@ -343,7 +343,11 @@ export type Phrase =
   | "QuickAction"
   | "textTranslationFailed"
   | "VOTDeeplApiKey"
-  | "VOTDeeplApiKeyPlaceholder";
+  | "VOTDeeplApiKeyPlaceholder"
+  | "VOTSyncVolumeOff"
+  | "VOTSyncVolumeDelta"
+  | "VOTSyncVolumeYandexLike"
+  | "VOTSyncVolumeRatio";
 
 export type Phrases = {
   recommended: string;
@@ -630,6 +634,10 @@ export type Phrases = {
   textTranslationFailed: string;
   VOTDeeplApiKey: string;
   VOTDeeplApiKeyPlaceholder: string;
+  VOTSyncVolumeOff: string;
+  VOTSyncVolumeDelta: string;
+  VOTSyncVolumeYandexLike: string;
+  VOTSyncVolumeRatio: string;
 };
 
 export type FlatPhrases = Record<Phrase, string>;

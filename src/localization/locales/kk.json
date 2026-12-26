@@ -282,5 +282,9 @@
   "QuickAction": "Жылдам әрекет #{0}",
   "textTranslationFailed": "Мәтінді аудару сәтсіз аяқталды",
   "VOTDeeplApiKey": "DeepL API кілті (міндетті)",
-  "VOTDeeplApiKeyPlaceholder": "DeepL API кілтін енгізіңіз"
+  "VOTDeeplApiKeyPlaceholder": "DeepL API кілтін енгізіңіз",
+  "VOTSyncVolumeOff": "Өшіру",
+  "VOTSyncVolumeDelta": "Дельта",
+  "VOTSyncVolumeYandexLike": "Яброузердегі сияқты",
+  "VOTSyncVolumeRatio": "Бейнеге қатысты аударма көлемі"
 }

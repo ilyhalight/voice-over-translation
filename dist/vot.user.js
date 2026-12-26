@@ -186,6 +186,7 @@
 // @match          *://s.vid.ly/*
 // @match          *://bsky.app/*
 // @match          *://dai.ly/*
+// @match          *://*.ted.com/*
 // @match          *://*/*.mp4*
 // @match          *://*/*.webm*
 // @match          *://*.yewtu.be/*
@@ -261,6 +262,9 @@
 // @connect        ingest.nirel.cc
 // @connect        kinopoisk.ru
 // @connect        api.bilibili.com
+// @connect        ted.com
+// @connect        api.deepl.com
+// @connect        api-free.deepl.com
 // @grant          GM_addStyle
 // @grant          GM_deleteValue
 // @grant          GM_getValue
@@ -278,7 +282,7 @@
 // @grant          GM.xmlHttpRequest
 // @grant          window.focus
 // ==/UserScript==
-(function(){try{var g=globalThis,k=Symbol.for("vot.debugIds"),s=(new Error().stack||"").replace(/(extension:\/\/)[^\/\s]+/g,"$1extension");if(s){g[k]||Object.defineProperty(g,k,{value:{}});g[k][s]={d:"1aa41cd4-947d-4430-b0e3-d1f36e38be8b",l:281}}}catch(e){}})();
+(function(){try{var g=globalThis,k=Symbol.for("vot.debugIds"),s=(new Error().stack||"").replace(/(extension:\/\/)[^\/\s]+/g,"$1extension");if(s){g[k]||Object.defineProperty(g,k,{value:{}});g[k][s]={d:"b2902b45-2692-47c3-8aee-212ec693faa7",l:285}}}catch(e){}})();
 
 var vot = (function(exports) {
 	Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
@@ -301,7 +305,7 @@ var vot = (function(exports) {
 		if (!no_symbols) __defProp(target, Symbol.toStringTag, { value: "Module" });
 		return target;
 	};
-	// ../vot.js/packages/core/dist/types/service.js
+	// node_modules/@vot.js/core/dist/types/service.js
 	var VideoService$1;
 	(function(VideoService) {
 		VideoService["custom"] = "custom";
@@ -402,8 +406,9 @@ var vot = (function(exports) {
 		VideoService["onefootball"] = "onefootball";
 		VideoService["vidly"] = "vidly";
 		VideoService["bluesky"] = "bluesky";
+		VideoService["ted"] = "ted";
 	})(VideoService$1 || (VideoService$1 = {}));
-	// ../vot.js/packages/core/dist/utils/videoData.js
+	// node_modules/@vot.js/core/dist/utils/videoData.js
 	var VideoDataError = class extends Error {
 		constructor(message) {
 			super(message);
@@ -414,7 +419,7 @@ var vot = (function(exports) {
 	var isCustomLink = (url) => {
 		return !!/\.(m3u8|m4(a|v)|mpd)/.exec(url);
 	};
-	// ../vot.js/packages/shared/dist/data/alternativeUrls.js
+	// node_modules/@vot.js/shared/dist/data/alternativeUrls.js
 	var sitesInvidious = [
 		"yewtu.be",
 		"inv.nadeko.net",
@@ -449,7 +454,7 @@ var vot = (function(exports) {
 		"peervideo.club"
 	];
 	var sitesCoursehunterLike = ["coursehunter.net", "coursetrain.net"];
-	// ../vot.js/packages/shared/dist/utils/kinopoisk.js
+	// node_modules/@vot.js/shared/dist/helpers/kinopoisk.js
 	var KinopoiskError = class extends Error {
 		constructor(message) {
 			super(message);
@@ -563,7 +568,128 @@ var vot = (function(exports) {
 		const { trailerId } = getKinopoiskVideoRef(videoId);
 		return toKinopoiskVideoData(videoId, getKinopoiskTrailer(await loadState(videoId), trailerId), duration);
 	}
-	// ../vot.js/packages/ext/dist/types/service.js
+	// node_modules/@vot.js/shared/dist/data/consts.js
+	var availableLangs = [
+		"auto",
+		"ru",
+		"en",
+		"zh",
+		"ko",
+		"ar",
+		"fr",
+		"it",
+		"es",
+		"de",
+		"ja"
+	];
+	var availableTTS = [
+		"ru",
+		"en",
+		"kk"
+	];
+	var subtitlesFormats = [
+		"srt",
+		"vtt",
+		"json"
+	];
+	// node_modules/@vot.js/shared/dist/helpers/ted.js
+	var TED_HOST_RE = /^(?:(?:www|embed)\.)?ted\.com$/i;
+	var TED_TALK_RE = /^\/talks\/([^/?#]+)/;
+	var NEXT_DATA_RE = /<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/;
+	var H264_RE = /"bitrate":(\d+),"file":"(https:\/\/[^"]+\.mp4)"/g;
+	var HLS_RE = /"stream":"(https:\/\/hls\.ted\.com\/[^"]+\.m3u8[^"]*)"/;
+	var DURATION_RE = /"duration":(\d+),"event"/;
+	function tedTalkSlug(url) {
+		if (!TED_HOST_RE.test(url.hostname)) return;
+		return TED_TALK_RE.exec(url.pathname)?.[1];
+	}
+	function isTedPlayer(value) {
+		if (!value || typeof value !== "object") return false;
+		const resources = value.resources;
+		if (!resources || typeof resources !== "object") return false;
+		return "h264" in resources || "hls" in resources;
+	}
+	function findTedPlayer(value, depth = 0) {
+		if (depth > 12 || !value || typeof value !== "object") return;
+		if (isTedPlayer(value)) return value;
+		if (Array.isArray(value)) {
+			for (const item of value) {
+				const found = findTedPlayer(item, depth + 1);
+				if (found) return found;
+			}
+			return;
+		}
+		for (const nested of Object.values(value)) {
+			const found = findTedPlayer(nested, depth + 1);
+			if (found) return found;
+		}
+	}
+	function tedPlayerFromLooseHtml(html) {
+		const loose = html.replace(/\\\//g, "/").replace(/\\"/g, "\"");
+		const h264 = [];
+		for (const match of loose.matchAll(H264_RE)) h264.push({
+			bitrate: Number(match[1]),
+			file: match[2]
+		});
+		const stream = HLS_RE.exec(loose)?.[1];
+		if (!h264.length && !stream) return;
+		const duration = DURATION_RE.exec(loose)?.[1];
+		return {
+			duration: duration ? Number(duration) : void 0,
+			resources: {
+				h264,
+				hls: stream ? { stream } : void 0
+			}
+		};
+	}
+	function tedPlayerFromHtml(html) {
+		const nextData = NEXT_DATA_RE.exec(html)?.[1];
+		if (nextData) try {
+			const player = findTedPlayer(JSON.parse(nextData));
+			if (player) return player;
+		} catch {}
+		return tedPlayerFromLooseHtml(html);
+	}
+	function tedMediaUrl(player) {
+		const mp4 = (player.resources?.h264 ?? []).flatMap((item) => {
+			if (!item.file?.includes(".mp4")) return [];
+			return [{
+				bitrate: item.bitrate ?? Number.POSITIVE_INFINITY,
+				file: item.file
+			}];
+		}).sort((a, b) => a.bitrate - b.bitrate)[0]?.file;
+		if (mp4) return mp4;
+		const stream = player.resources?.hls?.stream;
+		if (stream?.includes(".m3u8")) return stream;
+	}
+	function tedVideoPayload(player, videoId) {
+		const mediaUrl = tedMediaUrl(player);
+		if (!mediaUrl) return;
+		const canonical = player.canonical?.split("?")[0];
+		return {
+			url: canonical?.includes("/talks/") ? canonical : `https://www.ted.com/talks/${videoId}`,
+			mediaUrl,
+			duration: player.duration,
+			title: player.title,
+			detectedLanguage: player.nativeLanguage
+		};
+	}
+	function getVideoDataResult(player, videoId) {
+		const payload = player ? tedVideoPayload(player, videoId) : void 0;
+		if (!payload) return;
+		const detectedLanguage = payload.detectedLanguage?.toLowerCase();
+		return {
+			url: payload.url,
+			duration: payload.duration,
+			title: payload.title,
+			...detectedLanguage && availableLangs.includes(detectedLanguage) ? { detectedLanguage } : {},
+			translationHelp: [{
+				target: "video_file_url",
+				targetUrl: payload.mediaUrl
+			}]
+		};
+	}
+	// node_modules/@vot.js/ext/dist/types/service.js
 	var ExtVideoService;
 	(function(ExtVideoService) {
 		ExtVideoService["udemy"] = "udemy";
@@ -580,11 +706,11 @@ var vot = (function(exports) {
 		ExtVideoService["dropout"] = "dropout";
 		ExtVideoService["edx"] = "edx";
 	})(ExtVideoService || (ExtVideoService = {}));
-	({
+	var VideoService = {
 		...VideoService$1,
 		...ExtVideoService
-	});
-	// ../vot.js/packages/ext/dist/data/sites.js
+	};
+	// node_modules/@vot.js/ext/dist/data/sites.js
 	var sharedSelectors = {
 		bilibiliPlayer: ".bpx-player-video-wrap, div.player-mobile-box.player-mobile-autoplay",
 		flowplayer: ".fp-player, div.flowplayer",
@@ -784,7 +910,7 @@ var vot = (function(exports) {
 			host: VideoService$1.joidatabase,
 			url: "https://www.the-joi-database.com/api/stream/",
 			match: [/^s1\.the-joi-database\.com$/, /^(www\.)?the-joi-database\.com$/],
-			selector: ".plyr__video-wrapper",
+			selector: ".mantine-Carousel-container div[class^=\"_video\"]",
 			needExtraData: true
 		},
 		{
@@ -816,7 +942,7 @@ var vot = (function(exports) {
 			host: VideoService$1.twitter,
 			url: "https://twitter.com/i/status/",
 			match: /^(twitter|x).com$/,
-			selector: "div[data-testid=\"videoComponent\"]",
+			selector: "div.relative.isolate.overflow-hidden, div[data-testid=\"videoComponent\"]",
 			needBypassCSP: true
 		},
 		{
@@ -1435,27 +1561,35 @@ var vot = (function(exports) {
 			rawResult: true
 		},
 		{
+			host: VideoService$1.ted,
+			url: "https://www.ted.com/talks/",
+			match: (url) => !!tedTalkSlug(url),
+			selector: "media-controller, div.aspect-video",
+			shadowRoot: true,
+			needExtraData: true
+		},
+		{
 			host: VideoService$1.custom,
 			url: "stub",
 			match: (url) => /([^/]+)\.(mp4|webm)/.test(url.pathname),
 			rawResult: true
 		}
 	];
-	// ../vot.js/packages/shared/dist/data/config.js
-	var config_default$1 = {
+	// node_modules/@vot.js/shared/dist/data/config.js
+	var config_default$2 = {
 		host: "api.browser.yandex.ru",
 		hostWorker: "vot-worker.toil.cc",
 		mediaProxy: "media-proxy.toil.cc",
 		userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 YaBrowser/26.11.0.0 Safari/537.36",
-		componentVersion: "26.11.1.1124",
-		chromiumRevision: "1124",
+		componentVersion: "26.11.3.960",
+		chromiumRevision: "960",
 		hmac: "bt8xH3VOlb4mqf0nqAibnDOoiPlXsisf",
 		defaultDuration: 310,
 		minChunkSize: 5295308,
 		loggerLevel: 1,
-		version: "3.2.5"
+		version: "3.3.0"
 	};
-	// ../vot.js/packages/shared/dist/types/logger.js
+	// node_modules/@vot.js/shared/dist/types/logger.js
 	var LoggerLevel;
 	(function(LoggerLevel) {
 		LoggerLevel[LoggerLevel["DEBUG"] = 0] = "DEBUG";
@@ -1464,10 +1598,10 @@ var vot = (function(exports) {
 		LoggerLevel[LoggerLevel["ERROR"] = 3] = "ERROR";
 		LoggerLevel[LoggerLevel["SILENCE"] = 4] = "SILENCE";
 	})(LoggerLevel || (LoggerLevel = {}));
-	// ../vot.js/packages/shared/dist/utils/logger.js
-	var prefix = `[vot.js v${config_default$1.version}]`;
+	// node_modules/@vot.js/shared/dist/utils/logger.js
+	var prefix = `[vot.js v${config_default$2.version}]`;
 	function canLog(level) {
-		return config_default$1.loggerLevel <= level;
+		return config_default$2.loggerLevel <= level;
 	}
 	function log(...messages) {
 		if (!canLog(LoggerLevel.DEBUG)) return;
@@ -1492,7 +1626,7 @@ var vot = (function(exports) {
 		warn,
 		error
 	};
-	// ../vot.js/packages/shared/dist/utils/utils.js
+	// node_modules/@vot.js/shared/dist/utils/utils.js
 	var iso6392to6391 = {
 		afr: "af",
 		aka: "ak",
@@ -1611,7 +1745,7 @@ var vot = (function(exports) {
 		yor: "yo",
 		zul: "zu"
 	};
-	async function fetchWithTimeout(url, options = { headers: { "User-Agent": config_default$1.userAgent } }) {
+	async function fetchWithTimeout$1(url, options = { headers: { "User-Agent": config_default$2.userAgent } }) {
 		let { timeout = 3e3, signal, ...fetchOptions } = options;
 		if (!signal && (!timeout || timeout <= 0)) return await fetch(url, fetchOptions);
 		signal ??= AbortSignal.timeout(timeout);
@@ -1627,12 +1761,12 @@ var vot = (function(exports) {
 		if (lang.length === 3) return iso6392to6391[lang];
 		return lang.toLowerCase().split(/[_;-]/)[0].trim();
 	}
-	function proxyMedia(url, format = "mp4", host = config_default$1.mediaProxy) {
+	function proxyMedia(url, format = "mp4", host = config_default$2.mediaProxy) {
 		const generalUrl = `https://${host}/v1/proxy/video.${format}?format=base64&force=true`;
 		if (!(url instanceof URL)) return `${generalUrl}&url=${encodeURIComponent(btoa(url))}`;
 		return `${generalUrl}&url=${encodeURIComponent(btoa(url.href))}&origin=${url.origin}&referer=${url.origin}`;
 	}
-	// ../vot.js/packages/ext/dist/helpers/base.js
+	// node_modules/@vot.js/ext/dist/helpers/base.js
 	var VideoHelperError = class extends Error {
 		constructor(message) {
 			super(message);
@@ -1649,7 +1783,7 @@ var vot = (function(exports) {
 		video;
 		language;
 		mediaProxy;
-		constructor({ fetchFn = fetchWithTimeout, extraInfo = true, referer = document.referrer ?? `${window.location.origin}/`, origin = window.location.origin, service, video, language = "en", mediaProxy = config_default$1.mediaProxy } = {}) {
+		constructor({ fetchFn = fetchWithTimeout$1, extraInfo = true, referer = document.referrer ?? `${window.location.origin}/`, origin = window.location.origin, service, video, language = "en", mediaProxy = config_default$2.mediaProxy } = {}) {
 			this.fetch = fetchFn;
 			this.extraInfo = extraInfo;
 			this.referer = referer;
@@ -1675,7 +1809,7 @@ var vot = (function(exports) {
 			};
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/appledeveloper.js
+	// node_modules/@vot.js/ext/dist/helpers/appledeveloper.js
 	var AppleDeveloperHelper = class extends BaseHelper {
 		API_ORIGIN = "https://developer.apple.com";
 		async getVideoData(videoId) {
@@ -1692,7 +1826,7 @@ var vot = (function(exports) {
 			return /videos\/play\/([^/]+)\/([\d]+)/.exec(url.pathname)?.[0];
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/archive.js
+	// node_modules/@vot.js/ext/dist/helpers/archive.js
 	var ArchiveHelper = class extends BaseHelper {
 		async getVideoData(videoId) {
 			const baseData = this.returnBaseData(videoId);
@@ -1707,7 +1841,7 @@ var vot = (function(exports) {
 			return /(?:details|embed)\/(.+)/.exec(url.pathname)?.[1]?.replace(/\/$/, "") || void 0;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/artstation.js
+	// node_modules/@vot.js/ext/dist/helpers/artstation.js
 	var ArtstationHelper = class extends BaseHelper {
 		API_ORIGIN = "https://www.artstation.com/api/v2/learning";
 		getCSRFToken() {
@@ -1758,13 +1892,13 @@ var vot = (function(exports) {
 			return /courses\/(\w{3,5})\/([^/]+)\/chapters\/(\w{3,5})/.exec(url.pathname)?.[0];
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/bannedvideo.js
+	// node_modules/@vot.js/ext/dist/helpers/bannedvideo.js
 	var BannedVideoHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return /\/(?:embed\/|v\/)([a-zA-Z0-9]+)/.exec(url.pathname)?.[1];
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/bilibili.js
+	// node_modules/@vot.js/ext/dist/helpers/bilibili.js
 	var getPlayer$2 = () => {
 		return window.player;
 	};
@@ -1869,13 +2003,13 @@ var vot = (function(exports) {
 			}
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/bitchute.js
+	// node_modules/@vot.js/ext/dist/helpers/bitchute.js
 	var BitchuteHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return /(video|embed)\/([^/]+)/.exec(url.pathname)?.[2];
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/bitview.js
+	// node_modules/@vot.js/ext/dist/helpers/bitview.js
 	var BitviewHelper = class extends BaseHelper {
 		async getVideoData(videoId) {
 			try {
@@ -1891,7 +2025,7 @@ var vot = (function(exports) {
 			return url.searchParams.get("v");
 		}
 	};
-	// ../vot.js/packages/ext/dist/utils/dom.js
+	// node_modules/@vot.js/ext/dist/utils/dom.js
 	function querySelectorDeep(selector, root = document) {
 		const match = root.querySelector(selector);
 		if (match) return match;
@@ -1904,7 +2038,7 @@ var vot = (function(exports) {
 	function getVideoSrc(videoEl) {
 		return videoEl?.src || videoEl?.currentSrc || videoEl?.querySelector("source[src]")?.src;
 	}
-	// ../vot.js/packages/ext/dist/players/plyr.js
+	// node_modules/@vot.js/ext/dist/players/plyr.js
 	var PlyrHelper = class {
 		SUBTITLE_SOURCE = "plyr";
 		SUBTITLE_FORMAT = "vtt";
@@ -1979,7 +2113,7 @@ var vot = (function(exports) {
 			return subtitles;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/bunkr.js
+	// node_modules/@vot.js/ext/dist/helpers/bunkr.js
 	var BunkrHelper = class extends BaseHelper {
 		async getVideoData(videoId) {
 			return new PlyrHelper().getVideoData(videoId);
@@ -1988,19 +2122,19 @@ var vot = (function(exports) {
 			return /\/(?:f|v)\/([^/]+)/.exec(url.pathname)?.[1];
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/bunnystream.js
+	// node_modules/@vot.js/ext/dist/helpers/bunnystream.js
 	var BunnyStreamHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return url.pathname + url.search;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/cloudflarestream.js
+	// node_modules/@vot.js/ext/dist/helpers/cloudflarestream.js
 	var CloudflareStreamHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return url.pathname + url.search;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/coursehunterLike.js
+	// node_modules/@vot.js/ext/dist/helpers/coursehunterLike.js
 	var CoursehunterLikeHelper = class extends BaseHelper {
 		API_ORIGIN = this.origin ?? "https://coursehunter.net";
 		async getCourseId() {
@@ -2048,31 +2182,7 @@ var vot = (function(exports) {
 			return url.href;
 		}
 	};
-	// ../vot.js/packages/shared/dist/data/consts.js
-	var availableLangs = [
-		"auto",
-		"ru",
-		"en",
-		"zh",
-		"ko",
-		"ar",
-		"fr",
-		"it",
-		"es",
-		"de",
-		"ja"
-	];
-	var availableTTS = [
-		"ru",
-		"en",
-		"kk"
-	];
-	var subtitlesFormats = [
-		"srt",
-		"vtt",
-		"json"
-	];
-	// ../vot.js/packages/ext/dist/players/videojs.js
+	// node_modules/@vot.js/ext/dist/players/videojs.js
 	var VIDEOJS_SELECTOR = "video.vjs-tech, video[id$='_html5_api'], video[src], video";
 	function isPreferredMedia(source) {
 		const type = source.type?.toLowerCase().split(";")[0].trim();
@@ -2155,7 +2265,7 @@ var vot = (function(exports) {
 			});
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/coursera.js
+	// node_modules/@vot.js/ext/dist/helpers/coursera.js
 	var CourseraHelper = class CourseraHelper extends VideoJSHelper {
 		API_ORIGIN = "https://www.coursera.org/api";
 		SUBTITLE_SOURCE = "coursera";
@@ -2243,7 +2353,7 @@ var vot = (function(exports) {
 			return CourseraHelper.LEARN_ITEM_RE.exec(url.pathname)?.[0] ?? CourseraHelper.PREVIEW_LECTURE_RE.exec(url.pathname)?.[0];
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/dailymotion.js
+	// node_modules/@vot.js/ext/dist/helpers/dailymotion.js
 	var DailymotionHelper = class extends BaseHelper {
 		getVideoIdFromUrl(url) {
 			const videoIdFromQuery = url.searchParams.get("video");
@@ -2274,7 +2384,7 @@ var vot = (function(exports) {
 			return url.hostname === "dai.ly" ? url.pathname.slice(1) : /video\/([^/]+)/.exec(url.pathname)?.[1];
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/datacamp.js
+	// node_modules/@vot.js/ext/dist/helpers/datacamp.js
 	var DataCampHelper = class extends VideoJSHelper {
 		SUBTITLE_SOURCE = "datacamp";
 		getVideoUrlFromInput(input) {
@@ -2329,7 +2439,7 @@ var vot = (function(exports) {
 			return url.href;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/deeplearningai.js
+	// node_modules/@vot.js/ext/dist/helpers/deeplearningai.js
 	var DeeplearningAIHelper = class extends BaseHelper {
 		async getVideoData(_videoId) {
 			if (!this.video) return;
@@ -2341,7 +2451,7 @@ var vot = (function(exports) {
 			return /courses\/(([^/]+)\/lesson\/([^/]+)\/([^/]+))/.exec(url.pathname)?.[1];
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/douyin.js
+	// node_modules/@vot.js/ext/dist/helpers/douyin.js
 	var DouyinHelper = class DouyinHelper extends BaseHelper {
 		static getPlayer() {
 			if (typeof player === "undefined") return;
@@ -2367,7 +2477,7 @@ var vot = (function(exports) {
 			return DouyinHelper.getPlayer()?.config.vid;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/vimeo.js
+	// node_modules/@vot.js/ext/dist/helpers/vimeo.js
 	var VimeoHelper = class extends BaseHelper {
 		API_KEY = "";
 		DEFAULT_SITE_ORIGIN = "https://vimeo.com";
@@ -2547,7 +2657,7 @@ var vot = (function(exports) {
 			return /([^/]+\/)?[^/]+$/.exec(normalizedPathname)?.[0];
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/dropout.js
+	// node_modules/@vot.js/ext/dist/helpers/dropout.js
 	var CONFIG_URL_RE = /^https:\/\/player\.vimeo\.com\/video\/[a-z0-9_-]+\/config/i;
 	var CONFIG_WAIT_TIMEOUT = 1e4;
 	var CONFIG_WAIT_INTERVAL = 500;
@@ -2693,13 +2803,13 @@ var vot = (function(exports) {
 			return /videos\/([^/?#]+)/.exec(url.pathname)?.[1] ?? url.pathname;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/dzen.js
+	// node_modules/@vot.js/ext/dist/helpers/dzen.js
 	var DzenHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return /video\/watch\/([^/]+)/.exec(url.pathname)?.[1];
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/edx.js
+	// node_modules/@vot.js/ext/dist/helpers/edx.js
 	var VIDEO_BLOCK_SELECTOR = ".xblock[data-block-type=\"video\"]";
 	function parseMp4Url(source) {
 		try {
@@ -2751,13 +2861,13 @@ var vot = (function(exports) {
 			} : { url };
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/egghead.js
+	// node_modules/@vot.js/ext/dist/helpers/egghead.js
 	var EggheadHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return url.pathname.slice(1);
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/epicgames.js
+	// node_modules/@vot.js/ext/dist/helpers/epicgames.js
 	var EpicGamesHelper = class extends BaseHelper {
 		API_ORIGIN = "https://dev.epicgames.com/community/api/learning";
 		async getPostInfo(videoId) {
@@ -2826,7 +2936,7 @@ var vot = (function(exports) {
 			});
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/eporner.js
+	// node_modules/@vot.js/ext/dist/helpers/eporner.js
 	var getPlayerHash = () => {
 		if (typeof EP === "undefined") return;
 		return EP?.video?.player?.hash;
@@ -2885,7 +2995,7 @@ var vot = (function(exports) {
 			return /\/(?:video-|embed\/)([a-zA-Z0-9]+)/.exec(url.pathname)?.[1];
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/facebook.js
+	// node_modules/@vot.js/ext/dist/helpers/facebook.js
 	function extractAudioUrl(text) {
 		const stack = [];
 		for (const match of text.matchAll(/"(?:\\.|[^"\\])*"|\{|\}/g)) if (match[0] === "{") stack.push(match.index);
@@ -2914,7 +3024,7 @@ var vot = (function(exports) {
 			return url.pathname.slice(1);
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/googledrive.js
+	// node_modules/@vot.js/ext/dist/helpers/googledrive.js
 	var GoogleDriveHelper = class extends BaseHelper {
 		getPlayerData() {
 			return document.querySelector("#movie_player")?.getVideoData?.() ?? void 0;
@@ -2923,7 +3033,7 @@ var vot = (function(exports) {
 			return this.getPlayerData()?.video_id;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/ign.js
+	// node_modules/@vot.js/ext/dist/helpers/ign.js
 	var IgnHelper = class extends BaseHelper {
 		getVideoDataBySource(videoId) {
 			const url = document.querySelector(".icms.video > source[type=\"video/mp4\"][data-quality=\"360\"]")?.src;
@@ -2956,13 +3066,13 @@ var vot = (function(exports) {
 			return /([^/]+)\/([\d]+)\/video\/([^/]+)/.exec(url.pathname)?.[0] ?? /\/videos\/([^/]+)/.exec(url.pathname)?.[0];
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/imdb.js
+	// node_modules/@vot.js/ext/dist/helpers/imdb.js
 	var IMDbHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return /video\/([^/]+)/.exec(url.pathname)?.[1];
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/kinopoisk.js
+	// node_modules/@vot.js/ext/dist/helpers/kinopoisk.js
 	function parseKinopoiskWidgetDocument(doc) {
 		const raw = doc.querySelector("script[data-state]")?.textContent;
 		return raw ? decodeKinopoiskState(raw) : void 0;
@@ -3011,7 +3121,7 @@ var vot = (function(exports) {
 			return iframe ? getKinopoiskVideoId(new URL(iframe.src, url)) : void 0;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/joidatabase.js
+	// node_modules/@vot.js/ext/dist/helpers/joidatabase.js
 	var JOIDatabaseHelper = class extends BaseHelper {
 		async getVideoData(videoId) {
 			const baseData = this.returnBaseData(videoId);
@@ -3031,10 +3141,10 @@ var vot = (function(exports) {
 			}
 		}
 		async getVideoId(url) {
-			return /\/(?:watch|embed)\/([0-9a-f]+)\/?$/.exec(url.pathname)?.[1];
+			return /\/posts\/([0-9a-f]+)\/?$/.exec(url.pathname)?.[1];
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/jove.js
+	// node_modules/@vot.js/ext/dist/helpers/jove.js
 	var JoveHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			const match = /^\/(?:[a-z]{2}\/)?v\/(\d+)\/([^/?#]+)/i.exec(url.pathname);
@@ -3094,7 +3204,7 @@ var vot = (function(exports) {
 			};
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/kick.js
+	// node_modules/@vot.js/ext/dist/helpers/kick.js
 	var KickHelper = class extends BaseHelper {
 		API_ORIGIN = "https://kick.com/api";
 		async getClipInfo(clipId) {
@@ -3131,7 +3241,7 @@ var vot = (function(exports) {
 			return /([^/]+)\/((videos|clips)\/([^/]+))/.exec(url.pathname)?.[2];
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/kickstarter.js
+	// node_modules/@vot.js/ext/dist/helpers/kickstarter.js
 	var KickstarterHelper = class extends BaseHelper {
 		async getVideoData(videoId) {
 			try {
@@ -3163,7 +3273,7 @@ var vot = (function(exports) {
 			return url.pathname.slice(1);
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/kodik.js
+	// node_modules/@vot.js/ext/dist/helpers/kodik.js
 	var KodikHelper = class extends BaseHelper {
 		API_ORIGIN = window.location.origin;
 		getSecureData(videoPath) {
@@ -3206,7 +3316,7 @@ var vot = (function(exports) {
 				return await (await this.fetch(`${this.API_ORIGIN}/ftor`, {
 					method: "POST",
 					headers: {
-						"User-Agent": config_default$1.userAgent,
+						"User-Agent": config_default$2.userAgent,
 						Origin: this.API_ORIGIN,
 						Referer: `${this.API_ORIGIN}/${videoType}/${id}/${hash}/360p`
 					},
@@ -3259,7 +3369,7 @@ var vot = (function(exports) {
 			return /\/(uv|video|seria|episode|season|serial)\/([^/]+)\/([^/]+)\/([\d]+)p/.exec(url.pathname)?.[0];
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/linkedin.js
+	// node_modules/@vot.js/ext/dist/helpers/linkedin.js
 	var LinkedinHelper = class extends VideoJSHelper {
 		SUBTITLE_SOURCE = "linkedin";
 		async getVideoData(videoId) {
@@ -3276,8 +3386,8 @@ var vot = (function(exports) {
 			return /\/learning\/(([^/]+)\/([^/]+))/.exec(url.pathname)?.[1];
 		}
 	};
-	// ../vot.js/node_modules/@bufbuild/protobuf/dist/esm/wire/varint.js
-	function varint64read$1() {
+	// node_modules/@bufbuild/protobuf/dist/esm/wire/varint.js
+	function varint64read() {
 		const buf = this.buf;
 		let pos = this.pos;
 		let lo = 0;
@@ -3316,8 +3426,8 @@ var vot = (function(exports) {
 		}
 		throw new Error("invalid varint");
 	}
-	var TWO_PWR_32_DBL$1 = 4294967296;
-	function int64FromString$1(dec) {
+	var TWO_PWR_32_DBL = 4294967296;
+	function int64FromString(dec) {
 		const minus = dec[0] === "-";
 		if (minus) dec = dec.slice(1);
 		const base = 1e6;
@@ -3327,27 +3437,27 @@ var vot = (function(exports) {
 			const digit1e6 = Number(dec.slice(begin, end));
 			highBits *= base;
 			lowBits = lowBits * base + digit1e6;
-			if (lowBits >= TWO_PWR_32_DBL$1) {
-				highBits = highBits + (lowBits / TWO_PWR_32_DBL$1 | 0);
-				lowBits = lowBits % TWO_PWR_32_DBL$1;
+			if (lowBits >= TWO_PWR_32_DBL) {
+				highBits = highBits + (lowBits / TWO_PWR_32_DBL | 0);
+				lowBits = lowBits % TWO_PWR_32_DBL;
 			}
 		}
 		add1e6digit(-24, -18);
 		add1e6digit(-18, -12);
 		add1e6digit(-12, -6);
 		add1e6digit(-6);
-		return minus ? negate$1(lowBits, highBits) : newBits$1(lowBits, highBits);
+		return minus ? negate(lowBits, highBits) : newBits(lowBits, highBits);
 	}
-	function int64ToString$1(lo, hi) {
-		let bits = newBits$1(lo, hi);
+	function int64ToString(lo, hi) {
+		let bits = newBits(lo, hi);
 		const negative = bits.hi & 2147483648;
-		if (negative) bits = negate$1(bits.lo, bits.hi);
-		const result = uInt64ToString$1(bits.lo, bits.hi);
+		if (negative) bits = negate(bits.lo, bits.hi);
+		const result = uInt64ToString(bits.lo, bits.hi);
 		return negative ? "-" + result : result;
 	}
-	function uInt64ToString$1(lo, hi) {
-		({lo, hi} = toUnsigned$1(lo, hi));
-		if (hi <= 2097151) return String(TWO_PWR_32_DBL$1 * hi + lo);
+	function uInt64ToString(lo, hi) {
+		({lo, hi} = toUnsigned(lo, hi));
+		if (hi <= 2097151) return String(TWO_PWR_32_DBL * hi + lo);
 		const low = lo & 16777215;
 		const mid = (lo >>> 24 | hi << 8) & 16777215;
 		const high = hi >> 16 & 65535;
@@ -3363,31 +3473,31 @@ var vot = (function(exports) {
 			digitC += Math.floor(digitB / base);
 			digitB %= base;
 		}
-		return digitC.toString() + decimalFrom1e7WithLeadingZeros$1(digitB) + decimalFrom1e7WithLeadingZeros$1(digitA);
+		return digitC.toString() + decimalFrom1e7WithLeadingZeros(digitB) + decimalFrom1e7WithLeadingZeros(digitA);
 	}
-	function toUnsigned$1(lo, hi) {
+	function toUnsigned(lo, hi) {
 		return {
 			lo: lo >>> 0,
 			hi: hi >>> 0
 		};
 	}
-	function newBits$1(lo, hi) {
+	function newBits(lo, hi) {
 		return {
 			lo: lo | 0,
 			hi: hi | 0
 		};
 	}
-	function negate$1(lowBits, highBits) {
+	function negate(lowBits, highBits) {
 		highBits = ~highBits;
 		if (lowBits) lowBits = ~lowBits + 1;
 		else highBits += 1;
-		return newBits$1(lowBits, highBits);
+		return newBits(lowBits, highBits);
 	}
-	var decimalFrom1e7WithLeadingZeros$1 = (digit1e7) => {
+	var decimalFrom1e7WithLeadingZeros = (digit1e7) => {
 		const partial = String(digit1e7);
 		return "0000000".slice(partial.length) + partial;
 	};
-	function varint32read$1() {
+	function varint32read() {
 		let b = this.buf[this.pos++];
 		if ((b & 128) === 0) {
 			this.assertBounds();
@@ -3419,9 +3529,9 @@ var vot = (function(exports) {
 		this.assertBounds();
 		return result >>> 0;
 	}
-	// ../vot.js/node_modules/@bufbuild/protobuf/dist/esm/proto-int64.js
-	var protoInt64$1 = makeInt64Support$1();
-	function makeInt64Support$1() {
+	// node_modules/@bufbuild/protobuf/dist/esm/proto-int64.js
+	var protoInt64 = makeInt64Support();
+	function makeInt64Support() {
 		const dv = new DataView(new ArrayBuffer(8));
 		if (typeof BigInt === "function" && typeof dv.getBigInt64 === "function" && typeof dv.getBigUint64 === "function" && typeof dv.setBigInt64 === "function" && typeof dv.setBigUint64 === "function" && (!!globalThis.Deno || !!globalThis.Bun || typeof process != "object" || typeof process.env != "object" || process.env.BUF_BIGINT_DISABLE !== "1")) {
 			const MIN = BigInt("-9223372036854775808");
@@ -3472,50 +3582,50 @@ var vot = (function(exports) {
 			supported: false,
 			parse(value) {
 				if (typeof value != "string") value = value.toString();
-				assertInt64String$1(value);
+				assertInt64String(value);
 				return value;
 			},
 			uParse(value) {
 				if (typeof value != "string") value = value.toString();
-				assertUInt64String$1(value);
+				assertUInt64String(value);
 				return value;
 			},
 			enc(value) {
 				if (typeof value != "string") value = value.toString();
-				assertInt64String$1(value);
-				return int64FromString$1(value);
+				assertInt64String(value);
+				return int64FromString(value);
 			},
 			uEnc(value) {
 				if (typeof value != "string") value = value.toString();
-				assertUInt64String$1(value);
-				return int64FromString$1(value);
+				assertUInt64String(value);
+				return int64FromString(value);
 			},
 			dec(lo, hi) {
-				return int64ToString$1(lo, hi);
+				return int64ToString(lo, hi);
 			},
 			uDec(lo, hi) {
-				return uInt64ToString$1(lo, hi);
+				return uInt64ToString(lo, hi);
 			}
 		};
 	}
-	function assertInt64String$1(value) {
+	function assertInt64String(value) {
 		if (!/^-?[0-9]+$/.test(value)) throw new Error("invalid int64: " + value);
 	}
-	function assertUInt64String$1(value) {
+	function assertUInt64String(value) {
 		if (!/^[0-9]+$/.test(value)) throw new Error("invalid uint64: " + value);
 	}
-	// ../vot.js/node_modules/@bufbuild/protobuf/dist/esm/wire/text-encoding.js
-	var te$2;
-	function configureTextEncoding$1(textEncoding) {
+	// node_modules/@bufbuild/protobuf/dist/esm/wire/text-encoding.js
+	var te$1;
+	function configureTextEncoding(textEncoding) {
 		var _a;
-		te$2 = Object.assign(Object.assign({}, textEncoding), { encodeUtf8Into: (_a = textEncoding.encodeUtf8Into) !== null && _a !== void 0 ? _a : emulateEncodeInto$1(textEncoding.encodeUtf8.bind(textEncoding)) });
+		te$1 = Object.assign(Object.assign({}, textEncoding), { encodeUtf8Into: (_a = textEncoding.encodeUtf8Into) !== null && _a !== void 0 ? _a : emulateEncodeInto(textEncoding.encodeUtf8.bind(textEncoding)) });
 	}
-	function getTextEncoding$1() {
-		if (!te$2) {
+	function getTextEncoding() {
+		if (!te$1) {
 			const globals = globalThis;
 			if (!globals.TextEncoder || !globals.TextDecoder) throw new Error("encoding API missing: install TextEncoder and TextDecoder on globalThis");
 			const textEncoder = new globals.TextEncoder();
-			const textDecoder = new globals.TextDecoder();
+			const textDecoder = new globals.TextDecoder("utf-8", { ignoreBOM: true });
 			let textDecoderStrict;
 			const config = {
 				encodeUtf8(text) {
@@ -3523,7 +3633,10 @@ var vot = (function(exports) {
 				},
 				decodeUtf8(bytes, strict) {
 					if (strict) {
-						if (!textDecoderStrict) textDecoderStrict = new globals.TextDecoder("utf-8", { fatal: true });
+						if (!textDecoderStrict) textDecoderStrict = new globals.TextDecoder("utf-8", {
+							fatal: true,
+							ignoreBOM: true
+						});
 						return textDecoderStrict.decode(bytes);
 					}
 					return textDecoder.decode(bytes);
@@ -3541,19 +3654,19 @@ var vot = (function(exports) {
 			if (nativeStringIsWellFormed) config.checkUtf8 = (text) => {
 				return nativeStringIsWellFormed.call(text);
 			};
-			configureTextEncoding$1(config);
+			configureTextEncoding(config);
 		}
-		return te$2;
+		return te$1;
 	}
-	function emulateEncodeInto$1(encodeUtf8) {
+	function emulateEncodeInto(encodeUtf8) {
 		return (text, dest) => {
 			const bytes = encodeUtf8(text);
 			dest.set(bytes);
 			return { written: bytes.byteLength };
 		};
 	}
-	// ../vot.js/node_modules/@bufbuild/protobuf/dist/esm/wire/binary-encoding.js
-	var WireType$1;
+	// node_modules/@bufbuild/protobuf/dist/esm/wire/binary-encoding.js
+	var WireType;
 	(function(WireType) {
 		WireType[WireType["Varint"] = 0] = "Varint";
 		WireType[WireType["Bit64"] = 1] = "Bit64";
@@ -3561,19 +3674,19 @@ var vot = (function(exports) {
 		WireType[WireType["StartGroup"] = 3] = "StartGroup";
 		WireType[WireType["EndGroup"] = 4] = "EndGroup";
 		WireType[WireType["Bit32"] = 5] = "Bit32";
-	})(WireType$1 || (WireType$1 = {}));
-	var BinaryWriter$1 = class {
+	})(WireType || (WireType = {}));
+	var BinaryWriter = class {
 		constructor(encodeUtf8) {
 			this.stackPos = [];
-			this.encodeUtf8Into = encodeUtf8 ? emulateEncodeInto$1(encodeUtf8) : getTextEncoding$1().encodeUtf8Into;
-			this.buffer = EMPTY_BUFFER$1;
-			this.viewCache = EMPTY_VIEW$1;
+			this.encodeUtf8Into = encodeUtf8 ? emulateEncodeInto(encodeUtf8) : getTextEncoding().encodeUtf8Into;
+			this.buffer = EMPTY_BUFFER;
+			this.viewCache = EMPTY_VIEW;
 			this.pos = 0;
 		}
 		ensureCapacity(size) {
 			const required = this.pos + size;
 			if (required > this.buffer.length) {
-				let newLen = this.buffer.length || INITIAL_SIZE$1;
+				let newLen = this.buffer.length || INITIAL_SIZE;
 				while (newLen < required) newLen *= 2;
 				const newBuf = new Uint8Array(newLen);
 				if (this.pos > 0) newBuf.set(this.buffer);
@@ -3596,18 +3709,18 @@ var vot = (function(exports) {
 		}
 		fork() {
 			this.stackPos.push(this.pos);
-			this.ensureCapacity(DEFAULT_LEN_PREFIX_SIZE$1);
+			this.ensureCapacity(DEFAULT_LEN_PREFIX_SIZE);
 			this.buffer[this.pos++] = 0;
 			return this;
 		}
 		join() {
 			const forkPos = this.stackPos.pop();
 			if (forkPos === void 0) throw new Error("invalid state, fork stack empty");
-			const len = this.pos - forkPos - DEFAULT_LEN_PREFIX_SIZE$1;
-			const lenPrefixSize = varint32Size$1(len);
-			if (lenPrefixSize > DEFAULT_LEN_PREFIX_SIZE$1) {
-				this.ensureCapacity(lenPrefixSize - DEFAULT_LEN_PREFIX_SIZE$1);
-				this.buffer.copyWithin(forkPos + lenPrefixSize, forkPos + DEFAULT_LEN_PREFIX_SIZE$1, this.pos);
+			const len = this.pos - forkPos - DEFAULT_LEN_PREFIX_SIZE;
+			const lenPrefixSize = varint32Size(len);
+			if (lenPrefixSize > DEFAULT_LEN_PREFIX_SIZE) {
+				this.ensureCapacity(lenPrefixSize - DEFAULT_LEN_PREFIX_SIZE);
+				this.buffer.copyWithin(forkPos + lenPrefixSize, forkPos + DEFAULT_LEN_PREFIX_SIZE, this.pos);
 			}
 			this.pos = forkPos;
 			this.uint32(len);
@@ -3624,7 +3737,7 @@ var vot = (function(exports) {
 			return this;
 		}
 		uint32(value) {
-			assertUInt32$1(value);
+			assertUInt32(value);
 			this.ensureCapacity(5);
 			if (value < 128) {
 				this.buffer[this.pos++] = value;
@@ -3638,7 +3751,7 @@ var vot = (function(exports) {
 			return this;
 		}
 		int32(value) {
-			assertInt32$1(value);
+			assertInt32(value);
 			if (value >= 0) return this.uint32(value);
 			this.ensureCapacity(10);
 			for (let i = 0; i < 9; i++) {
@@ -3660,7 +3773,7 @@ var vot = (function(exports) {
 		string(value) {
 			if (typeof value !== "string") value = String(value);
 			const len = value.length;
-			if (len <= ASCII_MAX_LENGTH$1) {
+			if (len <= ASCII_MAX_LENGTH) {
 				this.ensureCapacity(len + 1);
 				const ascii = this.buffer;
 				let pos = this.pos;
@@ -3677,18 +3790,18 @@ var vot = (function(exports) {
 				}
 			}
 			this.ensureCapacity(len * 3 + 5);
-			const lenPrefixSizeGuess = varint32Size$1(len);
+			const lenPrefixSizeGuess = varint32Size(len);
 			const buf = this.buffer;
 			const start = this.pos;
 			const { written } = this.encodeUtf8Into(value, buf.subarray(start + lenPrefixSizeGuess));
-			const lenPrefixSize = varint32Size$1(written);
+			const lenPrefixSize = varint32Size(written);
 			if (lenPrefixSize != lenPrefixSizeGuess) buf.copyWithin(start + lenPrefixSize, start + lenPrefixSizeGuess, start + lenPrefixSizeGuess + written);
 			this.uint32(written);
 			this.pos += written;
 			return this;
 		}
 		float(value) {
-			assertFloat32$1(value);
+			assertFloat32(value);
 			this.ensureCapacity(4);
 			this.view().setFloat32(this.pos, value, true);
 			this.pos += 4;
@@ -3701,25 +3814,25 @@ var vot = (function(exports) {
 			return this;
 		}
 		fixed32(value) {
-			assertUInt32$1(value);
+			assertUInt32(value);
 			this.ensureCapacity(4);
 			this.view().setUint32(this.pos, value, true);
 			this.pos += 4;
 			return this;
 		}
 		sfixed32(value) {
-			assertInt32$1(value);
+			assertInt32(value);
 			this.ensureCapacity(4);
 			this.view().setInt32(this.pos, value, true);
 			this.pos += 4;
 			return this;
 		}
 		sint32(value) {
-			assertInt32$1(value);
+			assertInt32(value);
 			return this.uint32((value << 1 ^ value >> 31) >>> 0);
 		}
 		sfixed64(value) {
-			const tc = protoInt64$1.enc(value);
+			const tc = protoInt64.enc(value);
 			this.ensureCapacity(8);
 			const view = this.view();
 			view.setInt32(this.pos, tc.lo, true);
@@ -3728,7 +3841,7 @@ var vot = (function(exports) {
 			return this;
 		}
 		fixed64(value) {
-			const tc = protoInt64$1.uEnc(value);
+			const tc = protoInt64.uEnc(value);
 			this.ensureCapacity(8);
 			const view = this.view();
 			view.setInt32(this.pos, tc.lo, true);
@@ -3737,15 +3850,15 @@ var vot = (function(exports) {
 			return this;
 		}
 		int64(value) {
-			const tc = protoInt64$1.enc(value);
+			const tc = protoInt64.enc(value);
 			return this.writeVarint64(tc.lo, tc.hi);
 		}
 		sint64(value) {
-			const tc = protoInt64$1.enc(value), sign = tc.hi >> 31, lo = tc.lo << 1 ^ sign, hi = (tc.hi << 1 | tc.lo >>> 31) ^ sign;
+			const tc = protoInt64.enc(value), sign = tc.hi >> 31, lo = tc.lo << 1 ^ sign, hi = (tc.hi << 1 | tc.lo >>> 31) ^ sign;
 			return this.writeVarint64(lo, hi);
 		}
 		uint64(value) {
-			const tc = protoInt64$1.uEnc(value);
+			const tc = protoInt64.uEnc(value);
 			return this.writeVarint64(tc.lo, tc.hi);
 		}
 		writeVarint64(lo, hi) {
@@ -3782,25 +3895,25 @@ var vot = (function(exports) {
 			return this;
 		}
 	};
-	var INITIAL_SIZE$1 = 128;
-	var DEFAULT_LEN_PREFIX_SIZE$1 = 1;
-	var EMPTY_BUFFER$1 = new Uint8Array(0);
-	var EMPTY_VIEW$1 = new DataView(EMPTY_BUFFER$1.buffer);
-	var ASCII_MAX_LENGTH$1 = 32;
-	function varint32Size$1(value) {
+	var INITIAL_SIZE = 128;
+	var DEFAULT_LEN_PREFIX_SIZE = 1;
+	var EMPTY_BUFFER = new Uint8Array(0);
+	var EMPTY_VIEW = new DataView(EMPTY_BUFFER.buffer);
+	var ASCII_MAX_LENGTH = 32;
+	function varint32Size(value) {
 		if (value < 128) return 1;
 		if (value < 16384) return 2;
 		if (value < 2097152) return 3;
 		if (value < 268435456) return 4;
 		return 5;
 	}
-	var BinaryReader$1 = class {
-		constructor(buf, decodeUtf8 = getTextEncoding$1().decodeUtf8) {
+	var BinaryReader = class {
+		constructor(buf, decodeUtf8 = getTextEncoding().decodeUtf8) {
 			this.decodeUtf8 = decodeUtf8;
 			this.varint64Lo = 0;
 			this.varint64Hi = 0;
-			this.varint64 = varint64read$1;
-			this.uint32 = varint32read$1;
+			this.varint64 = varint64read;
+			this.uint32 = varint32read;
 			this.buf = buf;
 			this.len = buf.length;
 			this.pos = 0;
@@ -3819,22 +3932,22 @@ var vot = (function(exports) {
 		skip(wireType, fieldNo, recursionLimit = 100) {
 			let start = this.pos;
 			switch (wireType) {
-				case WireType$1.Varint:
+				case WireType.Varint:
 					while (this.buf[this.pos++] & 128);
 					break;
-				case WireType$1.Bit64: this.pos += 4;
-				case WireType$1.Bit32:
+				case WireType.Bit64: this.pos += 4;
+				case WireType.Bit32:
 					this.pos += 4;
 					break;
-				case WireType$1.LengthDelimited:
+				case WireType.LengthDelimited:
 					let len = this.uint32();
 					this.pos += len;
 					break;
-				case WireType$1.StartGroup:
+				case WireType.StartGroup:
 					if (recursionLimit <= 0) throw new Error("maximum recursion depth reached");
 					for (;;) {
 						const [fn, wt] = this.tag();
-						if (wt === WireType$1.EndGroup) {
+						if (wt === WireType.EndGroup) {
 							if (fieldNo !== void 0 && fn !== fieldNo) throw new Error("invalid end group tag");
 							break;
 						}
@@ -3858,11 +3971,11 @@ var vot = (function(exports) {
 		}
 		int64() {
 			this.varint64();
-			return protoInt64$1.dec(this.varint64Lo, this.varint64Hi);
+			return protoInt64.dec(this.varint64Lo, this.varint64Hi);
 		}
 		uint64() {
 			this.varint64();
-			return protoInt64$1.uDec(this.varint64Lo, this.varint64Hi);
+			return protoInt64.uDec(this.varint64Lo, this.varint64Hi);
 		}
 		sint64() {
 			this.varint64();
@@ -3871,7 +3984,7 @@ var vot = (function(exports) {
 			let s = -(lo & 1);
 			lo = (lo >>> 1 | (hi & 1) << 31) ^ s;
 			hi = hi >>> 1 ^ s;
-			return protoInt64$1.dec(lo, hi);
+			return protoInt64.dec(lo, hi);
 		}
 		bool() {
 			const b = this.buf[this.pos];
@@ -3889,10 +4002,10 @@ var vot = (function(exports) {
 			return this.view.getInt32((this.pos += 4) - 4, true);
 		}
 		fixed64() {
-			return protoInt64$1.uDec(this.sfixed32(), this.sfixed32());
+			return protoInt64.uDec(this.sfixed32(), this.sfixed32());
 		}
 		sfixed64() {
-			return protoInt64$1.dec(this.sfixed32(), this.sfixed32());
+			return protoInt64.dec(this.sfixed32(), this.sfixed32());
 		}
 		float() {
 			return this.view.getFloat32((this.pos += 4) - 4, true);
@@ -3907,31 +4020,34 @@ var vot = (function(exports) {
 			return this.buf.subarray(start, start + len);
 		}
 		string(strict) {
-			const bytes = this.bytes();
-			const len = bytes.length;
-			if (len <= ASCII_MAX_LENGTH$1) {
+			const len = this.uint32();
+			const start = this.pos;
+			this.pos += len;
+			this.assertBounds();
+			const buf = this.buf;
+			if (len <= ASCII_MAX_LENGTH) {
 				const codes = new Array(len);
 				for (let i = 0; i < len; i++) {
-					const byte = bytes[i];
-					if (byte > 127) return this.decodeUtf8(bytes, strict);
+					const byte = buf[start + i];
+					if (byte > 127) return this.decodeUtf8(buf.subarray(start, this.pos), strict);
 					codes[i] = byte;
 				}
 				return String.fromCharCode.apply(String, codes);
 			}
-			return this.decodeUtf8(bytes, strict);
+			return this.decodeUtf8(buf.subarray(start, this.pos), strict);
 		}
 	};
-	function assertInt32$1(arg) {
+	function assertInt32(arg) {
 		if (typeof arg == "string") arg = Number(arg);
 		else if (typeof arg != "number") throw new Error("invalid int32: " + typeof arg);
 		if (!Number.isInteger(arg) || arg > 2147483647 || arg < -2147483648) throw new Error("invalid int32: " + arg);
 	}
-	function assertUInt32$1(arg) {
+	function assertUInt32(arg) {
 		if (typeof arg == "string") arg = Number(arg);
 		else if (typeof arg != "number") throw new Error("invalid uint32: " + typeof arg);
 		if (!Number.isInteger(arg) || arg > 4294967295 || arg < 0) throw new Error("invalid uint32: " + arg);
 	}
-	function assertFloat32$1(arg) {
+	function assertFloat32(arg) {
 		if (typeof arg == "string") {
 			const o = arg;
 			arg = Number(arg);
@@ -3939,7 +4055,7 @@ var vot = (function(exports) {
 		} else if (typeof arg != "number") throw new Error("invalid float32: " + typeof arg);
 		if (!Number.isFinite(Math.fround(arg)) && Number.isFinite(arg)) throw new Error("invalid float32: " + arg);
 	}
-	// ../vot.js/packages/shared/dist/protos/yandex.js
+	// node_modules/@vot.js/shared/dist/protos/yandex.js
 	var StreamInterval;
 	(function(StreamInterval) {
 		StreamInterval[StreamInterval["NO_CONNECTION"] = 0] = "NO_CONNECTION";
@@ -3974,31 +4090,38 @@ var vot = (function(exports) {
 		};
 	}
 	var VideoTranslationHelpObject = {
-		encode(message, writer = new BinaryWriter$1()) {
+		encode(message, writer = new BinaryWriter()) {
 			if (message.target !== "") writer.uint32(10).string(message.target);
 			if (message.targetUrl !== "") writer.uint32(18).string(message.targetUrl);
 			return writer;
 		},
 		decode(input, length) {
-			const reader = input instanceof BinaryReader$1 ? input : new BinaryReader$1(input);
-			const end = length === void 0 ? reader.len : reader.pos + length;
-			const message = createBaseVideoTranslationHelpObject();
-			while (reader.pos < end) {
-				const tag = reader.uint32();
-				switch (tag >>> 3) {
-					case 1:
-						if (tag !== 10) break;
-						message.target = reader.string();
-						continue;
-					case 2:
-						if (tag !== 18) break;
-						message.targetUrl = reader.string();
-						continue;
+			const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+			const previousRecursionDepth = reader.__tsProtoDecodeDepth ?? 0;
+			if (previousRecursionDepth >= 100) throw new globalThis.Error("protobuf decode recursion limit exceeded");
+			reader.__tsProtoDecodeDepth = previousRecursionDepth + 1;
+			try {
+				const end = length === void 0 ? reader.len : reader.pos + length;
+				const message = createBaseVideoTranslationHelpObject();
+				while (reader.pos < end) {
+					const tag = reader.uint32();
+					switch (tag >>> 3) {
+						case 1:
+							if (tag !== 10) break;
+							message.target = reader.string();
+							continue;
+						case 2:
+							if (tag !== 18) break;
+							message.targetUrl = reader.string();
+							continue;
+					}
+					if ((tag & 7) === 4 || tag === 0) break;
+					reader.skip(tag & 7);
 				}
-				if ((tag & 7) === 4 || tag === 0) break;
-				reader.skip(tag & 7);
+				return message;
+			} finally {
+				reader.__tsProtoDecodeDepth = previousRecursionDepth;
 			}
-			return message;
 		},
 		fromJSON(object) {
 			return {
@@ -4043,7 +4166,7 @@ var vot = (function(exports) {
 		};
 	}
 	var VideoTranslationRequest = {
-		encode(message, writer = new BinaryWriter$1()) {
+		encode(message, writer = new BinaryWriter()) {
 			if (message.url !== "") writer.uint32(26).string(message.url);
 			if (message.deviceId !== void 0) writer.uint32(34).string(message.deviceId);
 			if (message.firstRequest !== false) writer.uint32(40).bool(message.firstRequest);
@@ -4063,81 +4186,88 @@ var vot = (function(exports) {
 			return writer;
 		},
 		decode(input, length) {
-			const reader = input instanceof BinaryReader$1 ? input : new BinaryReader$1(input);
-			const end = length === void 0 ? reader.len : reader.pos + length;
-			const message = createBaseVideoTranslationRequest();
-			while (reader.pos < end) {
-				const tag = reader.uint32();
-				switch (tag >>> 3) {
-					case 3:
-						if (tag !== 26) break;
-						message.url = reader.string();
-						continue;
-					case 4:
-						if (tag !== 34) break;
-						message.deviceId = reader.string();
-						continue;
-					case 5:
-						if (tag !== 40) break;
-						message.firstRequest = reader.bool();
-						continue;
-					case 6:
-						if (tag !== 49) break;
-						message.duration = reader.double();
-						continue;
-					case 7:
-						if (tag !== 56) break;
-						message.unknown0 = reader.bool();
-						continue;
-					case 8:
-						if (tag !== 66) break;
-						message.language = reader.string();
-						continue;
-					case 9:
-						if (tag !== 72) break;
-						message.forceSourceLang = reader.bool();
-						continue;
-					case 10:
-						if (tag !== 80) break;
-						message.unknown1 = reader.bool();
-						continue;
-					case 11:
-						if (tag !== 90) break;
-						message.translationHelp.push(VideoTranslationHelpObject.decode(reader, reader.uint32()));
-						continue;
-					case 13:
-						if (tag !== 104) break;
-						message.wasStream = reader.bool();
-						continue;
-					case 14:
-						if (tag !== 114) break;
-						message.responseLanguage = reader.string();
-						continue;
-					case 15:
-						if (tag !== 120) break;
-						message.unknown2 = reader.bool();
-						continue;
-					case 16:
-						if (tag !== 128) break;
-						message.configVersion = reader.int32();
-						continue;
-					case 17:
-						if (tag !== 136) break;
-						message.bypassCache = reader.bool();
-						continue;
-					case 18:
-						if (tag !== 144) break;
-						message.useLivelyVoice = reader.bool();
-						continue;
-					case 19:
-						if (tag !== 154) break;
-						message.videoTitle = reader.string();
-						continue;
+			const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+			const previousRecursionDepth = reader.__tsProtoDecodeDepth ?? 0;
+			if (previousRecursionDepth >= 100) throw new globalThis.Error("protobuf decode recursion limit exceeded");
+			reader.__tsProtoDecodeDepth = previousRecursionDepth + 1;
+			try {
+				const end = length === void 0 ? reader.len : reader.pos + length;
+				const message = createBaseVideoTranslationRequest();
+				while (reader.pos < end) {
+					const tag = reader.uint32();
+					switch (tag >>> 3) {
+						case 3:
+							if (tag !== 26) break;
+							message.url = reader.string();
+							continue;
+						case 4:
+							if (tag !== 34) break;
+							message.deviceId = reader.string();
+							continue;
+						case 5:
+							if (tag !== 40) break;
+							message.firstRequest = reader.bool();
+							continue;
+						case 6:
+							if (tag !== 49) break;
+							message.duration = reader.double();
+							continue;
+						case 7:
+							if (tag !== 56) break;
+							message.unknown0 = reader.bool();
+							continue;
+						case 8:
+							if (tag !== 66) break;
+							message.language = reader.string();
+							continue;
+						case 9:
+							if (tag !== 72) break;
+							message.forceSourceLang = reader.bool();
+							continue;
+						case 10:
+							if (tag !== 80) break;
+							message.unknown1 = reader.bool();
+							continue;
+						case 11:
+							if (tag !== 90) break;
+							message.translationHelp.push(VideoTranslationHelpObject.decode(reader, reader.uint32()));
+							continue;
+						case 13:
+							if (tag !== 104) break;
+							message.wasStream = reader.bool();
+							continue;
+						case 14:
+							if (tag !== 114) break;
+							message.responseLanguage = reader.string();
+							continue;
+						case 15:
+							if (tag !== 120) break;
+							message.unknown2 = reader.bool();
+							continue;
+						case 16:
+							if (tag !== 128) break;
+							message.configVersion = reader.int32();
+							continue;
+						case 17:
+							if (tag !== 136) break;
+							message.bypassCache = reader.bool();
+							continue;
+						case 18:
+							if (tag !== 144) break;
+							message.useLivelyVoice = reader.bool();
+							continue;
+						case 19:
+							if (tag !== 154) break;
+							message.videoTitle = reader.string();
+							continue;
+					}
+					if ((tag & 7) === 4 || tag === 0) break;
+					reader.skip(tag & 7);
 				}
-				if ((tag & 7) === 4 || tag === 0) break;
-				reader.skip(tag & 7);
+				return message;
+			} finally {
+				reader.__tsProtoDecodeDepth = previousRecursionDepth;
 			}
-			return message;
 		},
 		fromJSON(object) {
 			return {
@@ -4164,7 +4294,7 @@ var vot = (function(exports) {
 			if (message.url !== "") obj.url = message.url;
 			if (message.deviceId !== void 0) obj.deviceId = message.deviceId;
 			if (message.firstRequest !== false) obj.firstRequest = message.firstRequest;
-			if (message.duration !== 0) obj.duration = message.duration;
+			if (message.duration !== 0) obj.duration = floatToJson(message.duration);
 			if (message.unknown0 !== false) obj.unknown0 = message.unknown0;
 			if (message.language !== "") obj.language = message.language;
 			if (message.forceSourceLang !== false) obj.forceSourceLang = message.forceSourceLang;
@@ -4220,7 +4350,7 @@ var vot = (function(exports) {
 		};
 	}
 	var VideoTranslationResponse = {
-		encode(message, writer = new BinaryWriter$1()) {
+		encode(message, writer = new BinaryWriter()) {
 			if (message.url !== void 0) writer.uint32(10).string(message.url);
 			if (message.duration !== void 0) writer.uint32(17).double(message.duration);
 			if (message.status !== 0) writer.uint32(32).int32(message.status);
@@ -4236,65 +4366,72 @@ var vot = (function(exports) {
 			return writer;
 		},
 		decode(input, length) {
-			const reader = input instanceof BinaryReader$1 ? input : new BinaryReader$1(input);
-			const end = length === void 0 ? reader.len : reader.pos + length;
-			const message = createBaseVideoTranslationResponse();
-			while (reader.pos < end) {
-				const tag = reader.uint32();
-				switch (tag >>> 3) {
-					case 1:
-						if (tag !== 10) break;
-						message.url = reader.string();
-						continue;
-					case 2:
-						if (tag !== 17) break;
-						message.duration = reader.double();
-						continue;
-					case 4:
-						if (tag !== 32) break;
-						message.status = reader.int32();
-						continue;
-					case 5:
-						if (tag !== 40) break;
-						message.remainingTime = reader.int32();
-						continue;
-					case 6:
-						if (tag !== 48) break;
-						message.unknown0 = reader.int32();
-						continue;
-					case 7:
-						if (tag !== 58) break;
-						message.translationId = reader.string();
-						continue;
-					case 8:
-						if (tag !== 66) break;
-						message.language = reader.string();
-						continue;
-					case 9:
-						if (tag !== 74) break;
-						message.message = reader.string();
-						continue;
-					case 10:
-						if (tag !== 80) break;
-						message.isLivelyVoice = reader.bool();
-						continue;
-					case 11:
-						if (tag !== 88) break;
-						message.allowToTranslateVideo = reader.bool();
-						continue;
-					case 12:
-						if (tag !== 96) break;
-						message.shouldRetry = reader.int32();
-						continue;
-					case 13:
-						if (tag !== 104) break;
-						message.unknown3 = reader.int32();
-						continue;
+			const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+			const previousRecursionDepth = reader.__tsProtoDecodeDepth ?? 0;
+			if (previousRecursionDepth >= 100) throw new globalThis.Error("protobuf decode recursion limit exceeded");
+			reader.__tsProtoDecodeDepth = previousRecursionDepth + 1;
+			try {
+				const end = length === void 0 ? reader.len : reader.pos + length;
+				const message = createBaseVideoTranslationResponse();
+				while (reader.pos < end) {
+					const tag = reader.uint32();
+					switch (tag >>> 3) {
+						case 1:
+							if (tag !== 10) break;
+							message.url = reader.string();
+							continue;
+						case 2:
+							if (tag !== 17) break;
+							message.duration = reader.double();
+							continue;
+						case 4:
+							if (tag !== 32) break;
+							message.status = reader.int32();
+							continue;
+						case 5:
+							if (tag !== 40) break;
+							message.remainingTime = reader.int32();
+							continue;
+						case 6:
+							if (tag !== 48) break;
+							message.unknown0 = reader.int32();
+							continue;
+						case 7:
+							if (tag !== 58) break;
+							message.translationId = reader.string();
+							continue;
+						case 8:
+							if (tag !== 66) break;
+							message.language = reader.string();
+							continue;
+						case 9:
+							if (tag !== 74) break;
+							message.message = reader.string();
+							continue;
+						case 10:
+							if (tag !== 80) break;
+							message.isLivelyVoice = reader.bool();
+							continue;
+						case 11:
+							if (tag !== 88) break;
+							message.allowToTranslateVideo = reader.bool();
+							continue;
+						case 12:
+							if (tag !== 96) break;
+							message.shouldRetry = reader.int32();
+							continue;
+						case 13:
+							if (tag !== 104) break;
+							message.unknown3 = reader.int32();
+							continue;
+					}
+					if ((tag & 7) === 4 || tag === 0) break;
+					reader.skip(tag & 7);
 				}
-				if ((tag & 7) === 4 || tag === 0) break;
-				reader.skip(tag & 7);
+				return message;
+			} finally {
+				reader.__tsProtoDecodeDepth = previousRecursionDepth;
 			}
-			return message;
 		},
 		fromJSON(object) {
 			return {
@@ -4315,7 +4452,7 @@ var vot = (function(exports) {
 		toJSON(message) {
 			const obj = {};
 			if (message.url !== void 0) obj.url = message.url;
-			if (message.duration !== void 0) obj.duration = message.duration;
+			if (message.duration !== void 0) obj.duration = floatToJson(message.duration);
 			if (message.status !== 0) obj.status = Math.round(message.status);
 			if (message.remainingTime !== void 0) obj.remainingTime = Math.round(message.remainingTime);
 			if (message.unknown0 !== void 0) obj.unknown0 = Math.round(message.unknown0);
@@ -4358,54 +4495,63 @@ var vot = (function(exports) {
 		};
 	}
 	var VideoTranslationCacheItem = {
-		encode(message, writer = new BinaryWriter$1()) {
+		encode(message, writer = new BinaryWriter()) {
 			if (message.status !== 0) writer.uint32(8).int32(message.status);
 			if (message.remainingTime !== void 0) writer.uint32(16).int32(message.remainingTime);
 			if (message.message !== void 0) writer.uint32(26).string(message.message);
 			if (message.unknown0 !== void 0) writer.uint32(32).int32(message.unknown0);
-			writer.uint32(42).fork();
-			for (const v of message.flags) writer.int32(v);
-			writer.join();
+			if (message.flags.length !== 0) {
+				writer.uint32(42).fork();
+				for (const v of message.flags) writer.int32(v);
+				writer.join();
+			}
 			return writer;
 		},
 		decode(input, length) {
-			const reader = input instanceof BinaryReader$1 ? input : new BinaryReader$1(input);
-			const end = length === void 0 ? reader.len : reader.pos + length;
-			const message = createBaseVideoTranslationCacheItem();
-			while (reader.pos < end) {
-				const tag = reader.uint32();
-				switch (tag >>> 3) {
-					case 1:
-						if (tag !== 8) break;
-						message.status = reader.int32();
-						continue;
-					case 2:
-						if (tag !== 16) break;
-						message.remainingTime = reader.int32();
-						continue;
-					case 3:
-						if (tag !== 26) break;
-						message.message = reader.string();
-						continue;
-					case 4:
-						if (tag !== 32) break;
-						message.unknown0 = reader.int32();
-						continue;
-					case 5:
-						if (tag === 40) {
-							message.flags.push(reader.int32());
+			const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+			const previousRecursionDepth = reader.__tsProtoDecodeDepth ?? 0;
+			if (previousRecursionDepth >= 100) throw new globalThis.Error("protobuf decode recursion limit exceeded");
+			reader.__tsProtoDecodeDepth = previousRecursionDepth + 1;
+			try {
+				const end = length === void 0 ? reader.len : reader.pos + length;
+				const message = createBaseVideoTranslationCacheItem();
+				while (reader.pos < end) {
+					const tag = reader.uint32();
+					switch (tag >>> 3) {
+						case 1:
+							if (tag !== 8) break;
+							message.status = reader.int32();
 							continue;
-						}
-						if (tag === 42) {
-							const end2 = reader.uint32() + reader.pos;
-							while (reader.pos < end2) message.flags.push(reader.int32());
+						case 2:
+							if (tag !== 16) break;
+							message.remainingTime = reader.int32();
 							continue;
-						}
+						case 3:
+							if (tag !== 26) break;
+							message.message = reader.string();
+							continue;
+						case 4:
+							if (tag !== 32) break;
+							message.unknown0 = reader.int32();
+							continue;
+						case 5:
+							if (tag === 40) {
+								message.flags.push(reader.int32());
+								continue;
+							}
+							if (tag === 42) {
+								const end2 = reader.uint32() + reader.pos;
+								while (reader.pos < end2) message.flags.push(reader.int32());
+								continue;
+							}
+					}
+					if ((tag & 7) === 4 || tag === 0) break;
+					reader.skip(tag & 7);
 				}
-				if ((tag & 7) === 4 || tag === 0) break;
-				reader.skip(tag & 7);
+				return message;
+			} finally {
+				reader.__tsProtoDecodeDepth = previousRecursionDepth;
 			}
-			return message;
 		},
 		fromJSON(object) {
 			return {
@@ -4447,7 +4593,7 @@ var vot = (function(exports) {
 		};
 	}
 	var VideoTranslationCacheRequest = {
-		encode(message, writer = new BinaryWriter$1()) {
+		encode(message, writer = new BinaryWriter()) {
 			if (message.url !== "") writer.uint32(10).string(message.url);
 			if (message.duration !== 0) writer.uint32(17).double(message.duration);
 			if (message.language !== "") writer.uint32(26).string(message.language);
@@ -4455,33 +4601,40 @@ var vot = (function(exports) {
 			return writer;
 		},
 		decode(input, length) {
-			const reader = input instanceof BinaryReader$1 ? input : new BinaryReader$1(input);
-			const end = length === void 0 ? reader.len : reader.pos + length;
-			const message = createBaseVideoTranslationCacheRequest();
-			while (reader.pos < end) {
-				const tag = reader.uint32();
-				switch (tag >>> 3) {
-					case 1:
-						if (tag !== 10) break;
-						message.url = reader.string();
-						continue;
-					case 2:
-						if (tag !== 17) break;
-						message.duration = reader.double();
-						continue;
-					case 3:
-						if (tag !== 26) break;
-						message.language = reader.string();
-						continue;
-					case 4:
-						if (tag !== 34) break;
-						message.responseLanguage = reader.string();
-						continue;
+			const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+			const previousRecursionDepth = reader.__tsProtoDecodeDepth ?? 0;
+			if (previousRecursionDepth >= 100) throw new globalThis.Error("protobuf decode recursion limit exceeded");
+			reader.__tsProtoDecodeDepth = previousRecursionDepth + 1;
+			try {
+				const end = length === void 0 ? reader.len : reader.pos + length;
+				const message = createBaseVideoTranslationCacheRequest();
+				while (reader.pos < end) {
+					const tag = reader.uint32();
+					switch (tag >>> 3) {
+						case 1:
+							if (tag !== 10) break;
+							message.url = reader.string();
+							continue;
+						case 2:
+							if (tag !== 17) break;
+							message.duration = reader.double();
+							continue;
+						case 3:
+							if (tag !== 26) break;
+							message.language = reader.string();
+							continue;
+						case 4:
+							if (tag !== 34) break;
+							message.responseLanguage = reader.string();
+							continue;
+					}
+					if ((tag & 7) === 4 || tag === 0) break;
+					reader.skip(tag & 7);
 				}
-				if ((tag & 7) === 4 || tag === 0) break;
-				reader.skip(tag & 7);
+				return message;
+			} finally {
+				reader.__tsProtoDecodeDepth = previousRecursionDepth;
 			}
-			return message;
 		},
 		fromJSON(object) {
 			return {
@@ -4494,7 +4647,7 @@ var vot = (function(exports) {
 		toJSON(message) {
 			const obj = {};
 			if (message.url !== "") obj.url = message.url;
-			if (message.duration !== 0) obj.duration = message.duration;
+			if (message.duration !== 0) obj.duration = floatToJson(message.duration);
 			if (message.language !== "") obj.language = message.language;
 			if (message.responseLanguage !== "") obj.responseLanguage = message.responseLanguage;
 			return obj;
@@ -4518,31 +4671,38 @@ var vot = (function(exports) {
 		};
 	}
 	var VideoTranslationCacheResponse = {
-		encode(message, writer = new BinaryWriter$1()) {
+		encode(message, writer = new BinaryWriter()) {
 			if (message.default !== void 0) VideoTranslationCacheItem.encode(message.default, writer.uint32(10).fork()).join();
 			if (message.cloning !== void 0) VideoTranslationCacheItem.encode(message.cloning, writer.uint32(18).fork()).join();
 			return writer;
 		},
 		decode(input, length) {
-			const reader = input instanceof BinaryReader$1 ? input : new BinaryReader$1(input);
-			const end = length === void 0 ? reader.len : reader.pos + length;
-			const message = createBaseVideoTranslationCacheResponse();
-			while (reader.pos < end) {
-				const tag = reader.uint32();
-				switch (tag >>> 3) {
-					case 1:
-						if (tag !== 10) break;
-						message.default = VideoTranslationCacheItem.decode(reader, reader.uint32());
-						continue;
-					case 2:
-						if (tag !== 18) break;
-						message.cloning = VideoTranslationCacheItem.decode(reader, reader.uint32());
-						continue;
+			const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+			const previousRecursionDepth = reader.__tsProtoDecodeDepth ?? 0;
+			if (previousRecursionDepth >= 100) throw new globalThis.Error("protobuf decode recursion limit exceeded");
+			reader.__tsProtoDecodeDepth = previousRecursionDepth + 1;
+			try {
+				const end = length === void 0 ? reader.len : reader.pos + length;
+				const message = createBaseVideoTranslationCacheResponse();
+				while (reader.pos < end) {
+					const tag = reader.uint32();
+					switch (tag >>> 3) {
+						case 1:
+							if (tag !== 10) break;
+							message.default = VideoTranslationCacheItem.decode(reader, reader.uint32());
+							continue;
+						case 2:
+							if (tag !== 18) break;
+							message.cloning = VideoTranslationCacheItem.decode(reader, reader.uint32());
+							continue;
+					}
+					if ((tag & 7) === 4 || tag === 0) break;
+					reader.skip(tag & 7);
 				}
-				if ((tag & 7) === 4 || tag === 0) break;
-				reader.skip(tag & 7);
+				return message;
+			} finally {
+				reader.__tsProtoDecodeDepth = previousRecursionDepth;
 			}
-			return message;
 		},
 		fromJSON(object) {
 			return {
@@ -4573,31 +4733,38 @@ var vot = (function(exports) {
 		};
 	}
 	var VideoLangCacheRequest = {
-		encode(message, writer = new BinaryWriter$1()) {
+		encode(message, writer = new BinaryWriter()) {
 			if (message.url !== "") writer.uint32(10).string(message.url);
 			if (message.title !== "") writer.uint32(18).string(message.title);
 			return writer;
 		},
 		decode(input, length) {
-			const reader = input instanceof BinaryReader$1 ? input : new BinaryReader$1(input);
-			const end = length === void 0 ? reader.len : reader.pos + length;
-			const message = createBaseVideoLangCacheRequest();
-			while (reader.pos < end) {
-				const tag = reader.uint32();
-				switch (tag >>> 3) {
-					case 1:
-						if (tag !== 10) break;
-						message.url = reader.string();
-						continue;
-					case 2:
-						if (tag !== 18) break;
-						message.title = reader.string();
-						continue;
+			const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+			const previousRecursionDepth = reader.__tsProtoDecodeDepth ?? 0;
+			if (previousRecursionDepth >= 100) throw new globalThis.Error("protobuf decode recursion limit exceeded");
+			reader.__tsProtoDecodeDepth = previousRecursionDepth + 1;
+			try {
+				const end = length === void 0 ? reader.len : reader.pos + length;
+				const message = createBaseVideoLangCacheRequest();
+				while (reader.pos < end) {
+					const tag = reader.uint32();
+					switch (tag >>> 3) {
+						case 1:
+							if (tag !== 10) break;
+							message.url = reader.string();
+							continue;
+						case 2:
+							if (tag !== 18) break;
+							message.title = reader.string();
+							continue;
+					}
+					if ((tag & 7) === 4 || tag === 0) break;
+					reader.skip(tag & 7);
 				}
-				if ((tag & 7) === 4 || tag === 0) break;
-				reader.skip(tag & 7);
+				return message;
+			} finally {
+				reader.__tsProtoDecodeDepth = previousRecursionDepth;
 			}
-			return message;
 		},
 		fromJSON(object) {
 			return {
@@ -4629,36 +4796,43 @@ var vot = (function(exports) {
 		};
 	}
 	var VideoLangCacheResponse = {
-		encode(message, writer = new BinaryWriter$1()) {
+		encode(message, writer = new BinaryWriter()) {
 			if (message.url !== "") writer.uint32(10).string(message.url);
 			if (message.status !== 0) writer.uint32(24).int32(message.status);
 			if (message.unknown1 !== 0) writer.uint32(40).int32(message.unknown1);
 			return writer;
 		},
 		decode(input, length) {
-			const reader = input instanceof BinaryReader$1 ? input : new BinaryReader$1(input);
-			const end = length === void 0 ? reader.len : reader.pos + length;
-			const message = createBaseVideoLangCacheResponse();
-			while (reader.pos < end) {
-				const tag = reader.uint32();
-				switch (tag >>> 3) {
-					case 1:
-						if (tag !== 10) break;
-						message.url = reader.string();
-						continue;
-					case 3:
-						if (tag !== 24) break;
-						message.status = reader.int32();
-						continue;
-					case 5:
-						if (tag !== 40) break;
-						message.unknown1 = reader.int32();
-						continue;
+			const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+			const previousRecursionDepth = reader.__tsProtoDecodeDepth ?? 0;
+			if (previousRecursionDepth >= 100) throw new globalThis.Error("protobuf decode recursion limit exceeded");
+			reader.__tsProtoDecodeDepth = previousRecursionDepth + 1;
+			try {
+				const end = length === void 0 ? reader.len : reader.pos + length;
+				const message = createBaseVideoLangCacheResponse();
+				while (reader.pos < end) {
+					const tag = reader.uint32();
+					switch (tag >>> 3) {
+						case 1:
+							if (tag !== 10) break;
+							message.url = reader.string();
+							continue;
+						case 3:
+							if (tag !== 24) break;
+							message.status = reader.int32();
+							continue;
+						case 5:
+							if (tag !== 40) break;
+							message.unknown1 = reader.int32();
+							continue;
+					}
+					if ((tag & 7) === 4 || tag === 0) break;
+					reader.skip(tag & 7);
 				}
-				if ((tag & 7) === 4 || tag === 0) break;
-				reader.skip(tag & 7);
+				return message;
+			} finally {
+				reader.__tsProtoDecodeDepth = previousRecursionDepth;
 			}
-			return message;
 		},
 		fromJSON(object) {
 			return {
@@ -4692,31 +4866,38 @@ var vot = (function(exports) {
 		};
 	}
 	var AudioBufferObject = {
-		encode(message, writer = new BinaryWriter$1()) {
+		encode(message, writer = new BinaryWriter()) {
 			if (message.audioFile.length !== 0) writer.uint32(18).bytes(message.audioFile);
 			if (message.fileId !== "") writer.uint32(10).string(message.fileId);
 			return writer;
 		},
 		decode(input, length) {
-			const reader = input instanceof BinaryReader$1 ? input : new BinaryReader$1(input);
-			const end = length === void 0 ? reader.len : reader.pos + length;
-			const message = createBaseAudioBufferObject();
-			while (reader.pos < end) {
-				const tag = reader.uint32();
-				switch (tag >>> 3) {
-					case 2:
-						if (tag !== 18) break;
-						message.audioFile = reader.bytes();
-						continue;
-					case 1:
-						if (tag !== 10) break;
-						message.fileId = reader.string();
-						continue;
+			const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+			const previousRecursionDepth = reader.__tsProtoDecodeDepth ?? 0;
+			if (previousRecursionDepth >= 100) throw new globalThis.Error("protobuf decode recursion limit exceeded");
+			reader.__tsProtoDecodeDepth = previousRecursionDepth + 1;
+			try {
+				const end = length === void 0 ? reader.len : reader.pos + length;
+				const message = createBaseAudioBufferObject();
+				while (reader.pos < end) {
+					const tag = reader.uint32();
+					switch (tag >>> 3) {
+						case 2:
+							if (tag !== 18) break;
+							message.audioFile = reader.bytes();
+							continue;
+						case 1:
+							if (tag !== 10) break;
+							message.fileId = reader.string();
+							continue;
+					}
+					if ((tag & 7) === 4 || tag === 0) break;
+					reader.skip(tag & 7);
 				}
-				if ((tag & 7) === 4 || tag === 0) break;
-				reader.skip(tag & 7);
+				return message;
+			} finally {
+				reader.__tsProtoDecodeDepth = previousRecursionDepth;
 			}
-			return message;
 		},
 		fromJSON(object) {
 			return {
@@ -4747,31 +4928,38 @@ var vot = (function(exports) {
 		};
 	}
 	var PartialAudioBufferObject = {
-		encode(message, writer = new BinaryWriter$1()) {
+		encode(message, writer = new BinaryWriter()) {
 			if (message.audioFile.length !== 0) writer.uint32(18).bytes(message.audioFile);
 			if (message.chunkId !== 0) writer.uint32(8).int32(message.chunkId);
 			return writer;
 		},
 		decode(input, length) {
-			const reader = input instanceof BinaryReader$1 ? input : new BinaryReader$1(input);
-			const end = length === void 0 ? reader.len : reader.pos + length;
-			const message = createBasePartialAudioBufferObject();
-			while (reader.pos < end) {
-				const tag = reader.uint32();
-				switch (tag >>> 3) {
-					case 2:
-						if (tag !== 18) break;
-						message.audioFile = reader.bytes();
-						continue;
-					case 1:
-						if (tag !== 8) break;
-						message.chunkId = reader.int32();
-						continue;
+			const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+			const previousRecursionDepth = reader.__tsProtoDecodeDepth ?? 0;
+			if (previousRecursionDepth >= 100) throw new globalThis.Error("protobuf decode recursion limit exceeded");
+			reader.__tsProtoDecodeDepth = previousRecursionDepth + 1;
+			try {
+				const end = length === void 0 ? reader.len : reader.pos + length;
+				const message = createBasePartialAudioBufferObject();
+				while (reader.pos < end) {
+					const tag = reader.uint32();
+					switch (tag >>> 3) {
+						case 2:
+							if (tag !== 18) break;
+							message.audioFile = reader.bytes();
+							continue;
+						case 1:
+							if (tag !== 8) break;
+							message.chunkId = reader.int32();
+							continue;
+					}
+					if ((tag & 7) === 4 || tag === 0) break;
+					reader.skip(tag & 7);
 				}
-				if ((tag & 7) === 4 || tag === 0) break;
-				reader.skip(tag & 7);
+				return message;
+			} finally {
+				reader.__tsProtoDecodeDepth = previousRecursionDepth;
 			}
-			return message;
 		},
 		fromJSON(object) {
 			return {
@@ -4804,7 +4992,7 @@ var vot = (function(exports) {
 		};
 	}
 	var ChunkAudioObject = {
-		encode(message, writer = new BinaryWriter$1()) {
+		encode(message, writer = new BinaryWriter()) {
 			if (message.audioBuffer !== void 0) PartialAudioBufferObject.encode(message.audioBuffer, writer.uint32(10).fork()).join();
 			if (message.audioPartsLength !== 0) writer.uint32(16).int32(message.audioPartsLength);
 			if (message.fileId !== "") writer.uint32(26).string(message.fileId);
@@ -4812,33 +5000,40 @@ var vot = (function(exports) {
 			return writer;
 		},
 		decode(input, length) {
-			const reader = input instanceof BinaryReader$1 ? input : new BinaryReader$1(input);
-			const end = length === void 0 ? reader.len : reader.pos + length;
-			const message = createBaseChunkAudioObject();
-			while (reader.pos < end) {
-				const tag = reader.uint32();
-				switch (tag >>> 3) {
-					case 1:
-						if (tag !== 10) break;
-						message.audioBuffer = PartialAudioBufferObject.decode(reader, reader.uint32());
-						continue;
-					case 2:
-						if (tag !== 16) break;
-						message.audioPartsLength = reader.int32();
-						continue;
-					case 3:
-						if (tag !== 26) break;
-						message.fileId = reader.string();
-						continue;
-					case 4:
-						if (tag !== 32) break;
-						message.version = reader.int32();
-						continue;
+			const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+			const previousRecursionDepth = reader.__tsProtoDecodeDepth ?? 0;
+			if (previousRecursionDepth >= 100) throw new globalThis.Error("protobuf decode recursion limit exceeded");
+			reader.__tsProtoDecodeDepth = previousRecursionDepth + 1;
+			try {
+				const end = length === void 0 ? reader.len : reader.pos + length;
+				const message = createBaseChunkAudioObject();
+				while (reader.pos < end) {
+					const tag = reader.uint32();
+					switch (tag >>> 3) {
+						case 1:
+							if (tag !== 10) break;
+							message.audioBuffer = PartialAudioBufferObject.decode(reader, reader.uint32());
+							continue;
+						case 2:
+							if (tag !== 16) break;
+							message.audioPartsLength = reader.int32();
+							continue;
+						case 3:
+							if (tag !== 26) break;
+							message.fileId = reader.string();
+							continue;
+						case 4:
+							if (tag !== 32) break;
+							message.version = reader.int32();
+							continue;
+					}
+					if ((tag & 7) === 4 || tag === 0) break;
+					reader.skip(tag & 7);
 				}
-				if ((tag & 7) === 4 || tag === 0) break;
-				reader.skip(tag & 7);
+				return message;
+			} finally {
+				reader.__tsProtoDecodeDepth = previousRecursionDepth;
 			}
-			return message;
 		},
 		fromJSON(object) {
 			return {
@@ -4877,7 +5072,7 @@ var vot = (function(exports) {
 		};
 	}
 	var VideoTranslationAudioRequest = {
-		encode(message, writer = new BinaryWriter$1()) {
+		encode(message, writer = new BinaryWriter()) {
 			if (message.translationId !== "") writer.uint32(10).string(message.translationId);
 			if (message.url !== "") writer.uint32(18).string(message.url);
 			if (message.partialAudioInfo !== void 0) ChunkAudioObject.encode(message.partialAudioInfo, writer.uint32(34).fork()).join();
@@ -4885,33 +5080,40 @@ var vot = (function(exports) {
 			return writer;
 		},
 		decode(input, length) {
-			const reader = input instanceof BinaryReader$1 ? input : new BinaryReader$1(input);
-			const end = length === void 0 ? reader.len : reader.pos + length;
-			const message = createBaseVideoTranslationAudioRequest();
-			while (reader.pos < end) {
-				const tag = reader.uint32();
-				switch (tag >>> 3) {
-					case 1:
-						if (tag !== 10) break;
-						message.translationId = reader.string();
-						continue;
-					case 2:
-						if (tag !== 18) break;
-						message.url = reader.string();
-						continue;
-					case 4:
-						if (tag !== 34) break;
-						message.partialAudioInfo = ChunkAudioObject.decode(reader, reader.uint32());
-						continue;
-					case 6:
-						if (tag !== 50) break;
-						message.audioInfo = AudioBufferObject.decode(reader, reader.uint32());
-						continue;
+			const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+			const previousRecursionDepth = reader.__tsProtoDecodeDepth ?? 0;
+			if (previousRecursionDepth >= 100) throw new globalThis.Error("protobuf decode recursion limit exceeded");
+			reader.__tsProtoDecodeDepth = previousRecursionDepth + 1;
+			try {
+				const end = length === void 0 ? reader.len : reader.pos + length;
+				const message = createBaseVideoTranslationAudioRequest();
+				while (reader.pos < end) {
+					const tag = reader.uint32();
+					switch (tag >>> 3) {
+						case 1:
+							if (tag !== 10) break;
+							message.translationId = reader.string();
+							continue;
+						case 2:
+							if (tag !== 18) break;
+							message.url = reader.string();
+							continue;
+						case 4:
+							if (tag !== 34) break;
+							message.partialAudioInfo = ChunkAudioObject.decode(reader, reader.uint32());
+							continue;
+						case 6:
+							if (tag !== 50) break;
+							message.audioInfo = AudioBufferObject.decode(reader, reader.uint32());
+							continue;
+					}
+					if ((tag & 7) === 4 || tag === 0) break;
+					reader.skip(tag & 7);
 				}
-				if ((tag & 7) === 4 || tag === 0) break;
-				reader.skip(tag & 7);
+				return message;
+			} finally {
+				reader.__tsProtoDecodeDepth = previousRecursionDepth;
 			}
-			return message;
 		},
 		fromJSON(object) {
 			return {
@@ -4948,31 +5150,38 @@ var vot = (function(exports) {
 		};
 	}
 	var VideoTranslationAudioResponse = {
-		encode(message, writer = new BinaryWriter$1()) {
+		encode(message, writer = new BinaryWriter()) {
 			if (message.status !== 0) writer.uint32(8).int32(message.status);
 			for (const v of message.remainingChunks) writer.uint32(18).string(v);
 			return writer;
 		},
 		decode(input, length) {
-			const reader = input instanceof BinaryReader$1 ? input : new BinaryReader$1(input);
-			const end = length === void 0 ? reader.len : reader.pos + length;
-			const message = createBaseVideoTranslationAudioResponse();
-			while (reader.pos < end) {
-				const tag = reader.uint32();
-				switch (tag >>> 3) {
-					case 1:
-						if (tag !== 8) break;
-						message.status = reader.int32();
-						continue;
-					case 2:
-						if (tag !== 18) break;
-						message.remainingChunks.push(reader.string());
-						continue;
+			const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+			const previousRecursionDepth = reader.__tsProtoDecodeDepth ?? 0;
+			if (previousRecursionDepth >= 100) throw new globalThis.Error("protobuf decode recursion limit exceeded");
+			reader.__tsProtoDecodeDepth = previousRecursionDepth + 1;
+			try {
+				const end = length === void 0 ? reader.len : reader.pos + length;
+				const message = createBaseVideoTranslationAudioResponse();
+				while (reader.pos < end) {
+					const tag = reader.uint32();
+					switch (tag >>> 3) {
+						case 1:
+							if (tag !== 8) break;
+							message.status = reader.int32();
+							continue;
+						case 2:
+							if (tag !== 18) break;
+							message.remainingChunks.push(reader.string());
+							continue;
+					}
+					if ((tag & 7) === 4 || tag === 0) break;
+					reader.skip(tag & 7);
 				}
-				if ((tag & 7) === 4 || tag === 0) break;
-				reader.skip(tag & 7);
+				return message;
+			} finally {
+				reader.__tsProtoDecodeDepth = previousRecursionDepth;
 			}
-			return message;
 		},
 		fromJSON(object) {
 			return {
@@ -5008,7 +5217,7 @@ var vot = (function(exports) {
 		};
 	}
 	var SubtitlesObject = {
-		encode(message, writer = new BinaryWriter$1()) {
+		encode(message, writer = new BinaryWriter()) {
 			if (message.language !== "") writer.uint32(10).string(message.language);
 			if (message.url !== "") writer.uint32(18).string(message.url);
 			if (message.hasTranslation !== false) writer.uint32(24).bool(message.hasTranslation);
@@ -5019,45 +5228,52 @@ var vot = (function(exports) {
 			return writer;
 		},
 		decode(input, length) {
-			const reader = input instanceof BinaryReader$1 ? input : new BinaryReader$1(input);
-			const end = length === void 0 ? reader.len : reader.pos + length;
-			const message = createBaseSubtitlesObject();
-			while (reader.pos < end) {
-				const tag = reader.uint32();
-				switch (tag >>> 3) {
-					case 1:
-						if (tag !== 10) break;
-						message.language = reader.string();
-						continue;
-					case 2:
-						if (tag !== 18) break;
-						message.url = reader.string();
-						continue;
-					case 3:
-						if (tag !== 24) break;
-						message.hasTranslation = reader.bool();
-						continue;
-					case 4:
-						if (tag !== 34) break;
-						message.translatedLanguage = reader.string();
-						continue;
-					case 5:
-						if (tag !== 42) break;
-						message.translatedUrl = reader.string();
-						continue;
-					case 6:
-						if (tag !== 48) break;
-						message.unknown1 = reader.bool();
-						continue;
-					case 7:
-						if (tag !== 56) break;
-						message.subtitleId = reader.uint32();
-						continue;
+			const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+			const previousRecursionDepth = reader.__tsProtoDecodeDepth ?? 0;
+			if (previousRecursionDepth >= 100) throw new globalThis.Error("protobuf decode recursion limit exceeded");
+			reader.__tsProtoDecodeDepth = previousRecursionDepth + 1;
+			try {
+				const end = length === void 0 ? reader.len : reader.pos + length;
+				const message = createBaseSubtitlesObject();
+				while (reader.pos < end) {
+					const tag = reader.uint32();
+					switch (tag >>> 3) {
+						case 1:
+							if (tag !== 10) break;
+							message.language = reader.string();
+							continue;
+						case 2:
+							if (tag !== 18) break;
+							message.url = reader.string();
+							continue;
+						case 3:
+							if (tag !== 24) break;
+							message.hasTranslation = reader.bool();
+							continue;
+						case 4:
+							if (tag !== 34) break;
+							message.translatedLanguage = reader.string();
+							continue;
+						case 5:
+							if (tag !== 42) break;
+							message.translatedUrl = reader.string();
+							continue;
+						case 6:
+							if (tag !== 48) break;
+							message.unknown1 = reader.bool();
+							continue;
+						case 7:
+							if (tag !== 56) break;
+							message.subtitleId = reader.uint32();
+							continue;
+					}
+					if ((tag & 7) === 4 || tag === 0) break;
+					reader.skip(tag & 7);
 				}
-				if ((tag & 7) === 4 || tag === 0) break;
-				reader.skip(tag & 7);
+				return message;
+			} finally {
+				reader.__tsProtoDecodeDepth = previousRecursionDepth;
 			}
-			return message;
 		},
 		fromJSON(object) {
 			return {
@@ -5103,31 +5319,38 @@ var vot = (function(exports) {
 		};
 	}
 	var SubtitlesRequest = {
-		encode(message, writer = new BinaryWriter$1()) {
+		encode(message, writer = new BinaryWriter()) {
 			if (message.url !== "") writer.uint32(10).string(message.url);
 			if (message.language !== "") writer.uint32(18).string(message.language);
 			return writer;
 		},
 		decode(input, length) {
-			const reader = input instanceof BinaryReader$1 ? input : new BinaryReader$1(input);
-			const end = length === void 0 ? reader.len : reader.pos + length;
-			const message = createBaseSubtitlesRequest();
-			while (reader.pos < end) {
-				const tag = reader.uint32();
-				switch (tag >>> 3) {
-					case 1:
-						if (tag !== 10) break;
-						message.url = reader.string();
-						continue;
-					case 2:
-						if (tag !== 18) break;
-						message.language = reader.string();
-						continue;
+			const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+			const previousRecursionDepth = reader.__tsProtoDecodeDepth ?? 0;
+			if (previousRecursionDepth >= 100) throw new globalThis.Error("protobuf decode recursion limit exceeded");
+			reader.__tsProtoDecodeDepth = previousRecursionDepth + 1;
+			try {
+				const end = length === void 0 ? reader.len : reader.pos + length;
+				const message = createBaseSubtitlesRequest();
+				while (reader.pos < end) {
+					const tag = reader.uint32();
+					switch (tag >>> 3) {
+						case 1:
+							if (tag !== 10) break;
+							message.url = reader.string();
+							continue;
+						case 2:
+							if (tag !== 18) break;
+							message.language = reader.string();
+							continue;
+					}
+					if ((tag & 7) === 4 || tag === 0) break;
+					reader.skip(tag & 7);
 				}
-				if ((tag & 7) === 4 || tag === 0) break;
-				reader.skip(tag & 7);
+				return message;
+			} finally {
+				reader.__tsProtoDecodeDepth = previousRecursionDepth;
 			}
-			return message;
 		},
 		fromJSON(object) {
 			return {
@@ -5158,31 +5381,38 @@ var vot = (function(exports) {
 		};
 	}
 	var SubtitlesResponse = {
-		encode(message, writer = new BinaryWriter$1()) {
+		encode(message, writer = new BinaryWriter()) {
 			if (message.waiting !== false) writer.uint32(8).bool(message.waiting);
 			for (const v of message.subtitles) SubtitlesObject.encode(v, writer.uint32(18).fork()).join();
 			return writer;
 		},
 		decode(input, length) {
-			const reader = input instanceof BinaryReader$1 ? input : new BinaryReader$1(input);
-			const end = length === void 0 ? reader.len : reader.pos + length;
-			const message = createBaseSubtitlesResponse();
-			while (reader.pos < end) {
-				const tag = reader.uint32();
-				switch (tag >>> 3) {
-					case 1:
-						if (tag !== 8) break;
-						message.waiting = reader.bool();
-						continue;
-					case 2:
-						if (tag !== 18) break;
-						message.subtitles.push(SubtitlesObject.decode(reader, reader.uint32()));
-						continue;
+			const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+			const previousRecursionDepth = reader.__tsProtoDecodeDepth ?? 0;
+			if (previousRecursionDepth >= 100) throw new globalThis.Error("protobuf decode recursion limit exceeded");
+			reader.__tsProtoDecodeDepth = previousRecursionDepth + 1;
+			try {
+				const end = length === void 0 ? reader.len : reader.pos + length;
+				const message = createBaseSubtitlesResponse();
+				while (reader.pos < end) {
+					const tag = reader.uint32();
+					switch (tag >>> 3) {
+						case 1:
+							if (tag !== 8) break;
+							message.waiting = reader.bool();
+							continue;
+						case 2:
+							if (tag !== 18) break;
+							message.subtitles.push(SubtitlesObject.decode(reader, reader.uint32()));
+							continue;
+					}
+					if ((tag & 7) === 4 || tag === 0) break;
+					reader.skip(tag & 7);
 				}
-				if ((tag & 7) === 4 || tag === 0) break;
-				reader.skip(tag & 7);
+				return message;
+			} finally {
+				reader.__tsProtoDecodeDepth = previousRecursionDepth;
 			}
-			return message;
 		},
 		fromJSON(object) {
 			return {
@@ -5213,31 +5443,38 @@ var vot = (function(exports) {
 		};
 	}
 	var StreamTranslationObject = {
-		encode(message, writer = new BinaryWriter$1()) {
+		encode(message, writer = new BinaryWriter()) {
 			if (message.url !== "") writer.uint32(10).string(message.url);
 			if (message.timestamp !== "") writer.uint32(18).string(message.timestamp);
 			return writer;
 		},
 		decode(input, length) {
-			const reader = input instanceof BinaryReader$1 ? input : new BinaryReader$1(input);
-			const end = length === void 0 ? reader.len : reader.pos + length;
-			const message = createBaseStreamTranslationObject();
-			while (reader.pos < end) {
-				const tag = reader.uint32();
-				switch (tag >>> 3) {
-					case 1:
-						if (tag !== 10) break;
-						message.url = reader.string();
-						continue;
-					case 2:
-						if (tag !== 18) break;
-						message.timestamp = reader.string();
-						continue;
+			const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+			const previousRecursionDepth = reader.__tsProtoDecodeDepth ?? 0;
+			if (previousRecursionDepth >= 100) throw new globalThis.Error("protobuf decode recursion limit exceeded");
+			reader.__tsProtoDecodeDepth = previousRecursionDepth + 1;
+			try {
+				const end = length === void 0 ? reader.len : reader.pos + length;
+				const message = createBaseStreamTranslationObject();
+				while (reader.pos < end) {
+					const tag = reader.uint32();
+					switch (tag >>> 3) {
+						case 1:
+							if (tag !== 10) break;
+							message.url = reader.string();
+							continue;
+						case 2:
+							if (tag !== 18) break;
+							message.timestamp = reader.string();
+							continue;
+					}
+					if ((tag & 7) === 4 || tag === 0) break;
+					reader.skip(tag & 7);
 				}
-				if ((tag & 7) === 4 || tag === 0) break;
-				reader.skip(tag & 7);
+				return message;
+			} finally {
+				reader.__tsProtoDecodeDepth = previousRecursionDepth;
 			}
-			return message;
 		},
 		fromJSON(object) {
 			return {
@@ -5271,7 +5508,7 @@ var vot = (function(exports) {
 		};
 	}
 	var StreamTranslationRequest = {
-		encode(message, writer = new BinaryWriter$1()) {
+		encode(message, writer = new BinaryWriter()) {
 			if (message.url !== "") writer.uint32(10).string(message.url);
 			if (message.language !== "") writer.uint32(18).string(message.language);
 			if (message.responseLanguage !== "") writer.uint32(26).string(message.responseLanguage);
@@ -5280,37 +5517,44 @@ var vot = (function(exports) {
 			return writer;
 		},
 		decode(input, length) {
-			const reader = input instanceof BinaryReader$1 ? input : new BinaryReader$1(input);
-			const end = length === void 0 ? reader.len : reader.pos + length;
-			const message = createBaseStreamTranslationRequest();
-			while (reader.pos < end) {
-				const tag = reader.uint32();
-				switch (tag >>> 3) {
-					case 1:
-						if (tag !== 10) break;
-						message.url = reader.string();
-						continue;
-					case 2:
-						if (tag !== 18) break;
-						message.language = reader.string();
-						continue;
-					case 3:
-						if (tag !== 26) break;
-						message.responseLanguage = reader.string();
-						continue;
-					case 5:
-						if (tag !== 40) break;
-						message.unknown0 = reader.int32();
-						continue;
-					case 6:
-						if (tag !== 48) break;
-						message.unknown1 = reader.int32();
-						continue;
+			const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+			const previousRecursionDepth = reader.__tsProtoDecodeDepth ?? 0;
+			if (previousRecursionDepth >= 100) throw new globalThis.Error("protobuf decode recursion limit exceeded");
+			reader.__tsProtoDecodeDepth = previousRecursionDepth + 1;
+			try {
+				const end = length === void 0 ? reader.len : reader.pos + length;
+				const message = createBaseStreamTranslationRequest();
+				while (reader.pos < end) {
+					const tag = reader.uint32();
+					switch (tag >>> 3) {
+						case 1:
+							if (tag !== 10) break;
+							message.url = reader.string();
+							continue;
+						case 2:
+							if (tag !== 18) break;
+							message.language = reader.string();
+							continue;
+						case 3:
+							if (tag !== 26) break;
+							message.responseLanguage = reader.string();
+							continue;
+						case 5:
+							if (tag !== 40) break;
+							message.unknown0 = reader.int32();
+							continue;
+						case 6:
+							if (tag !== 48) break;
+							message.unknown1 = reader.int32();
+							continue;
+					}
+					if ((tag & 7) === 4 || tag === 0) break;
+					reader.skip(tag & 7);
 				}
-				if ((tag & 7) === 4 || tag === 0) break;
-				reader.skip(tag & 7);
+				return message;
+			} finally {
+				reader.__tsProtoDecodeDepth = previousRecursionDepth;
 			}
-			return message;
 		},
 		fromJSON(object) {
 			return {
@@ -5351,36 +5595,43 @@ var vot = (function(exports) {
 		};
 	}
 	var StreamTranslationResponse = {
-		encode(message, writer = new BinaryWriter$1()) {
+		encode(message, writer = new BinaryWriter()) {
 			if (message.interval !== 0) writer.uint32(8).int32(message.interval);
 			if (message.translatedInfo !== void 0) StreamTranslationObject.encode(message.translatedInfo, writer.uint32(18).fork()).join();
 			if (message.pingId !== void 0) writer.uint32(24).int32(message.pingId);
 			return writer;
 		},
 		decode(input, length) {
-			const reader = input instanceof BinaryReader$1 ? input : new BinaryReader$1(input);
-			const end = length === void 0 ? reader.len : reader.pos + length;
-			const message = createBaseStreamTranslationResponse();
-			while (reader.pos < end) {
-				const tag = reader.uint32();
-				switch (tag >>> 3) {
-					case 1:
-						if (tag !== 8) break;
-						message.interval = reader.int32();
-						continue;
-					case 2:
-						if (tag !== 18) break;
-						message.translatedInfo = StreamTranslationObject.decode(reader, reader.uint32());
-						continue;
-					case 3:
-						if (tag !== 24) break;
-						message.pingId = reader.int32();
-						continue;
+			const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+			const previousRecursionDepth = reader.__tsProtoDecodeDepth ?? 0;
+			if (previousRecursionDepth >= 100) throw new globalThis.Error("protobuf decode recursion limit exceeded");
+			reader.__tsProtoDecodeDepth = previousRecursionDepth + 1;
+			try {
+				const end = length === void 0 ? reader.len : reader.pos + length;
+				const message = createBaseStreamTranslationResponse();
+				while (reader.pos < end) {
+					const tag = reader.uint32();
+					switch (tag >>> 3) {
+						case 1:
+							if (tag !== 8) break;
+							message.interval = reader.int32();
+							continue;
+						case 2:
+							if (tag !== 18) break;
+							message.translatedInfo = StreamTranslationObject.decode(reader, reader.uint32());
+							continue;
+						case 3:
+							if (tag !== 24) break;
+							message.pingId = reader.int32();
+							continue;
+					}
+					if ((tag & 7) === 4 || tag === 0) break;
+					reader.skip(tag & 7);
 				}
-				if ((tag & 7) === 4 || tag === 0) break;
-				reader.skip(tag & 7);
+				return message;
+			} finally {
+				reader.__tsProtoDecodeDepth = previousRecursionDepth;
 			}
-			return message;
 		},
 		fromJSON(object) {
 			return {
@@ -5411,26 +5662,33 @@ var vot = (function(exports) {
 		return { pingId: 0 };
 	}
 	var StreamPingRequest = {
-		encode(message, writer = new BinaryWriter$1()) {
+		encode(message, writer = new BinaryWriter()) {
 			if (message.pingId !== 0) writer.uint32(8).int32(message.pingId);
 			return writer;
 		},
 		decode(input, length) {
-			const reader = input instanceof BinaryReader$1 ? input : new BinaryReader$1(input);
-			const end = length === void 0 ? reader.len : reader.pos + length;
-			const message = createBaseStreamPingRequest();
-			while (reader.pos < end) {
-				const tag = reader.uint32();
-				switch (tag >>> 3) {
-					case 1:
-						if (tag !== 8) break;
-						message.pingId = reader.int32();
-						continue;
+			const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+			const previousRecursionDepth = reader.__tsProtoDecodeDepth ?? 0;
+			if (previousRecursionDepth >= 100) throw new globalThis.Error("protobuf decode recursion limit exceeded");
+			reader.__tsProtoDecodeDepth = previousRecursionDepth + 1;
+			try {
+				const end = length === void 0 ? reader.len : reader.pos + length;
+				const message = createBaseStreamPingRequest();
+				while (reader.pos < end) {
+					const tag = reader.uint32();
+					switch (tag >>> 3) {
+						case 1:
+							if (tag !== 8) break;
+							message.pingId = reader.int32();
+							continue;
+					}
+					if ((tag & 7) === 4 || tag === 0) break;
+					reader.skip(tag & 7);
 				}
-				if ((tag & 7) === 4 || tag === 0) break;
-				reader.skip(tag & 7);
+				return message;
+			} finally {
+				reader.__tsProtoDecodeDepth = previousRecursionDepth;
 			}
-			return message;
 		},
 		fromJSON(object) {
 			return { pingId: isSet(object.pingId) ? globalThis.Number(object.pingId) : 0 };
@@ -5456,31 +5714,38 @@ var vot = (function(exports) {
 		};
 	}
 	var YandexSessionRequest = {
-		encode(message, writer = new BinaryWriter$1()) {
+		encode(message, writer = new BinaryWriter()) {
 			if (message.uuid !== "") writer.uint32(10).string(message.uuid);
 			if (message.module !== "") writer.uint32(18).string(message.module);
 			return writer;
 		},
 		decode(input, length) {
-			const reader = input instanceof BinaryReader$1 ? input : new BinaryReader$1(input);
-			const end = length === void 0 ? reader.len : reader.pos + length;
-			const message = createBaseYandexSessionRequest();
-			while (reader.pos < end) {
-				const tag = reader.uint32();
-				switch (tag >>> 3) {
-					case 1:
-						if (tag !== 10) break;
-						message.uuid = reader.string();
-						continue;
-					case 2:
-						if (tag !== 18) break;
-						message.module = reader.string();
-						continue;
+			const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+			const previousRecursionDepth = reader.__tsProtoDecodeDepth ?? 0;
+			if (previousRecursionDepth >= 100) throw new globalThis.Error("protobuf decode recursion limit exceeded");
+			reader.__tsProtoDecodeDepth = previousRecursionDepth + 1;
+			try {
+				const end = length === void 0 ? reader.len : reader.pos + length;
+				const message = createBaseYandexSessionRequest();
+				while (reader.pos < end) {
+					const tag = reader.uint32();
+					switch (tag >>> 3) {
+						case 1:
+							if (tag !== 10) break;
+							message.uuid = reader.string();
+							continue;
+						case 2:
+							if (tag !== 18) break;
+							message.module = reader.string();
+							continue;
+					}
+					if ((tag & 7) === 4 || tag === 0) break;
+					reader.skip(tag & 7);
 				}
-				if ((tag & 7) === 4 || tag === 0) break;
-				reader.skip(tag & 7);
+				return message;
+			} finally {
+				reader.__tsProtoDecodeDepth = previousRecursionDepth;
 			}
-			return message;
 		},
 		fromJSON(object) {
 			return {
@@ -5511,31 +5776,38 @@ var vot = (function(exports) {
 		};
 	}
 	var YandexSessionResponse = {
-		encode(message, writer = new BinaryWriter$1()) {
+		encode(message, writer = new BinaryWriter()) {
 			if (message.secretKey !== "") writer.uint32(10).string(message.secretKey);
 			if (message.expires !== 0) writer.uint32(16).int32(message.expires);
 			return writer;
 		},
 		decode(input, length) {
-			const reader = input instanceof BinaryReader$1 ? input : new BinaryReader$1(input);
-			const end = length === void 0 ? reader.len : reader.pos + length;
-			const message = createBaseYandexSessionResponse();
-			while (reader.pos < end) {
-				const tag = reader.uint32();
-				switch (tag >>> 3) {
-					case 1:
-						if (tag !== 10) break;
-						message.secretKey = reader.string();
-						continue;
-					case 2:
-						if (tag !== 16) break;
-						message.expires = reader.int32();
-						continue;
+			const reader = input instanceof BinaryReader ? input : new BinaryReader(input);
+			const previousRecursionDepth = reader.__tsProtoDecodeDepth ?? 0;
+			if (previousRecursionDepth >= 100) throw new globalThis.Error("protobuf decode recursion limit exceeded");
+			reader.__tsProtoDecodeDepth = previousRecursionDepth + 1;
+			try {
+				const end = length === void 0 ? reader.len : reader.pos + length;
+				const message = createBaseYandexSessionResponse();
+				while (reader.pos < end) {
+					const tag = reader.uint32();
+					switch (tag >>> 3) {
+						case 1:
+							if (tag !== 10) break;
+							message.secretKey = reader.string();
+							continue;
+						case 2:
+							if (tag !== 16) break;
+							message.expires = reader.int32();
+							continue;
+					}
+					if ((tag & 7) === 4 || tag === 0) break;
+					reader.skip(tag & 7);
 				}
-				if ((tag & 7) === 4 || tag === 0) break;
-				reader.skip(tag & 7);
+				return message;
+			} finally {
+				reader.__tsProtoDecodeDepth = previousRecursionDepth;
 			}
-			return message;
 		},
 		fromJSON(object) {
 			return {
@@ -5578,16 +5850,19 @@ var vot = (function(exports) {
 			return globalThis.btoa(bin.join(""));
 		}
 	}
+	function floatToJson(value) {
+		return typeof value === "number" && !globalThis.Number.isFinite(value) ? globalThis.String(value) : value;
+	}
 	function isSet(value) {
 		return value !== null && value !== void 0;
 	}
-	// ../vot.js/packages/shared/dist/types/helpers/bannedvideo.js
+	// node_modules/@vot.js/shared/dist/types/helpers/bannedvideo.js
 	var TypeName;
 	(function(TypeName) {
 		TypeName["Channel"] = "Channel";
 		TypeName["Video"] = "Video";
 	})(TypeName || (TypeName = {}));
-	// ../vot.js/packages/ext/dist/helpers/loom.js
+	// node_modules/@vot.js/ext/dist/helpers/loom.js
 	var LoomHelper = class extends BaseHelper {
 		getClientVersion() {
 			if (typeof SENTRY_RELEASE === "undefined") return;
@@ -5599,7 +5874,7 @@ var vot = (function(exports) {
 				if (!clientVer) throw new VideoHelperError("Failed to get client version");
 				const res = await this.fetch("https://www.loom.com/graphql", {
 					headers: {
-						"User-Agent": config_default$1.userAgent,
+						"User-Agent": config_default$2.userAgent,
 						"content-type": "application/json",
 						"x-loom-request-source": `loom_web_${clientVer}`,
 						"apollographql-client-name": "web",
@@ -5630,7 +5905,7 @@ var vot = (function(exports) {
 			return /(embed|share)\/([^/]+)?/.exec(url.pathname)?.[2];
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/mailru.js
+	// node_modules/@vot.js/ext/dist/helpers/mailru.js
 	var MailRuHelper = class extends BaseHelper {
 		API_ORIGIN = "https://my.mail.ru";
 		async getVideoMeta(videoId) {
@@ -5651,7 +5926,7 @@ var vot = (function(exports) {
 			return videoData.meta.url.replace("//my.mail.ru/", "");
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/mediafile.js
+	// node_modules/@vot.js/ext/dist/helpers/mediafile.js
 	var MediafileHelper = class extends BaseHelper {
 		DEFAULT_SITE_ORIGIN = "https://mediafile.cc";
 		SITE_ORIGIN = this.service?.url?.slice(0, -1) ?? this.DEFAULT_SITE_ORIGIN;
@@ -5671,7 +5946,7 @@ var vot = (function(exports) {
 			return url.pathname.replace(/^\/+/, "") || void 0;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/netacad.js
+	// node_modules/@vot.js/ext/dist/helpers/netacad.js
 	var NetacadHelper = class extends VideoJSHelper {
 		SUBTITLE_SOURCE = "netacad";
 		async getVideoData(videoId) {
@@ -5683,20 +5958,20 @@ var vot = (function(exports) {
 			return url.pathname + url.search;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/newgrounds.js
+	// node_modules/@vot.js/ext/dist/helpers/newgrounds.js
 	var NewgroundsHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return /([^/]+)\/(view)\/([^/]+)/.exec(url.pathname)?.[0];
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/niconico.js
+	// node_modules/@vot.js/ext/dist/helpers/niconico.js
 	var NicoNicoHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			if (url.hostname === "nico.ms") return url.pathname.replace(/^\//, "").split("/")[0] || void 0;
 			return /\/watch\/([^/?#]+)/.exec(url.pathname)?.[1];
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/nine_gag.js
+	// node_modules/@vot.js/ext/dist/helpers/nine_gag.js
 	var NineGAGHelper = class extends BaseHelper {
 		async getVideoData(videoId) {
 			const data = this.returnBaseData(videoId);
@@ -5720,7 +5995,7 @@ var vot = (function(exports) {
 			return /gag\/([^/]+)/.exec(url.pathname)?.[1];
 		}
 	};
-	// ../vot.js/packages/ext/dist/players/jwplayer.js
+	// node_modules/@vot.js/ext/dist/players/jwplayer.js
 	function isVideoFile(source) {
 		const mimeType = source.mimeType || source.type;
 		const type = typeof mimeType === "string" ? mimeType.toLowerCase().split(";")[0].trim() : "";
@@ -5856,7 +6131,7 @@ var vot = (function(exports) {
 			return subtitles;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/noodlemagazine.js
+	// node_modules/@vot.js/ext/dist/helpers/noodlemagazine.js
 	var NoodleMagazineHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return url.pathname.slice(1);
@@ -5865,7 +6140,7 @@ var vot = (function(exports) {
 			return new JWPlayerHelper().getVideoData(videoId);
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/odysee.js
+	// node_modules/@vot.js/ext/dist/helpers/odysee.js
 	var OdyseeHelper = class extends BaseHelper {
 		API_ORIGIN = "https://odysee.com";
 		async getVideoData(videoId) {
@@ -5875,19 +6150,19 @@ var vot = (function(exports) {
 			return url.pathname.slice(1);
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/okru.js
+	// node_modules/@vot.js/ext/dist/helpers/okru.js
 	var OKRuHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return /\/video\/(\d+)/.exec(url.pathname)?.[1];
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/olympicsreplay.js
+	// node_modules/@vot.js/ext/dist/helpers/olympicsreplay.js
 	var OlympicsReplayHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return /\/([a-z]{2}\/(?:[a-z0-9-]+\/)?(?:replay|videos?|original-series\/episode)\/[\w-]+)\/?$/i.exec(url.pathname)?.[1];
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/oraclelearn.js
+	// node_modules/@vot.js/ext/dist/helpers/oraclelearn.js
 	var OracleLearnHelper = class extends VideoJSHelper {
 		SUBTITLE_SOURCE = "oraclelearn";
 		async getVideoData(videoId) {
@@ -5915,7 +6190,7 @@ var vot = (function(exports) {
 			return /\/ou\/course\/(([^/]+)\/(\d+)\/(\d+))/.exec(url.pathname)?.[1];
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/patreon.js
+	// node_modules/@vot.js/ext/dist/helpers/patreon.js
 	var PatreonHelper = class extends BaseHelper {
 		API_ORIGIN = "https://www.patreon.com/api";
 		async getPosts(postId) {
@@ -5939,7 +6214,7 @@ var vot = (function(exports) {
 			return fullPostId.replace(/[^\d.]/g, "");
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/peertube.js
+	// node_modules/@vot.js/ext/dist/helpers/peertube.js
 	var PeertubeHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			const normalizedPathname = url.pathname.replace(/\/+$/, "");
@@ -5949,19 +6224,19 @@ var vot = (function(exports) {
 			if (shortVideoId) return `/videos/watch/${shortVideoId}`;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/picarto.js
+	// node_modules/@vot.js/ext/dist/helpers/picarto.js
 	var PicartoHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return /\/((?:videopopout|[^/]+(?:\/profile)?\/videos)\/[^/?#&/]+)\/?$/.exec(url.pathname)?.[1] ?? /^\/([^/#?]+)\/?$/.exec(url.pathname)?.[1];
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/pornhub.js
+	// node_modules/@vot.js/ext/dist/helpers/pornhub.js
 	var PornhubHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return url.searchParams.get("viewkey") ?? /embed\/([^/]+)/.exec(url.pathname)?.[1];
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/porntn.js
+	// node_modules/@vot.js/ext/dist/helpers/porntn.js
 	var PornTNHelper = class extends BaseHelper {
 		async getVideoData(videoId) {
 			try {
@@ -5987,7 +6262,7 @@ var vot = (function(exports) {
 			return /\/videos\/(([^/]+)\/([^/]+))/.exec(url.pathname)?.[1];
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/preservetube.js
+	// node_modules/@vot.js/ext/dist/helpers/preservetube.js
 	var PreserveTubeHelper = class extends BaseHelper {
 		async getVideoData(videoId) {
 			try {
@@ -6003,7 +6278,7 @@ var vot = (function(exports) {
 			return url.searchParams.get("v") ?? void 0;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/reddit.js
+	// node_modules/@vot.js/ext/dist/helpers/reddit.js
 	var RedditHelper = class extends BaseHelper {
 		API_ORIGIN = "https://www.reddit.com";
 		async getDashAudioUrl(dashUrl) {
@@ -6037,7 +6312,7 @@ var vot = (function(exports) {
 			return /\/r\/(([^/]+)\/([^/]+)\/([^/]+)\/([^/]+))/.exec(url.pathname)?.[1];
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/rtnews.js
+	// node_modules/@vot.js/ext/dist/helpers/rtnews.js
 	var RtNewsHelper = class extends BaseHelper {
 		async getVideoData(videoId) {
 			const videoEl = document.querySelector(".jw-video, .media__video_noscript");
@@ -6054,7 +6329,7 @@ var vot = (function(exports) {
 			return url.pathname.slice(1);
 		}
 	};
-	// ../vot.js/packages/ext/dist/players/flowplayer.js
+	// node_modules/@vot.js/ext/dist/players/flowplayer.js
 	var FlowplayerHelper = class {
 		SUBTITLE_SOURCE = "flowplayer";
 		SUBTITLE_FORMAT = "vtt";
@@ -6097,7 +6372,7 @@ var vot = (function(exports) {
 			return [];
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/rule34video.js
+	// node_modules/@vot.js/ext/dist/helpers/rule34video.js
 	var Rule34VideoHelper = class extends BaseHelper {
 		resolveVideoIdViaPostMessage(url) {
 			return new Promise((resolve) => {
@@ -6146,19 +6421,19 @@ var vot = (function(exports) {
 			return tail ? `${id}/${tail.replace(/\/+$/, "")}/` : id;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/rumble.js
+	// node_modules/@vot.js/ext/dist/helpers/rumble.js
 	var RumbleHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return url.pathname.slice(1);
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/rutube.js
+	// node_modules/@vot.js/ext/dist/helpers/rutube.js
 	var RutubeHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return /(?:video|embed)\/([^/]+)/.exec(url.pathname)?.[1];
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/sap.js
+	// node_modules/@vot.js/ext/dist/helpers/sap.js
 	var SapHelper = class extends BaseHelper {
 		API_ORIGIN = "https://learning.sap.com/";
 		async requestKaltura(kalturaDomain, partnerId, entryId) {
@@ -6250,7 +6525,7 @@ var vot = (function(exports) {
 			return /((courses|learning-journeys)\/([^/]+)(\/[^/]+)?)/.exec(url.pathname)?.[1];
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/skilljar.js
+	// node_modules/@vot.js/ext/dist/helpers/skilljar.js
 	var SkilljarHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return url.pathname.slice(1);
@@ -6259,7 +6534,7 @@ var vot = (function(exports) {
 			return new JWPlayerHelper().getVideoData(videoId);
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/spankbang.js
+	// node_modules/@vot.js/ext/dist/helpers/spankbang.js
 	var SpankBangHelper = class extends VideoJSHelper {
 		SUBTITLE_SOURCE = "spankbang";
 		TECH_EL_SELECTOR = "video.vjs-tech, video[id$=\"_html5_api\"], video[src]:not([id^=\"video_dropdown_\"]), video:not([id^=\"video_dropdown_\"])";
@@ -6283,7 +6558,24 @@ var vot = (function(exports) {
 			return /\/([\da-z]+\/(?:video|play|embed)(?:\/[^/]+)?)\/?$/i.exec(url.pathname)?.[1] ?? /\/([\da-z]+-[\da-z]+\/playlist\/[^/]+)\/?$/i.exec(url.pathname)?.[1];
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/telegram.js
+	// node_modules/@vot.js/ext/dist/helpers/ted.js
+	var TedHelper = class extends BaseHelper {
+		async getVideoId(url) {
+			return tedTalkSlug(url);
+		}
+		async getVideoData(videoId) {
+			let player = tedPlayerFromHtml(document.documentElement?.innerHTML ?? "");
+			if (!player) {
+				const response = await this.fetch(`https://www.ted.com/talks/${videoId}`);
+				if (!response.ok) throw new VideoHelperError(`Failed to load TED talk ${videoId}: ${response.status}`);
+				player = tedPlayerFromHtml(await response.text());
+			}
+			const data = getVideoDataResult(player, videoId);
+			if (!data) throw new VideoHelperError(`Failed to find TED media for ${videoId}`);
+			return data;
+		}
+	};
+	// node_modules/@vot.js/ext/dist/helpers/telegram.js
 	var TelegramHelper = class TelegramHelper extends BaseHelper {
 		static getMediaViewer() {
 			if (typeof appMediaViewer === "undefined") return;
@@ -6302,13 +6594,13 @@ var vot = (function(exports) {
 			return `${await mediaViewer.managers.appPeersManager.getPeerUsername(message.peerId)}/${postId}`;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/thisvid.js
+	// node_modules/@vot.js/ext/dist/helpers/thisvid.js
 	var ThisVidHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return /(videos|embed)\/[^/]+/.exec(url.pathname)?.[0];
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/tiktok.js
+	// node_modules/@vot.js/ext/dist/helpers/tiktok.js
 	var TikTokHelper = class TikTokHelper extends BaseHelper {
 		static PLAYER_CLASS = ".tiktok-web-player";
 		static getPlayer(video) {
@@ -6353,7 +6645,7 @@ var vot = (function(exports) {
 			return `${authorUsername}/video/${parsedVideoId}`;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/trovo.js
+	// node_modules/@vot.js/ext/dist/helpers/trovo.js
 	var TrovoHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			const vid = url.searchParams.get("vid");
@@ -6362,7 +6654,7 @@ var vot = (function(exports) {
 			return `${path}?vid=${vid}`;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/twitch.js
+	// node_modules/@vot.js/ext/dist/helpers/twitch.js
 	var TwitchHelper = class extends BaseHelper {
 		API_ORIGIN = "https://clips.twitch.tv";
 		async getClipLink(pathname, clipId) {
@@ -6404,16 +6696,16 @@ var vot = (function(exports) {
 			return document.querySelector(".persistent-player") ? pathname : void 0;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/twitter.js
+	// node_modules/@vot.js/ext/dist/helpers/twitter.js
 	var TwitterHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			const videoId = /status\/([^/]+)/.exec(url.pathname)?.[1];
 			if (videoId) return videoId;
-			const newLink = (this.video?.closest("[data-testid=\"tweet\"]"))?.querySelector("a[role=\"link\"][aria-label]")?.href;
+			const newLink = (this.video?.closest("[role=\"article\"], [data-testid=\"tweet\"]"))?.querySelector("a.absolute.inset-0.pointer-events-none, a[role=\"link\"][aria-label]")?.href;
 			return newLink ? /status\/([^/]+)/.exec(newLink)?.[1] : void 0;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/udemy.js
+	// node_modules/@vot.js/ext/dist/helpers/udemy.js
 	function isObject$1(value) {
 		return typeof value === "object" && value !== null;
 	}
@@ -6655,7 +6947,7 @@ var vot = (function(exports) {
 			return url.pathname.slice(1);
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/vk.js
+	// node_modules/@vot.js/ext/dist/helpers/vk.js
 	var VKHelper = class VKHelper extends BaseHelper {
 		static getPlayer() {
 			if (typeof Videoview === "undefined") return;
@@ -6700,13 +6992,13 @@ var vot = (function(exports) {
 			if (paramOID && paramID) return `video-${Math.abs(parseInt(paramOID, 10))}_${paramID}`;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/watchpornto.js
+	// node_modules/@vot.js/ext/dist/helpers/watchpornto.js
 	var WatchPornToHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return /(video|embed)\/(\d+)(\/[^/]+\/)?/.exec(url.pathname)?.[0];
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/weibo.js
+	// node_modules/@vot.js/ext/dist/helpers/weibo.js
 	var weiboVideoIdRe = /^\d+:(?:[\da-f]{32}|\d{16,})$/i;
 	var weiboLayerIdRe = /^[A-Za-z0-9]+$/;
 	var weiboHostRe = /^(?:www\.)?weibo\.com$/;
@@ -6749,10 +7041,10 @@ var vot = (function(exports) {
 		getRandomValues = webCrypto.getRandomValues.bind(webCrypto);
 		randomUUID = typeof webCrypto.randomUUID === "function" ? webCrypto.randomUUID.bind(webCrypto) : void 0;
 	}));
-	// ../vot.js/packages/shared/dist/secure.js
-	var { componentVersion, chromiumRevision } = config_default$1;
+	// node_modules/@vot.js/shared/dist/secure.js
+	var { componentVersion, chromiumRevision } = config_default$2;
 	async function getCrypto() {
-		if (typeof window !== "undefined" && window.crypto) return window.crypto;
+		if (globalThis.crypto?.subtle) return globalThis.crypto;
 		return await Promise.resolve().then(() => (init_nodeCrypto(), nodeCrypto_exports));
 	}
 	var utf8Encoder = new TextEncoder();
@@ -6765,7 +7057,7 @@ var vot = (function(exports) {
 		return await crypto.subtle.sign("HMAC", key, data);
 	}
 	async function getSignature(body) {
-		const signature = await signHMAC("SHA-256", config_default$1.hmac, body);
+		const signature = await signHMAC("SHA-256", config_default$2.hmac, body);
 		return new Uint8Array(signature).reduce((str, byte) => str + byte.toString(16).padStart(2, "0"), "");
 	}
 	async function getSecYaHeaders(secType, session, body, path) {
@@ -6807,7 +7099,7 @@ var vot = (function(exports) {
 		"sec-ch-ua-full-version-list": `"Chromium";v="154.0.8037.${chromiumRevision}", "YaBrowser";v="${componentVersion}", "Not A(Brand";v="99.0.0.0", "Yowser";v="2.5"`,
 		"Sec-Fetch-Mode": "no-cors"
 	};
-	// ../vot.js/packages/ext/dist/helpers/weverse.js
+	// node_modules/@vot.js/ext/dist/helpers/weverse.js
 	var WeverseHelper = class extends BaseHelper {
 		API_ORIGIN = "https://global.apis.naver.com/weverse/wevweb";
 		API_APP_ID = "be4d79eb8fc7bd008ee82c8ec4ff6fd4";
@@ -6915,7 +7207,7 @@ var vot = (function(exports) {
 			return /([^/]+)\/(live|media)\/([^/]+)/.exec(url.pathname)?.[3];
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/xhamster.js
+	// node_modules/@vot.js/ext/dist/helpers/xhamster.js
 	var XHamsterHelper = class extends BaseHelper {
 		SUBTITLE_SOURCE = "xhamster";
 		SUBTITLE_FORMAT = "vtt";
@@ -6942,13 +7234,13 @@ var vot = (function(exports) {
 			return /\/(videos\/[^/]+-[\dA-Za-z]+)\/?$/.exec(url.pathname)?.[1];
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/xvideos.js
+	// node_modules/@vot.js/ext/dist/helpers/xvideos.js
 	var XVideosHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return /[^/]+\/[^/]+$/.exec(url.pathname)?.[0];
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/yandexdisk.js
+	// node_modules/@vot.js/ext/dist/helpers/yandexdisk.js
 	var YandexDiskHelper = class extends BaseHelper {
 		API_ORIGIN = window.location.origin;
 		CLIENT_PREFIX = "/client/disk";
@@ -7104,13 +7396,13 @@ var vot = (function(exports) {
 			return /\/d\/([^/]+)/.exec(url.pathname) ? url.pathname : void 0;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/youku.js
+	// node_modules/@vot.js/ext/dist/helpers/youku.js
 	var YoukuHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return /v_show\/id_[\w=]+/.exec(url.pathname)?.[0];
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/youtube.js
+	// node_modules/@vot.js/ext/dist/helpers/youtube.js
 	var YoutubeHelper = class YoutubeHelper extends BaseHelper {
 		static isMobile() {
 			return /^m\.youtube\.com$/.test(window.location.hostname);
@@ -7147,10 +7439,10 @@ var vot = (function(exports) {
 		static getPlayerData() {
 			return YoutubeHelper.getPlayer()?.getVideoData?.call(void 0);
 		}
-		static getVolume() {
+		static getVolume(fallbackVolume = 1) {
 			const player = YoutubeHelper.getPlayer();
 			if (player?.getVolume) return player.getVolume() / 100;
-			return 1;
+			return fallbackVolume;
 		}
 		static setVolume(volume) {
 			const player = YoutubeHelper.getPlayer();
@@ -7260,7 +7552,7 @@ var vot = (function(exports) {
 			return YoutubeHelper.extractVideoId(url);
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/zdf.js
+	// node_modules/@vot.js/ext/dist/helpers/zdf.js
 	var zdfPlayPathRe = /^\/play\/([^/?#]+)\/([^/?#]+)\/([^/?#]+)\/?$/i;
 	var ZDFHelper = class extends BaseHelper {
 		async getVideoId(url) {
@@ -7270,19 +7562,19 @@ var vot = (function(exports) {
 			return `${publicationForm}/${collectionCanonical}/${videoCanonical}`;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/wistia.js
+	// node_modules/@vot.js/ext/dist/helpers/wistia.js
 	var WistiaHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return /\/embed\/iframe\/([^/]+)/.exec(url.pathname)?.[1];
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/bfmtv.js
+	// node_modules/@vot.js/ext/dist/helpers/bfmtv.js
 	var BfmTvHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return url.href;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/videopress.js
+	// node_modules/@vot.js/ext/dist/helpers/videopress.js
 	var VideoPressHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			const source = getVideoSrc(this.video ?? querySelectorDeep("video"));
@@ -7302,55 +7594,55 @@ var vot = (function(exports) {
 			}
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/vidlii.js
+	// node_modules/@vot.js/ext/dist/helpers/vidlii.js
 	var VidliiHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return url.href;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/nytimes.js
+	// node_modules/@vot.js/ext/dist/helpers/nytimes.js
 	var NYTimesHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return url.href;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/wsj.js
+	// node_modules/@vot.js/ext/dist/helpers/wsj.js
 	var WSJHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return url.href;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/acfun.js
+	// node_modules/@vot.js/ext/dist/helpers/acfun.js
 	var AcFunHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return url.href;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/gettr.js
+	// node_modules/@vot.js/ext/dist/helpers/gettr.js
 	var GettrHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return url.href;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/huya.js
+	// node_modules/@vot.js/ext/dist/helpers/huya.js
 	var HuyaHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return url.href;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/medaltv.js
+	// node_modules/@vot.js/ext/dist/helpers/medaltv.js
 	var MedalTvHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return url.href;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/redgifs.js
+	// node_modules/@vot.js/ext/dist/helpers/redgifs.js
 	var RedgifsHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return url.href;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/navertv.js
+	// node_modules/@vot.js/ext/dist/helpers/navertv.js
 	var NaverTVHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			if (!/^\/shorts\/?$/.test(url.pathname)) return url.href;
@@ -7376,25 +7668,25 @@ var vot = (function(exports) {
 			return playback?.MPD?.flatMap((mpd) => mpd.Period ?? []).flatMap((period) => period.AdaptationSet ?? []).flatMap((set) => set.Representation ?? []).filter((video) => !video.SegmentTemplate).flatMap((video) => video.BaseURL ?? []).find((stream) => /^https?:\/\/.*\.mp4(?:[?#]|$)/i.test(stream));
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/chzzk.js
+	// node_modules/@vot.js/ext/dist/helpers/chzzk.js
 	var CHZZKHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return url.href;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/zhihu.js
+	// node_modules/@vot.js/ext/dist/helpers/zhihu.js
 	var ZhihuHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return url.href;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/snapchat.js
+	// node_modules/@vot.js/ext/dist/helpers/snapchat.js
 	var SnapchatSpotlightHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return url.href;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/beacon.js
+	// node_modules/@vot.js/ext/dist/helpers/beacon.js
 	var BeaconHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return url.href;
@@ -7403,49 +7695,49 @@ var vot = (function(exports) {
 			return new JWPlayerHelper().getVideoData(videoId);
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/brightcove.js
+	// node_modules/@vot.js/ext/dist/helpers/brightcove.js
 	var BrightcoveHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return url.href;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/craftsy.js
+	// node_modules/@vot.js/ext/dist/helpers/craftsy.js
 	var CraftsyHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return url.href;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/jwplatform.js
+	// node_modules/@vot.js/ext/dist/helpers/jwplatform.js
 	var JWPlatformHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return url.href;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/nzherald.js
+	// node_modules/@vot.js/ext/dist/helpers/nzherald.js
 	var NZHeraldHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return url.href;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/onefootball.js
+	// node_modules/@vot.js/ext/dist/helpers/onefootball.js
 	var OneFootballHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return url.href;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/vidly.js
+	// node_modules/@vot.js/ext/dist/helpers/vidly.js
 	var VidlyHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return url.href;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/bluesky.js
+	// node_modules/@vot.js/ext/dist/helpers/bluesky.js
 	var BlueskyHelper = class extends BaseHelper {
 		async getVideoId(url) {
 			return url.href;
 		}
 	};
-	// ../vot.js/packages/ext/dist/helpers/index.js
+	// node_modules/@vot.js/ext/dist/helpers/index.js
 	var availableHelpers = {
 		[VideoService$1.bfmtv]: BfmTvHelper,
 		[VideoService$1.videopress]: VideoPressHelper,
@@ -7533,6 +7825,7 @@ var vot = (function(exports) {
 		[VideoService$1.bunkr]: BunkrHelper,
 		[VideoService$1.imdb]: IMDbHelper,
 		[VideoService$1.kinopoisk]: KinopoiskHelper,
+		[VideoService$1.ted]: TedHelper,
 		[VideoService$1.telegram]: TelegramHelper,
 		[VideoService$1.niconico]: NicoNicoHelper,
 		[VideoService$1.noodlemagazine]: NoodleMagazineHelper,
@@ -7560,7 +7853,7 @@ var vot = (function(exports) {
 			return new availableHelpers[service](this.helpersData);
 		}
 	};
-	// ../vot.js/packages/ext/dist/utils/videoData.js
+	// node_modules/@vot.js/ext/dist/utils/videoData.js
 	function hasHelper(host) {
 		return host in availableHelpers;
 	}
@@ -9669,7 +9962,7 @@ var vot = (function(exports) {
 	var m3u8ProxyHost = "media-proxy.toil.cc/v1/proxy/m3u8";
 	var proxyWorkerHostMode1 = "vot-worker.vtrans.eu.cc";
 	var PROXY_WORKER_HOST = "vot-worker.eu.cc";
-	var MEDIA_PROXY_HOST = config_default$1.mediaProxy;
+	var MEDIA_PROXY_HOST = config_default$2.mediaProxy;
 	var repoPath = "ilyhalight/voice-over-translation";
 	var contentUrl = `https://raw.githubusercontent.com/${repoPath}`;
 	var repositoryUrl = `https://github.com/${repoPath}`;
@@ -9679,7 +9972,7 @@ var vot = (function(exports) {
 		"LT"
 	];
 	var DEFAULT_AUTO_HIDE_DELAY = 1e3;
-	var ACTUAL_COMPAT_VERSION = "2026-11-07";
+	var ACTUAL_COMPAT_VERSION = "2026-12-26";
 	// src/utils/json.ts
 	function stringifyCircularSafe(value, { sortKeys = false } = {}) {
 		const seen = new WeakSet();
@@ -10592,6 +10885,7 @@ var vot = (function(exports) {
 		"buttonPos",
 		"showVideoSlider",
 		"syncVolume",
+		"syncVolumeRatio",
 		"downloadWithName",
 		"sendNotifyOnComplete",
 		"subtitlesMaxLength",
@@ -10612,6 +10906,7 @@ var vot = (function(exports) {
 		"translateAPIErrors",
 		"sendErrorReports",
 		"translationService",
+		"deeplApiKey",
 		"detectService",
 		"translationHotkey",
 		"subtitlesHotkey",
@@ -10635,6 +10930,11 @@ var vot = (function(exports) {
 		"account",
 		"updaterInfo"
 	];
+	var VolumeSyncMode = {
+		Disabled: 0,
+		Delta: 1,
+		Proportional: 2
+	};
 	// src/utils/storage.ts
 	function parseStoredValue(rawValue, fallback) {
 		if (rawValue === null) return fallback;
@@ -10665,9 +10965,22 @@ var vot = (function(exports) {
 			quickAction2: "pip"
 		};
 	}
+	async function migrateDecember2026(data) {
+		const next = { ...data };
+		if (!Object.values(VolumeSyncMode).some((mode) => mode === data.syncVolume)) {
+			const mode = data.syncVolume === true ? VolumeSyncMode.Delta : VolumeSyncMode.Disabled;
+			await votStorage.set("syncVolume", mode);
+			next.syncVolume = mode;
+		}
+		if (next.syncVolume && next.enabledSmartDucking) {
+			await votStorage.set("enabledSmartDucking", false);
+			next.enabledSmartDucking = false;
+		}
+		return next;
+	}
 	async function updateConfig(data) {
 		let sourceVersion = data.compatVersion;
-		if (sourceVersion === "2026-11-07") return data;
+		if (sourceVersion === "2026-12-26") return data;
 		let migratedData = data;
 		if (sourceVersion === "" || sourceVersion === "2025-05-09") {
 			migratedData = await migrateAugust2026(migratedData);
@@ -10677,6 +10990,7 @@ var vot = (function(exports) {
 			migratedData = await migrateNovember2026(migratedData);
 			sourceVersion = "2026-11-07";
 		}
+		if (sourceVersion === "2026-11-07") migratedData = await migrateDecember2026(migratedData);
 		return {
 			...migratedData,
 			compatVersion: ACTUAL_COMPAT_VERSION
@@ -11554,7 +11868,8 @@ var vot = (function(exports) {
 		services: {
 			"yandexbrowser": "Yandex Browser",
 			"msedge": "Microsoft Edge",
-			"rust-server": "Rust Server"
+			"rust-server": "Rust Server",
+			"deeplapi": "DeepL (API)"
 		},
 		aboutExtension: "About extension",
 		appearance: "Appearance",
@@ -11610,7 +11925,14 @@ var vot = (function(exports) {
 		VOTUpdateCheckFailed: "Couldn't check for updates",
 		VOTUpdateAvailable: "New version {0} is available",
 		VOTUpdatedDate: "Updated {0}",
-		QuickAction: "Quick action #{0}"
+		QuickAction: "Quick action #{0}",
+		textTranslationFailed: "Failed to translate text",
+		VOTDeeplApiKey: "DeepL API key (required)",
+		VOTDeeplApiKeyPlaceholder: "Enter your DeepL API key",
+		VOTSyncVolumeOff: "Off",
+		VOTSyncVolumeDelta: "Delta",
+		VOTSyncVolumeYandexLike: "Like in YaBrowser",
+		VOTSyncVolumeRatio: "Translation volume relative to video"
 	};
 	// src/localization/localizationProvider.ts
 	var LOCALE_STORAGE_KEYS = [
@@ -11958,6 +12280,36 @@ var vot = (function(exports) {
 		});
 		return runtimeActivationPromise;
 	}
+	// src/core/hostPolicies.ts
+	var EXTERNAL_VOLUME_HOSTS = new Set(["youtube", "googledrive"]);
+	var YOUTUBE_LIKE_HOSTS = EXTERNAL_VOLUME_HOSTS;
+	var MUTE_SYNC_DISABLED_HOSTS = new Set(["rutube", "ok"]);
+	var TRANSLATION_DOWNLOAD_HOSTS = new Set([
+		"youtube",
+		"invidious",
+		"piped"
+	]);
+	function isExternalVolumeHost(host) {
+		return EXTERNAL_VOLUME_HOSTS.has(host);
+	}
+	function isYouTubeLikeHost(host) {
+		return YOUTUBE_LIKE_HOSTS.has(host);
+	}
+	function isMuteSyncDisabledHost(host) {
+		return MUTE_SYNC_DISABLED_HOSTS.has(host);
+	}
+	function isDesktopYouTubeLikeSite(site) {
+		return isYouTubeLikeHost(site.host) && site.additionalData !== "mobile";
+	}
+	function isTranslationDownloadHost(host) {
+		return TRANSLATION_DOWNLOAD_HOSTS.has(host);
+	}
+	function isSupportedVideoElement(host, video, container) {
+		switch (host) {
+			case VideoService.rumble: return video.parentElement === container;
+			default: return true;
+		}
+	}
 	// src/bootstrap/videoObserverBinding.ts
 	var boundObservers = new WeakSet();
 	function reportInitError(error, operation, videoHandler) {
@@ -12051,6 +12403,7 @@ var vot = (function(exports) {
 				const match = getMatchedSiteAndContainer(video);
 				if (!match) return;
 				const { site, container } = match;
+				if (!isSupportedVideoElement(site.host, video, container)) return;
 				const activeVideoForContainer = containerOwners.get(container);
 				if (activeVideoForContainer && activeVideoForContainer !== video) {
 					if (activeVideoForContainer.isConnected) {
@@ -12094,7 +12447,8 @@ var vot = (function(exports) {
 		videoObserver.onVideoAdded.addListener(handleVideoAdded);
 		videoObserver.onVideoRemoved.addListener(async (video) => {
 			const container = videoContainers.get(video);
-			const replacement = container && Array.from(container.querySelectorAll("video")).find((candidate) => candidate !== video && candidate.isConnected);
+			const site = videosWrappers.get(video)?.site;
+			const replacement = container && site && Array.from(container.querySelectorAll("video")).find((candidate) => candidate !== video && candidate.isConnected && isSupportedVideoElement(site.host, candidate, container));
 			if (container && replacement && await tryReplaceVideo(video, replacement, container)) {
 				initializingVideos.delete(video);
 				return;
@@ -12413,6 +12767,44 @@ var vot = (function(exports) {
 		for (let parent = getComposedParentElement(node); parent; parent = getComposedParentElement(parent)) if (predicate(parent)) return true;
 		return false;
 	}
+	// src/utils/adMarkers.ts
+	var AD_MARKER_ATTRS = [
+		"class",
+		"id",
+		"title"
+	];
+	var AD_KEYWORD_PATTERN = new RegExp([
+		"advertise",
+		"advertisement",
+		"promo",
+		"sponsor",
+		"banner",
+		"commercial",
+		"preroll",
+		"midroll",
+		"postroll",
+		"ad-container",
+		"sponsored"
+	].map((keyword) => keyword.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)).join("|"));
+	var CSS_PAYLOAD_PATTERNS = [/\[[^\]]*\]/g, /\([^)]*\)/g];
+	function stripCssPayload(value) {
+		return CSS_PAYLOAD_PATTERNS.reduce((result, pattern) => result.replace(pattern, " "), value);
+	}
+	function containsAdKeyword(value) {
+		return value.length > 0 && AD_KEYWORD_PATTERN.test(value);
+	}
+	function isAdMarkerElement(element) {
+		for (const attr of AD_MARKER_ATTRS) {
+			const rawValue = element.getAttribute(attr);
+			if (!rawValue) continue;
+			const value = rawValue.toLowerCase();
+			if (containsAdKeyword(attr === "class" ? stripCssPayload(value) : value)) return true;
+		}
+		return false;
+	}
+	function isInsideAdMarker(node) {
+		return someComposedAncestor(node, (candidate) => isAdMarkerElement(candidate));
+	}
 	// src/utils/eventImpl.ts
 	var EventImpl = class {
 		listeners = new Set();
@@ -12454,24 +12846,6 @@ var vot = (function(exports) {
 		}
 	};
 	// src/utils/VideoObserver.ts
-	var AD_ATTRS = [
-		"class",
-		"id",
-		"title"
-	];
-	var AD_KEYWORD_PATTERN = new RegExp([
-		"advertise",
-		"advertisement",
-		"promo",
-		"sponsor",
-		"banner",
-		"commercial",
-		"preroll",
-		"midroll",
-		"postroll",
-		"ad-container",
-		"sponsored"
-	].map((keyword) => keyword.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`)).join("|"));
 	var ATTACH_SHADOW_HOOK_KEY = Symbol.for("vot.attachShadowHook");
 	function getAttachShadowDescriptor() {
 		const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, "attachShadow");
@@ -12550,20 +12924,6 @@ var vot = (function(exports) {
 		constructor(intervalIdleChecker = createIntervalIdleChecker()) {
 			this.intervalIdleChecker = intervalIdleChecker;
 		}
-		static containsAdKeyword(value) {
-			return value.length > 0 && AD_KEYWORD_PATTERN.test(value);
-		}
-		isAdRelated(element) {
-			for (const attr of AD_ATTRS) {
-				const rawValue = element.getAttribute(attr);
-				if (!rawValue) continue;
-				if (VideoObserver.containsAdKeyword(rawValue.toLowerCase())) return true;
-			}
-			return false;
-		}
-		isInsideAd(video) {
-			return someComposedAncestor(video, (p) => this.isAdRelated(p));
-		}
 		getCapturedAudioTrackCount(video) {
 			const candidate = video;
 			const captureStream = candidate.captureStream ?? candidate.mozCaptureStream;
@@ -12602,8 +12962,7 @@ var vot = (function(exports) {
 			return true;
 		}
 		isValidVideo(video) {
-			if (this.isAdRelated(video)) return false;
-			if (this.isInsideAd(video)) return false;
+			if (isAdMarkerElement(video) || isInsideAdMarker(video)) return false;
 			if (!this.hasAudio(video)) {
 				debug.log("Ignoring video without audio:", video);
 				return false;
@@ -12854,13 +13213,13 @@ var vot = (function(exports) {
 			this.observedRoots = new WeakSet();
 		}
 	};
-	// ../vot.js/packages/core/dist/providers/base.js
-	var BaseProvider = class {
+	// node_modules/@vot.js/core/dist/providers/base.js
+	var BaseProvider$1 = class {
 		host;
 		schema;
 		fetch;
 		fetchOpts;
-		userAgent = config_default$1.userAgent;
+		userAgent = config_default$2.userAgent;
 		requestLang;
 		responseLang;
 		headers = {
@@ -12870,7 +13229,7 @@ var vot = (function(exports) {
 			"Cache-Control": "no-cache"
 		};
 		hostSchemaRe = /(http(s)?):\/\//;
-		constructor({ host = config_default$1.host, fetchFn = fetchWithTimeout, fetchOpts = {}, headers = {}, requestLang = "en", responseLang = "ru" } = {}) {
+		constructor({ host = config_default$2.host, fetchFn = fetchWithTimeout$1, fetchOpts = {}, headers = {}, requestLang = "en", responseLang = "ru" } = {}) {
 			const schema = this.hostSchemaRe.exec(host)?.[1];
 			this.host = schema ? host.replace(`${schema}://`, "") : host;
 			this.schema = schema ?? "https";
@@ -12884,8 +13243,8 @@ var vot = (function(exports) {
 			this.responseLang = responseLang;
 		}
 		async request(path, body, headers = {}, method = "POST", fetchOpts = {}) {
-			const options = this.getOpts(new Blob([body]), headers, method, fetchOpts);
 			try {
+				const options = this.getOpts(new Blob([body]), headers, method, fetchOpts);
 				const res = await this.fetch(`${this.schema}://${this.host}${path}`, options);
 				const data = await res.arrayBuffer();
 				return {
@@ -12895,17 +13254,17 @@ var vot = (function(exports) {
 			} catch (err) {
 				return {
 					success: false,
-					data: err?.message
+					data: err?.message ?? String(err)
 				};
 			}
 		}
 		async requestJSON(path, body = null, headers = {}, method = "POST", fetchOpts = {}) {
-			const options = this.getOpts(body, {
-				Accept: "application/json",
-				"Content-Type": "application/json",
-				...headers
-			}, method, fetchOpts);
 			try {
+				const options = this.getOpts(body, {
+					Accept: "application/json",
+					"Content-Type": "application/json",
+					...headers
+				}, method, fetchOpts);
 				const res = await this.fetch(`${this.schema}://${this.host}${path}`, options);
 				const data = await res.json();
 				return {
@@ -12915,24 +13274,34 @@ var vot = (function(exports) {
 			} catch (err) {
 				return {
 					success: false,
-					data: err?.message
+					data: err?.message ?? String(err)
 				};
 			}
 		}
 		getOpts(body, headers = {}, method = "POST", fetchOpts = {}) {
+			let mergedHeaders = {
+				...this.headers,
+				...headers
+			};
+			if (this.fetchOpts.headers || fetchOpts.headers) {
+				const merged = new Headers(this.headers);
+				for (const source of [
+					this.fetchOpts.headers,
+					fetchOpts.headers,
+					headers
+				]) new Headers(source).forEach((value, name) => merged.set(name, value));
+				mergedHeaders = merged;
+			}
 			return {
-				method,
-				headers: {
-					...this.headers,
-					...headers
-				},
-				body,
 				...this.fetchOpts,
-				...fetchOpts
+				...fetchOpts,
+				method,
+				headers: mergedHeaders,
+				body
 			};
 		}
 	};
-	// ../vot.js/packages/core/dist/client.js
+	// node_modules/@vot.js/core/dist/client.js
 	var VOTJSError = class extends Error {
 		data;
 		constructor(message, data = void 0) {
@@ -12977,7 +13346,7 @@ var vot = (function(exports) {
 			this.provider.responseLang = lang;
 		}
 	};
-	// ../vot.js/packages/core/dist/protobuf.js
+	// node_modules/@vot.js/core/dist/protobuf.js
 	function encodeTranslationRequest(url, duration, requestLang, responseLang, translationHelp, { forceSourceLang = false, wasStream = false, videoTitle = "", bypassCache = false, useLivelyVoice = false, firstRequest = true } = {}) {
 		return VideoTranslationRequest.encode({
 			url,
@@ -13094,7 +13463,7 @@ var vot = (function(exports) {
 		encodeSessionRequest,
 		decodeSessionResponse
 	};
-	// ../vot.js/packages/core/dist/types/providers/yandex.js
+	// node_modules/@vot.js/core/dist/types/providers/yandex.js
 	var VideoTranslationStatus;
 	(function(VideoTranslationStatus) {
 		VideoTranslationStatus[VideoTranslationStatus["FAILED"] = 0] = "FAILED";
@@ -13121,16 +13490,14 @@ var vot = (function(exports) {
 		AudioDownloadType["WEB_MSE_PROXY"] = "web_mse_proxy";
 		AudioDownloadType["EMPTY_PLUG"] = "empty_plug";
 	})(AudioDownloadType || (AudioDownloadType = {}));
-	// ../vot.js/packages/core/dist/providers/yandex.js
-	var YandexProvider = class extends BaseProvider {
-		headers = {
-			"User-Agent": this.userAgent,
-			Accept: "application/x-protobuf",
-			"Accept-Language": "en",
-			"Content-Type": "application/x-protobuf",
-			Pragma: "no-cache",
-			"Cache-Control": "no-cache"
-		};
+	// node_modules/@vot.js/core/dist/providers/yandex.js
+	function validSessionFields(session) {
+		return typeof session.secretKey === "string" && session.secretKey.length > 0 && typeof session.uuid === "string" && session.uuid.length > 0 && Number.isInteger(session.expires) && session.expires > 0;
+	}
+	function isCurrent(session, now) {
+		return !!session && validSessionFields(session) && Number.isFinite(session.timestamp) && session.timestamp <= now && now < session.timestamp + session.expires;
+	}
+	var YandexProvider = class extends BaseProvider$1 {
 		paths = {
 			videoTranslation: "/video-translation/translate",
 			videoTranslationFailAudio: "/video-translation/fail-audio-js",
@@ -13141,9 +13508,17 @@ var vot = (function(exports) {
 			streamTranslation: "/stream-translation/translate-stream"
 		};
 		sessions = {};
+		pendingSessions = {};
 		apiToken;
 		constructor({ apiToken, ...baseOpts } = {}) {
-			super(baseOpts);
+			super({
+				...baseOpts,
+				headers: {
+					Accept: "application/x-protobuf",
+					"Content-Type": "application/x-protobuf",
+					...baseOpts.headers
+				}
+			});
 			this.apiToken = apiToken;
 		}
 		get apiTokenHeader() {
@@ -13154,35 +13529,46 @@ var vot = (function(exports) {
 			return Object.assign({}, ...headers);
 		}
 		async getSession(module) {
-			const timestamp = getTimestamp$1();
 			const session = this.sessions[module];
-			if (session && session.timestamp + session.expires > timestamp) return session;
-			const { secretKey, expires, uuid } = await this.createSession(module);
-			this.sessions[module] = {
-				secretKey,
-				expires,
-				timestamp,
-				uuid
-			};
-			return this.sessions[module];
+			if (isCurrent(session, Date.now() / 1e3)) return session;
+			return this.pendingSessions[module] ??= this.createSession(module).then((raw) => {
+				const timestamp = Date.now() / 1e3;
+				const restored = this.sessions[module];
+				if (isCurrent(restored, timestamp)) return restored;
+				const created = {
+					...raw,
+					timestamp
+				};
+				this.sessions[module] = created;
+				return created;
+			}).finally(() => {
+				delete this.pendingSessions[module];
+			});
 		}
 		async createSession(module) {
 			const uuid = getUUID();
 			const body = YandexSessionProtobuf.encodeSessionRequest(uuid, module);
 			const res = await this.request("/session/create", body, this.mergeHeaders({ "Vtrans-Signature": await getSignature(body) }));
 			if (!res.success) throw new VOTJSError("Failed to request create session", res);
-			return {
-				...YandexSessionProtobuf.decodeSessionResponse(res.data),
-				uuid
-			};
+			let session;
+			try {
+				session = {
+					...YandexSessionProtobuf.decodeSessionResponse(res.data),
+					uuid
+				};
+			} catch (err) {
+				throw new VOTJSError("Failed to decode session response", err);
+			}
+			if (!validSessionFields(session)) throw new VOTJSError("Invalid session response");
+			return session;
 		}
 		async requestVtransFailAudio(url, fetchOpts = {}) {
 			const res = await this.requestJSON(this.paths.videoTranslationFailAudio, JSON.stringify({ video_url: url }), this.mergeHeaders({ Accept: "application/json" }), "PUT", fetchOpts);
-			if (!res.data || typeof res.data === "string" || res.data.status !== 1) throw new VOTJSError("Failed to request to fake video translation fail audio js", res);
+			if (!res.success || !res.data || typeof res.data === "string" || res.data.status !== 1) throw new VOTJSError("Failed to request to fake video translation fail audio js", res);
 			return res;
 		}
 		async translateVideo({ videoData, requestLang = this.requestLang, responseLang = this.responseLang, translationHelp = null, headers = {}, extraOpts = {}, shouldSendFailedAudio = true, fetchOpts = {} }) {
-			const { url, duration = config_default$1.defaultDuration } = videoData;
+			const { url, duration = config_default$2.defaultDuration } = videoData;
 			const session = await this.getSession("video-translation");
 			const body = YandexVOTProtobuf.encodeTranslationRequest(url, duration, requestLang, responseLang, translationHelp, extraOpts);
 			const path = this.paths.videoTranslation;
@@ -13225,7 +13611,10 @@ var vot = (function(exports) {
 							responseLang,
 							translationHelp,
 							headers,
-							extraOpts,
+							extraOpts: {
+								...extraOpts,
+								firstRequest: false
+							},
 							shouldSendFailedAudio: false,
 							fetchOpts
 						});
@@ -13320,7 +13709,7 @@ var vot = (function(exports) {
 			}
 		}
 		async translateVideoCache({ videoData, requestLang = this.requestLang, responseLang = this.responseLang, headers = {}, fetchOpts = {} }) {
-			const { url, duration = config_default$1.defaultDuration } = videoData;
+			const { url, duration = config_default$2.defaultDuration } = videoData;
 			const session = await this.getSession("video-translation");
 			const body = YandexVOTProtobuf.encodeTranslationCacheRequest(url, duration, requestLang, responseLang);
 			const path = this.paths.videoTranslationCache;
@@ -13330,17 +13719,19 @@ var vot = (function(exports) {
 			return YandexVOTProtobuf.decodeTranslationCacheResponse(res.data);
 		}
 	};
-	// ../vot.js/packages/core/dist/providers/votworker.js
+	// node_modules/@vot.js/core/dist/providers/votworker.js
 	var VOTNextWorkerProvider = class extends YandexProvider {
 		constructor(opts = {}) {
-			opts.host = opts.host ?? config_default$1.hostWorker;
-			super(opts);
+			super({
+				...opts,
+				host: opts.host ?? config_default$2.hostWorker
+			});
 		}
 		mergeHeaders(...headers) {
 			const data = Object.assign({}, this.headers, ...headers);
 			try {
 				return {
-					"User-Agent": `vot.js/${config_default$1.version}`,
+					"User-Agent": `vot.js/${config_default$2.version}`,
 					"X-VOT-Headers": btoa(JSON.stringify(data))
 				};
 			} catch {
@@ -13348,7 +13739,7 @@ var vot = (function(exports) {
 			}
 		}
 	};
-	// ../vot.js/packages/ext/dist/client.js
+	// node_modules/@vot.js/ext/dist/client.js
 	var VOTClient = class extends VOTClient$1 {
 		constructor(opts) {
 			super(opts);
@@ -13363,15 +13754,15 @@ var vot = (function(exports) {
 		}
 	};
 	// node_modules/chaimu/dist/config.js
-	var config_default = {
-		version: "1.1.0",
+	var config_default$1 = {
+		version: "1.2.0",
 		debug: false,
 		fetchFn: fetch.bind(window)
 	};
 	// node_modules/chaimu/dist/debug.js
 	var debug_default = { log: (...text) => {
-		if (!config_default.debug) return;
-		return console.log(`%c✦ chaimu.js v${config_default.version} ✦`, "background: #000; color: #fff; padding: 0 8px", ...text);
+		if (!config_default$1.debug) return;
+		return console.log(`%c✦ chaimu.js v${config_default$1.version} ✦`, "background: #000; color: #fff; padding: 0 8px", ...text);
 	} };
 	// node_modules/chaimu/dist/player.js
 	var videoLipSyncEvents = [
@@ -13455,8 +13846,7 @@ var vot = (function(exports) {
 			return result;
 		}
 		isVideoPlaying() {
-			const video = this.chaimu.video;
-			return !video.paused && !video.ended && video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA;
+			return this.chaimu.isVideoPlaying;
 		}
 		lipSync(_mode = false) {
 			return this;
@@ -13525,6 +13915,33 @@ var vot = (function(exports) {
 		constructor(chaimu, src) {
 			super(chaimu, src);
 			this.updateAudio();
+		}
+		async setNativeOutput(enabled) {
+			this.assertActive();
+			const context = this.chaimu.audioContext;
+			if (!enabled) {
+				if (context) return this;
+				const next = initAudioContext();
+				if (!next) return this;
+				this.chaimu.audioContext = next;
+				if (this._currentSrc) {
+					this.initAudioBooster();
+					this.audio.volume = 1;
+					if (!this.audio.paused && next.state === "suspended") await next.resume();
+				}
+				return this;
+			}
+			if (!context) return this;
+			const closing = this.closeAudioContext();
+			this.chaimu.audioContext = void 0;
+			this.storedVolume = Math.min(this.storedVolume, 1);
+			if (this.audioSource) {
+				const resume = !this.audio.paused && this.isVideoPlaying();
+				this.updateAudio();
+				this.lipSync(resume ? "playing" : false);
+			} else this.audio.volume = this.storedVolume;
+			await closing;
+			return this;
 		}
 		initAudioBooster() {
 			if (!this.chaimu.audioContext) return this;
@@ -13640,12 +14057,13 @@ var vot = (function(exports) {
 			return this._currentSrc;
 		}
 		set volume(value) {
-			this.storedVolume = value;
+			const elementVolume = Math.min(value, 1);
+			this.storedVolume = this.chaimu.audioContext ? value : elementVolume;
 			if (this.gainNode) {
 				this.gainNode.gain.value = value;
 				return;
 			}
-			this.audio.volume = value;
+			this.audio.volume = elementVolume;
 		}
 		get volume() {
 			return this.storedVolume;
@@ -13697,7 +14115,7 @@ var vot = (function(exports) {
 				tempBlobUrl = void 0;
 			} catch (err) {
 				if (tempBlobUrl) URL.revokeObjectURL(tempBlobUrl);
-				throw new Error(`Failed to fetch audio file, because ${err.message}`);
+				throw new Error(`Failed to fetch audio file, because ${err.message}`, { cause: err });
 			}
 			return this;
 		}
@@ -13931,19 +14349,16 @@ var vot = (function(exports) {
 		video;
 		fetchFn;
 		fetchOpts;
-		constructor({ url, video, debug = false, fetchFn = config_default.fetchFn, fetchOpts = {}, preferAudio = false }) {
-			this._debug = config_default.debug = debug;
+		constructor({ url, video, debug = false, fetchFn = config_default$1.fetchFn, fetchOpts = {}, preferAudio = false, nativeOutput = false }) {
+			this._debug = config_default$1.debug = debug;
 			this.fetchFn = fetchFn;
 			this.fetchOpts = fetchOpts;
 			this.video = video;
-			this.audioContext = initAudioContext();
+			this.audioContext = nativeOutput ? void 0 : initAudioContext();
 			this.player = this.audioContext && !preferAudio ? new ChaimuPlayer(this, url) : new AudioPlayer(this, url);
 		}
 		assertActive() {
 			if (this.isDestroyed) throw new Error("Chaimu has been destroyed");
-		}
-		isVideoPlaying(video) {
-			return !video.paused && !video.ended && video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA;
 		}
 		enqueueLifecycle(operation) {
 			let result;
@@ -13966,7 +14381,7 @@ var vot = (function(exports) {
 				this.assertActive();
 				await this.player.init();
 				if (this.isDestroyed) return;
-				if (this.isVideoPlaying(this.video)) this.player.lipSync("playing");
+				if (this.isVideoPlaying) this.player.lipSync("playing");
 				this.player.addVideoEvents();
 				this.isInitialized = true;
 			});
@@ -13979,7 +14394,7 @@ var vot = (function(exports) {
 				this.player.removeVideoEvents();
 				this.video = newVideo;
 				if (this.isInitialized) this.player.addVideoEvents();
-				this.player.lipSync(this.isVideoPlaying(newVideo) ? "seeked" : "pause");
+				this.player.lipSync(this.isVideoPlaying ? "seeked" : "pause");
 				return this;
 			});
 		}
@@ -13992,8 +14407,12 @@ var vot = (function(exports) {
 		get destroyed() {
 			return this.isDestroyed;
 		}
+		get isVideoPlaying() {
+			const { video } = this;
+			return !video.paused && !video.ended && video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA;
+		}
 		set debug(value) {
-			this._debug = config_default.debug = value;
+			this._debug = config_default$1.debug = value;
 		}
 		get debug() {
 			return this._debug;
@@ -14167,13 +14586,1771 @@ var vot = (function(exports) {
 			this.fullscreenChangeListeners.clear();
 		}
 	};
+	// node_modules/@toil/translate/dist/config/config.js
+	var config_default = {
+		originPlaceholder: "https://example.com",
+		userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/154.0.0.0 YaBrowser/26.11.0.0 Safari/537.36",
+		baseLang: "en"
+	};
+	// node_modules/@toil/translate/dist/errors.js
+	var ProviderError = class extends Error {
+		constructor(message) {
+			super(message);
+			this.name = "ProviderError";
+			this.message = message;
+		}
+	};
+	var NotSupportMethodError = class extends ProviderError {
+		constructor() {
+			super("This provider doesn't support selected method");
+		}
+	};
+	var TranslateError = class extends ProviderError {
+		constructor(message) {
+			super(`The text couldn't be translated, because ${message}`);
+		}
+	};
+	var DetectError = class extends ProviderError {
+		constructor(message) {
+			super(`The language couldn't be detected, because ${message}`);
+		}
+	};
+	var GetLangsError = class extends ProviderError {
+		constructor(message) {
+			super(`The list of languages couldn't be retrieved, because ${message}`);
+		}
+	};
+	// node_modules/@toil/translate/dist/utils/utils.js
+	async function fetchWithTimeout(url, options = { headers: { "User-Agent": config_default.userAgent } }) {
+		const { timeout = 3e3, ...fetchOptions } = options;
+		const controller = new AbortController();
+		const timeoutId = setTimeout(() => controller.abort(), timeout);
+		const response = await fetch(url, {
+			signal: controller.signal,
+			...fetchOptions
+		});
+		clearTimeout(timeoutId);
+		return response;
+	}
+	// node_modules/@toil/translate/dist/providers/base.js
+	var BaseProvider = class {
+		allowUnsafeEval;
+		apiUrl;
+		apiExtra;
+		apiKey;
+		origin;
+		apiUrlPlaceholder = config_default.originPlaceholder;
+		originPlaceholder = config_default.originPlaceholder;
+		fetch;
+		headers = {};
+		fetchOpts;
+		baseLang = config_default.baseLang;
+		constructor({ fetchFn = fetchWithTimeout, fetchOpts = {}, apiUrl = this.apiUrlPlaceholder, apiExtra, apiKey, origin, allowUnsafeEval = false, headers = {} } = {}) {
+			this.fetch = fetchFn;
+			this.fetchOpts = fetchOpts;
+			this.apiExtra = apiExtra;
+			this.apiKey = apiKey;
+			this.allowUnsafeEval = !!allowUnsafeEval;
+			this.updateData({
+				apiUrl,
+				headers,
+				origin
+			});
+		}
+		updateData({ apiUrl, headers, origin } = {}) {
+			this.apiUrl = this.isValidUrl(apiUrl) ? apiUrl : this.apiUrlPlaceholder;
+			const originPlaceholder = this.originPlaceholder !== config_default.originPlaceholder ? this.originPlaceholder : this.apiUrl.split("/", 3).join("/");
+			this.origin = this.isValidUrl(origin) ? origin : originPlaceholder;
+			this.headers = {
+				...this.headers,
+				...headers
+			};
+		}
+		isValidUrl(url) {
+			return /^(http(s)?):\/\//.test(String(url));
+		}
+		isSuccessProviderRes(res) {
+			return res.success;
+		}
+		parseLang(lang) {
+			const [fromLang, ...toLangParts] = lang.split("-");
+			if (!toLangParts.length) return {
+				fromLang: this.baseLang,
+				toLang: fromLang
+			};
+			return {
+				fromLang,
+				toLang: toLangParts.join("-")
+			};
+		}
+		getOpts(body, headers = {}, method = "POST") {
+			return {
+				method,
+				headers: {
+					...this.headers,
+					Referer: this.origin,
+					Origin: this.origin,
+					...headers
+				},
+				body,
+				...this.fetchOpts
+			};
+		}
+		async request(path, body, headers = {}, method = "POST") {
+			const options = this.getOpts(body, headers, method);
+			try {
+				const res = await this.fetch(`${this.apiUrl}${path}`, options);
+				const data = await res.json();
+				return {
+					success: res.status === 200,
+					data
+				};
+			} catch (err) {
+				return {
+					success: false,
+					data: err?.message
+				};
+			}
+		}
+		async translate(_text, _lang = "en-ru") {
+			throw new NotSupportMethodError();
+		}
+		async detect(_text) {
+			throw new NotSupportMethodError();
+		}
+		async getLangs() {
+			throw new NotSupportMethodError();
+		}
+	};
+	// node_modules/@toil/translate/dist/providers/deeplapi.js
+	var DeeplAPIProvider = class DeeplAPIProvider extends BaseProvider {
+		freeApiUrl = "https://api-free.deepl.com";
+		apiUrlPlaceholder = "https://api.deepl.com";
+		originPlaceholder = "https://api.deepl.com";
+		headers = {
+			"Content-Type": "application/json",
+			"User-Agent": config_default.userAgent
+		};
+		constructor(options = {}) {
+			super(options);
+			this.updateData(options);
+		}
+		static isFreeApiKey(apiKey) {
+			return apiKey.endsWith(":fx");
+		}
+		getKeyBasedApiUrl() {
+			if (this.apiUrl !== this.apiUrlPlaceholder) return this.apiUrl;
+			if (DeeplAPIProvider.isFreeApiKey(this.apiKey ?? "")) return this.freeApiUrl;
+			return this.apiUrlPlaceholder;
+		}
+		getOpts(body, headers = {}, method = "POST") {
+			return {
+				method,
+				headers: {
+					...this.headers,
+					Referer: this.origin,
+					Origin: this.origin,
+					Authorization: `DeepL-Auth-Key ${this.apiKey}`,
+					...headers
+				},
+				body,
+				...this.fetchOpts
+			};
+		}
+		isErrorRes(res, data) {
+			return res.status > 399 && Object.hasOwn(data, "message");
+		}
+		async request(path, body = null, headers = {}, method = "POST") {
+			const options = this.getOpts(body, headers, method);
+			try {
+				const res = await this.fetch(`${this.getKeyBasedApiUrl()}${path}`, options);
+				if (path === "/v3/detect/language" && res.status === 404) throw new ProviderError("Language detection isn't available for your DeepL API key");
+				const data = await res.json();
+				if (this.isErrorRes(res, data)) throw new ProviderError(data.message ?? res.statusText);
+				return {
+					success: true,
+					data
+				};
+			} catch (err) {
+				return {
+					success: false,
+					data: err?.message
+				};
+			}
+		}
+		async rawDetect(text) {
+			const res = await this.request("/v3/detect/language", JSON.stringify({ text }));
+			if (!this.isSuccessProviderRes(res)) throw new DetectError(res.data);
+			return res.data;
+		}
+		async rawTranslate(options) {
+			const res = await this.request("/v2/translate", JSON.stringify(options));
+			if (!this.isSuccessProviderRes(res)) throw new TranslateError(res.data);
+			return res.data;
+		}
+		async translate(text, lang = "en-ru") {
+			if (!Array.isArray(text)) text = [text];
+			const { fromLang, toLang } = this.parseLang(lang);
+			const translations = (await this.rawTranslate({
+				text,
+				source_lang: fromLang.toUpperCase(),
+				target_lang: toLang.toUpperCase()
+			})).translations.map((translation) => translation.text);
+			return {
+				lang: `${fromLang}-${toLang}`,
+				translations
+			};
+		}
+		async detect(text) {
+			const detectResult = (await this.rawDetect([text])).results[0];
+			if (detectResult.detection_status !== "success") throw new DetectError(detectResult.detection_status);
+			return {
+				lang: detectResult.detected_language,
+				score: null
+			};
+		}
+		async rawGetLangs(resource) {
+			const res = await this.request(`/v3/languages?resource=${resource}`, void 0, void 0, "GET");
+			if (!this.isSuccessProviderRes(res)) throw new GetLangsError(res.data);
+			return res.data;
+		}
+		async getLangs() {
+			return (await this.rawGetLangs("translate_text")).map((item) => item.lang);
+		}
+	};
+	// node_modules/solid-js/dist/solid.js
+	var sharedConfig = {
+		context: void 0,
+		registry: void 0,
+		effects: void 0,
+		done: false,
+		getContextId() {
+			return getContextId(this.context.count);
+		},
+		getNextContextId() {
+			return getContextId(this.context.count++);
+		}
+	};
+	function getContextId(count) {
+		const num = String(count), len = num.length - 1;
+		return sharedConfig.context.id + (len ? String.fromCharCode(96 + len) : "") + num;
+	}
+	function setHydrateContext(context) {
+		sharedConfig.context = context;
+	}
+	function nextHydrateContext() {
+		return {
+			...sharedConfig.context,
+			id: sharedConfig.getNextContextId(),
+			count: 0
+		};
+	}
+	var equalFn = (a, b) => a === b;
+	var $PROXY = Symbol("solid-proxy");
+	var SUPPORTS_PROXY = typeof Proxy === "function";
+	var $TRACK = Symbol("solid-track");
+	var signalOptions = { equals: equalFn };
+	var ERROR = null;
+	var runEffects = runQueue;
+	var STALE = 1;
+	var PENDING = 2;
+	var UNOWNED = {
+		owned: null,
+		cleanups: null,
+		context: null,
+		owner: null
+	};
+	var NO_INIT = {};
+	var Owner = null;
+	var Transition = null;
+	var Scheduler = null;
+	var ExternalSourceConfig = null;
+	var Listener = null;
+	var Updates = null;
+	var Effects = null;
+	var ExecCount = 0;
+	function createRoot(fn, detachedOwner) {
+		const listener = Listener, owner = Owner, unowned = fn.length === 0, current = detachedOwner === void 0 ? owner : detachedOwner, root = unowned ? UNOWNED : {
+			owned: null,
+			cleanups: null,
+			context: current ? current.context : null,
+			owner: current
+		}, updateFn = unowned ? fn : () => fn(createDisposer(root));
+		Owner = root;
+		Listener = null;
+		try {
+			return runUpdates(updateFn, true);
+		} finally {
+			Listener = listener;
+			Owner = owner;
+		}
+	}
+	function createDisposer(root) {
+		return () => untrack(() => cleanNode(root));
+	}
+	function createSignal(value, options) {
+		options = options ? Object.assign({}, signalOptions, options) : signalOptions;
+		const s = {
+			value,
+			observers: null,
+			observerSlots: null,
+			comparator: options.equals || void 0
+		};
+		const setter = (value) => {
+			if (typeof value === "function") {
+				if (Transition && Transition.running && Transition.sources.has(s)) value = value(s.tValue);
+				else value = value(s.value);
+			}
+			return writeSignal(s, value);
+		};
+		return [readSignal.bind(s), setter];
+	}
+	function createComputed(fn, value, options) {
+		const c = createComputation(fn, value, true, STALE);
+		if (Scheduler && Transition && Transition.running) Updates.push(c);
+		else updateComputation(c);
+	}
+	function createRenderEffect(fn, value, options) {
+		const c = createComputation(fn, value, false, STALE);
+		if (Scheduler && Transition && Transition.running) Updates.push(c);
+		else updateComputation(c);
+	}
+	function createEffect(fn, value, options) {
+		runEffects = runUserEffects;
+		const c = createComputation(fn, value, false, STALE), s = SuspenseContext && useContext(SuspenseContext);
+		if (s) c.suspense = s;
+		if (!options || !options.render) c.user = true;
+		Effects ? Effects.push(c) : updateComputation(c);
+	}
+	function createMemo(fn, value, options) {
+		options = options ? Object.assign({}, signalOptions, options) : signalOptions;
+		const c = createComputation(fn, value, true, 0);
+		c.observers = null;
+		c.observerSlots = null;
+		c.comparator = options.equals || void 0;
+		if (Scheduler && Transition && Transition.running) {
+			c.tState = STALE;
+			Updates.push(c);
+		} else updateComputation(c);
+		return readSignal.bind(c);
+	}
+	function isPromise(v) {
+		return v && typeof v === "object" && "then" in v;
+	}
+	function createResource(pSource, pFetcher, pOptions) {
+		let source;
+		let fetcher;
+		let options;
+		if (typeof pFetcher === "function") {
+			source = pSource;
+			fetcher = pFetcher;
+			options = pOptions || {};
+		} else {
+			source = true;
+			fetcher = pSource;
+			options = pFetcher || {};
+		}
+		let pr = null, initP = NO_INIT, id = null, loadedUnderTransition = false, scheduled = false, resolved = "initialValue" in options, dynamic = typeof source === "function" && createMemo(source);
+		const contexts = new Set(), [value, setValue] = (options.storage || createSignal)(options.initialValue), [error, setError] = createSignal(void 0), [track, trigger] = createSignal(void 0, { equals: false }), [state, setState] = createSignal(resolved ? "ready" : "unresolved");
+		if (Owner) onCleanup(() => {
+			for (const c of contexts.keys()) c.decrement();
+			contexts.clear();
+			if (Transition && pr) Transition.promises.delete(pr);
+			pr = null;
+		});
+		if (sharedConfig.context) {
+			id = sharedConfig.getNextContextId();
+			if (options.ssrLoadFrom === "initial") initP = options.initialValue;
+			else if (sharedConfig.load && sharedConfig.has(id)) initP = sharedConfig.load(id);
+		}
+		function loadEnd(p, v, error, key) {
+			if (pr === p) {
+				pr = null;
+				key !== void 0 && (resolved = true);
+				if ((p === initP || v === initP) && options.onHydrated) queueMicrotask(() => options.onHydrated(key, { value: v }));
+				initP = NO_INIT;
+				if (Transition && p && loadedUnderTransition) {
+					Transition.promises.delete(p);
+					loadedUnderTransition = false;
+					runUpdates(() => {
+						Transition.running = true;
+						completeLoad(v, error);
+					}, false);
+				} else completeLoad(v, error);
+			}
+			return v;
+		}
+		function completeLoad(v, err) {
+			runUpdates(() => {
+				if (err === void 0) setValue(() => v);
+				setState(err !== void 0 ? "errored" : resolved ? "ready" : "unresolved");
+				setError(err);
+				for (const c of contexts.keys()) c.decrement();
+				contexts.clear();
+			}, false);
+		}
+		function read() {
+			const c = SuspenseContext && useContext(SuspenseContext), v = value(), err = error();
+			if (err !== void 0 && !pr) throw err;
+			if (Listener && !Listener.user && c) createComputed(() => {
+				track();
+				if (pr) {
+					if (c.resolved && Transition && loadedUnderTransition) Transition.promises.add(pr);
+					else if (!contexts.has(c)) {
+						c.increment();
+						contexts.add(c);
+					}
+				}
+			});
+			return v;
+		}
+		function load(refetching = true) {
+			if (refetching !== false && scheduled) return;
+			scheduled = false;
+			const lookup = dynamic ? dynamic() : source;
+			loadedUnderTransition = Transition && Transition.running;
+			if (lookup == null || lookup === false) {
+				loadEnd(pr, untrack(value));
+				return;
+			}
+			if (Transition && pr) Transition.promises.delete(pr);
+			let error;
+			const p = initP !== NO_INIT ? initP : untrack(() => {
+				try {
+					return fetcher(lookup, {
+						value: value(),
+						refetching
+					});
+				} catch (fetcherError) {
+					error = fetcherError;
+				}
+			});
+			if (error !== void 0) {
+				loadEnd(pr, void 0, castError(error), lookup);
+				return;
+			} else if (!isPromise(p)) {
+				loadEnd(pr, p, void 0, lookup);
+				return p;
+			}
+			pr = p;
+			if ("v" in p) {
+				if (p.s === 1) loadEnd(pr, p.v, void 0, lookup);
+				else loadEnd(pr, void 0, castError(p.v), lookup);
+				return p;
+			}
+			scheduled = true;
+			queueMicrotask(() => scheduled = false);
+			runUpdates(() => {
+				setState(resolved ? "refreshing" : "pending");
+				trigger();
+			}, false);
+			return p.then((v) => loadEnd(p, v, void 0, lookup), (e) => loadEnd(p, void 0, castError(e), lookup));
+		}
+		Object.defineProperties(read, {
+			state: { get: () => state() },
+			error: { get: () => error() },
+			loading: { get() {
+				const s = state();
+				return s === "pending" || s === "refreshing";
+			} },
+			latest: { get() {
+				if (!resolved) return read();
+				const err = error();
+				if (err && !pr) throw err;
+				return value();
+			} }
+		});
+		let owner = Owner;
+		if (dynamic) createComputed(() => (owner = Owner, load(false)));
+		else load(false);
+		return [read, {
+			refetch: (info) => runWithOwner(owner, () => load(info)),
+			mutate: setValue
+		}];
+	}
+	function batch(fn) {
+		return runUpdates(fn, false);
+	}
+	function untrack(fn) {
+		if (!ExternalSourceConfig && Listener === null) return fn();
+		const listener = Listener;
+		Listener = null;
+		try {
+			if (ExternalSourceConfig) return ExternalSourceConfig.untrack(fn);
+			return fn();
+		} finally {
+			Listener = listener;
+		}
+	}
+	function on$1(deps, fn, options) {
+		const isArray = Array.isArray(deps);
+		let prevInput;
+		let defer = options && options.defer;
+		return (prevValue) => {
+			let input;
+			if (isArray) {
+				input = Array(deps.length);
+				for (let i = 0; i < deps.length; i++) input[i] = deps[i]();
+			} else input = deps();
+			if (defer) {
+				defer = false;
+				return prevValue;
+			}
+			const result = untrack(() => fn(input, prevInput, prevValue));
+			prevInput = input;
+			return result;
+		};
+	}
+	function onMount(fn) {
+		createEffect(() => untrack(fn));
+	}
+	function onCleanup(fn) {
+		if (Owner === null);
+		else if (Owner.cleanups === null) Owner.cleanups = [fn];
+		else Owner.cleanups.push(fn);
+		return fn;
+	}
+	function getListener() {
+		return Listener;
+	}
+	function runWithOwner(o, fn) {
+		const prev = Owner;
+		const prevListener = Listener;
+		Owner = o;
+		Listener = null;
+		try {
+			return runUpdates(fn, true);
+		} catch (err) {
+			handleError(err);
+		} finally {
+			Owner = prev;
+			Listener = prevListener;
+		}
+	}
+	function startTransition(fn) {
+		if (Transition && Transition.running) {
+			fn();
+			return Transition.done;
+		}
+		const l = Listener;
+		const o = Owner;
+		return Promise.resolve().then(() => {
+			Listener = l;
+			Owner = o;
+			let t;
+			if (Scheduler || SuspenseContext) {
+				t = Transition || (Transition = {
+					sources: new Set(),
+					effects: [],
+					promises: new Set(),
+					disposed: new Set(),
+					queue: new Set(),
+					running: true
+				});
+				t.done || (t.done = new Promise((res) => t.resolve = res));
+				t.running = true;
+			}
+			runUpdates(fn, false);
+			Listener = Owner = null;
+			return t ? t.done : void 0;
+		});
+	}
+	var [transPending, setTransPending] = createSignal(false);
+	function useContext(context) {
+		let value;
+		return Owner && Owner.context && (value = Owner.context[context.id]) !== void 0 ? value : context.defaultValue;
+	}
+	function children(fn) {
+		const children = createMemo(fn);
+		const memo = createMemo(() => resolveChildren(children()));
+		memo.toArray = () => {
+			const c = memo();
+			return Array.isArray(c) ? c : c != null ? [c] : [];
+		};
+		return memo;
+	}
+	var SuspenseContext;
+	function repairObserverSlots(source) {
+		source.observerSlots = source.observers.map((observer, slot) => {
+			const sources = observer.sources;
+			if (!sources) return -1;
+			for (let i = sources.length - 1; i >= 0; i--) if (sources[i] === source && observer.sourceSlots && observer.sourceSlots[i] === slot) return i;
+			return sources.lastIndexOf(source);
+		});
+	}
+	function readSignal() {
+		const runningTransition = Transition && Transition.running;
+		if (this.sources && (runningTransition ? this.tState : this.state)) {
+			if ((runningTransition ? this.tState : this.state) === STALE) updateComputation(this);
+			else {
+				const updates = Updates;
+				Updates = null;
+				runUpdates(() => lookUpstream(this), false);
+				Updates = updates;
+			}
+		}
+		if (Listener) {
+			const observers = this.observers;
+			if (!observers || observers[observers.length - 1] !== Listener) {
+				const sSlot = observers ? observers.length : 0;
+				if (!Listener.sources) {
+					const sources = [this];
+					const sourceSlots = [sSlot];
+					Listener.sources = sources;
+					Listener.sourceSlots = sourceSlots;
+				} else {
+					Listener.sources.push(this);
+					Listener.sourceSlots.push(sSlot);
+				}
+				if (!observers) {
+					const newObservers = [Listener];
+					const newObserverSlots = [Listener.sources.length - 1];
+					this.observers = newObservers;
+					this.observerSlots = newObserverSlots;
+				} else {
+					if (!this.observerSlots || this.observerSlots.length !== observers.length) repairObserverSlots(this);
+					observers.push(Listener);
+					this.observerSlots.push(Listener.sources.length - 1);
+				}
+			}
+		}
+		if (runningTransition && Transition.sources.has(this)) return this.tValue;
+		return this.value;
+	}
+	function writeSignal(node, value, isComp) {
+		let current = Transition && Transition.running && Transition.sources.has(node) ? node.tValue : node.value;
+		if (!node.comparator || !node.comparator(current, value)) {
+			if (Transition) {
+				const TransitionRunning = Transition.running;
+				if (TransitionRunning || !isComp && Transition.sources.has(node)) {
+					Transition.sources.add(node);
+					node.tValue = value;
+				}
+				if (!TransitionRunning) node.value = value;
+			} else node.value = value;
+			if (node.observers && node.observers.length) runUpdates(() => {
+				for (let i = 0; i < node.observers.length; i += 1) {
+					const o = node.observers[i];
+					const TransitionRunning = Transition && Transition.running;
+					if (TransitionRunning && Transition.disposed.has(o)) continue;
+					if (TransitionRunning ? !o.tState : !o.state) {
+						if (o.pure) Updates.push(o);
+						else Effects.push(o);
+						if (o.observers) markDownstream(o);
+					}
+					if (!TransitionRunning) o.state = STALE;
+					else o.tState = STALE;
+				}
+				if (Updates.length > 1e6) {
+					Updates = [];
+					throw new Error();
+				}
+			}, false);
+		}
+		return value;
+	}
+	function updateComputation(node) {
+		if (!node.fn) return;
+		cleanNode(node, true);
+		const time = ExecCount;
+		runComputation(node, Transition && Transition.running && Transition.sources.has(node) ? node.tValue : node.value, time);
+		if (Transition && !Transition.running && Transition.sources.has(node)) queueMicrotask(() => {
+			runUpdates(() => {
+				Transition && (Transition.running = true);
+				Listener = Owner = node;
+				runComputation(node, node.tValue, time);
+				Listener = Owner = null;
+			}, false);
+		});
+	}
+	function runComputation(node, value, time) {
+		let nextValue;
+		const owner = Owner, listener = Listener;
+		Listener = Owner = node;
+		try {
+			nextValue = node.fn(value);
+		} catch (err) {
+			if (node.pure) {
+				if (Transition && Transition.running) {
+					node.tState = STALE;
+					node.tOwned && node.tOwned.forEach((n) => cleanNode(n));
+					node.tOwned = void 0;
+				} else {
+					node.state = STALE;
+					node.owned && node.owned.forEach((n) => cleanNode(n));
+					node.owned = null;
+				}
+			}
+			node.updatedAt = time + 1;
+			return handleError(err);
+		} finally {
+			Listener = listener;
+			Owner = owner;
+		}
+		if (!node.updatedAt || node.updatedAt <= time) {
+			if (node.updatedAt != null && "observers" in node) writeSignal(node, nextValue, true);
+			else if (Transition && Transition.running && node.pure) {
+				if (!Transition.sources.has(node)) node.value = nextValue;
+				Transition.sources.add(node);
+				node.tValue = nextValue;
+			} else node.value = nextValue;
+			node.updatedAt = time;
+		}
+	}
+	function createComputation(fn, init, pure, state = STALE, options) {
+		const c = {
+			fn,
+			state,
+			updatedAt: null,
+			owned: null,
+			sources: null,
+			sourceSlots: null,
+			cleanups: null,
+			value: init,
+			owner: Owner,
+			context: Owner ? Owner.context : null,
+			pure
+		};
+		if (Transition && Transition.running) {
+			c.state = 0;
+			c.tState = state;
+		}
+		if (Owner === null);
+		else if (Owner !== UNOWNED) {
+			if (Transition && Transition.running && Owner.pure) {
+				if (!Owner.tOwned) Owner.tOwned = [c];
+				else Owner.tOwned.push(c);
+			} else if (!Owner.owned) Owner.owned = [c];
+			else Owner.owned.push(c);
+		}
+		if (ExternalSourceConfig && c.fn) {
+			const sourceFn = c.fn;
+			const [track, trigger] = createSignal(void 0, { equals: false });
+			const ordinary = ExternalSourceConfig.factory(sourceFn, trigger);
+			onCleanup(() => ordinary.dispose());
+			let inTransition;
+			let trackedOrdinary = false;
+			const triggerInTransition = () => startTransition(trigger).then(() => {
+				if (inTransition) {
+					inTransition.dispose();
+					inTransition = void 0;
+					if (!trackedOrdinary) trigger();
+				}
+			});
+			c.fn = (x) => {
+				track();
+				if (Transition && Transition.running) {
+					if (!inTransition) inTransition = ExternalSourceConfig.factory(sourceFn, triggerInTransition);
+					return inTransition.track(x);
+				}
+				trackedOrdinary = true;
+				return ordinary.track(x);
+			};
+		}
+		return c;
+	}
+	function runTop(node) {
+		const runningTransition = Transition && Transition.running;
+		if ((runningTransition ? node.tState : node.state) === 0) return;
+		if ((runningTransition ? node.tState : node.state) === PENDING) return lookUpstream(node);
+		if (node.suspense && untrack(node.suspense.inFallback)) return node.suspense.effects.push(node);
+		const ancestors = [node];
+		while ((node = node.owner) && (!node.updatedAt || node.updatedAt < ExecCount)) {
+			if (runningTransition && Transition.disposed.has(node)) return;
+			if (runningTransition ? node.tState : node.state) ancestors.push(node);
+		}
+		for (let i = ancestors.length - 1; i >= 0; i--) {
+			node = ancestors[i];
+			if (runningTransition) {
+				let top = node, prev = ancestors[i + 1];
+				while ((top = top.owner) && top !== prev) if (Transition.disposed.has(top)) return;
+			}
+			if ((runningTransition ? node.tState : node.state) === STALE) updateComputation(node);
+			else if ((runningTransition ? node.tState : node.state) === PENDING) {
+				const updates = Updates;
+				Updates = null;
+				runUpdates(() => lookUpstream(node, ancestors[0]), false);
+				Updates = updates;
+			}
+		}
+	}
+	function runUpdates(fn, init) {
+		if (Updates) return fn();
+		let wait = false;
+		if (!init) Updates = [];
+		if (Effects) wait = true;
+		else Effects = [];
+		ExecCount++;
+		try {
+			const res = fn();
+			completeUpdates(wait);
+			return res;
+		} catch (err) {
+			if (!wait) Effects = null;
+			Updates = null;
+			handleError(err);
+		}
+	}
+	function completeUpdates(wait) {
+		if (Updates) {
+			if (Scheduler && Transition && Transition.running) scheduleQueue(Updates);
+			else runQueue(Updates);
+			Updates = null;
+		}
+		if (wait) return;
+		let res;
+		if (Transition) {
+			if (!Transition.promises.size && !Transition.queue.size) {
+				const sources = Transition.sources;
+				const disposed = Transition.disposed;
+				Effects.push.apply(Effects, Transition.effects);
+				res = Transition.resolve;
+				for (const e of Effects) {
+					"tState" in e && (e.state = e.tState);
+					delete e.tState;
+				}
+				Transition = null;
+				runUpdates(() => {
+					for (const d of disposed) cleanNode(d);
+					for (const v of sources) {
+						v.value = v.tValue;
+						if (v.owned) for (let i = 0, len = v.owned.length; i < len; i++) cleanNode(v.owned[i]);
+						if (v.tOwned) v.owned = v.tOwned;
+						delete v.tValue;
+						delete v.tOwned;
+						v.tState = 0;
+					}
+					setTransPending(false);
+				}, false);
+			} else if (Transition.running) {
+				Transition.running = false;
+				Transition.effects.push.apply(Transition.effects, Effects);
+				Effects = null;
+				setTransPending(true);
+				return;
+			}
+		}
+		const e = Effects;
+		Effects = null;
+		if (e.length) runUpdates(() => runEffects(e), false);
+		if (res) res();
+	}
+	function runQueue(queue) {
+		for (let i = 0; i < queue.length; i++) runTop(queue[i]);
+	}
+	function scheduleQueue(queue) {
+		for (let i = 0; i < queue.length; i++) {
+			const item = queue[i];
+			const tasks = Transition.queue;
+			if (!tasks.has(item)) {
+				tasks.add(item);
+				Scheduler(() => {
+					tasks.delete(item);
+					runUpdates(() => {
+						Transition.running = true;
+						runTop(item);
+					}, false);
+					Transition && (Transition.running = false);
+				});
+			}
+		}
+	}
+	function runUserEffects(queue) {
+		let i, userLength = 0;
+		for (i = 0; i < queue.length; i++) {
+			const e = queue[i];
+			if (!e.user) runTop(e);
+			else queue[userLength++] = e;
+		}
+		if (sharedConfig.context) {
+			if (sharedConfig.count) {
+				sharedConfig.effects || (sharedConfig.effects = []);
+				sharedConfig.effects.push(...queue.slice(0, userLength));
+				return;
+			}
+			setHydrateContext();
+		}
+		if (sharedConfig.effects && (sharedConfig.done || !sharedConfig.count)) {
+			queue = [...sharedConfig.effects, ...queue];
+			userLength += sharedConfig.effects.length;
+			delete sharedConfig.effects;
+		}
+		for (i = 0; i < userLength; i++) runTop(queue[i]);
+	}
+	function lookUpstream(node, ignore) {
+		const runningTransition = Transition && Transition.running;
+		if (runningTransition) node.tState = 0;
+		else node.state = 0;
+		for (let i = 0; i < node.sources.length; i += 1) {
+			const source = node.sources[i];
+			if (source.sources) {
+				const state = runningTransition ? source.tState : source.state;
+				if (state === STALE) {
+					if (source !== ignore && (!source.updatedAt || source.updatedAt < ExecCount)) runTop(source);
+				} else if (state === PENDING) lookUpstream(source, ignore);
+			}
+		}
+	}
+	function markDownstream(node) {
+		const runningTransition = Transition && Transition.running;
+		for (let i = 0; i < node.observers.length; i += 1) {
+			const o = node.observers[i];
+			if (runningTransition ? !o.tState : !o.state) {
+				if (runningTransition) o.tState = PENDING;
+				else o.state = PENDING;
+				if (o.pure) Updates.push(o);
+				else Effects.push(o);
+				o.observers && markDownstream(o);
+			}
+		}
+	}
+	function releaseTransitionSource(node) {
+		if (Transition && Transition.sources.has(node)) {
+			Transition.sources.delete(node);
+			delete node.tValue;
+		}
+	}
+	function cleanNode(node, recompute) {
+		let i;
+		if (node.sources) while (node.sources.length) {
+			const source = node.sources.pop(), index = node.sourceSlots.pop(), obs = source.observers;
+			if (obs && obs.length) {
+				if (!source.observerSlots || source.observerSlots.length !== obs.length) repairObserverSlots(source);
+				const n = obs.pop(), s = source.observerSlots.pop();
+				if (index < obs.length) {
+					n.sourceSlots[s] = index;
+					obs[index] = n;
+					source.observerSlots[index] = s;
+				}
+			}
+			if (!recompute && (!obs || !obs.length) && Transition) releaseTransitionSource(source);
+		}
+		if (node.tOwned) {
+			for (i = node.tOwned.length - 1; i >= 0; i--) cleanNode(node.tOwned[i]);
+			delete node.tOwned;
+		}
+		if (Transition && Transition.running && node.pure) reset(node, true);
+		else if (node.owned) {
+			for (i = node.owned.length - 1; i >= 0; i--) cleanNode(node.owned[i]);
+			node.owned = null;
+		}
+		if (!recompute) releaseTransitionSource(node);
+		if (node.cleanups) {
+			for (i = node.cleanups.length - 1; i >= 0; i--) node.cleanups[i]();
+			node.cleanups = null;
+		}
+		if (Transition && Transition.running) node.tState = 0;
+		else node.state = 0;
+	}
+	function reset(node, top) {
+		if (!top) {
+			node.tState = 0;
+			Transition.disposed.add(node);
+			releaseTransitionSource(node);
+		}
+		if (node.owned) for (let i = 0; i < node.owned.length; i++) reset(node.owned[i]);
+	}
+	function castError(err) {
+		if (err instanceof Error) return err;
+		return new Error(typeof err === "string" ? err : "Unknown error", { cause: err });
+	}
+	function runErrors(err, fns, owner) {
+		try {
+			for (const f of fns) f(err);
+		} catch (e) {
+			handleError(e, owner && owner.owner || null);
+		}
+	}
+	function handleError(err, owner = Owner) {
+		const fns = ERROR && owner && owner.context && owner.context[ERROR];
+		const error = castError(err);
+		if (!fns) throw error;
+		if (Effects) Effects.push({
+			fn() {
+				runErrors(error, fns, owner);
+			},
+			state: STALE
+		});
+		else runErrors(error, fns, owner);
+	}
+	function resolveChildren(children) {
+		if (typeof children === "function" && !children.length) return resolveChildren(children());
+		if (Array.isArray(children)) {
+			const results = [];
+			for (let i = 0; i < children.length; i++) {
+				const result = resolveChildren(children[i]);
+				if (Array.isArray(result)) {
+					if (result.length < 32768) results.push.apply(results, result);
+					else for (let j = 0; j < result.length; j++) results.push(result[j]);
+				} else results.push(result);
+			}
+			return results;
+		}
+		return children;
+	}
+	var FALLBACK = Symbol("fallback");
+	function dispose(d) {
+		for (let i = 0; i < d.length; i++) d[i]();
+	}
+	function mapArray(list, mapFn, options = {}) {
+		let items = [], mapped = [], disposers = [], len = 0, indexes = mapFn.length > 1 ? [] : null;
+		onCleanup(() => dispose(disposers));
+		return () => {
+			let newItems = list() || [], newLen = newItems.length, i, j;
+			newItems[$TRACK];
+			return untrack(() => {
+				let newIndices, newIndicesNext, temp, tempdisposers, tempIndexes, start, end, newEnd, item;
+				if (newLen === 0) {
+					if (len !== 0) {
+						dispose(disposers);
+						disposers = [];
+						items = [];
+						mapped = [];
+						len = 0;
+						indexes && (indexes = []);
+					}
+					if (options.fallback) {
+						items = [FALLBACK];
+						mapped[0] = createRoot((disposer) => {
+							disposers[0] = disposer;
+							return options.fallback();
+						});
+						len = 1;
+					}
+				} else if (len === 0) {
+					mapped = new Array(newLen);
+					for (j = 0; j < newLen; j++) {
+						items[j] = newItems[j];
+						mapped[j] = createRoot(mapper);
+					}
+					len = newLen;
+				} else {
+					temp = new Array(newLen);
+					tempdisposers = new Array(newLen);
+					indexes && (tempIndexes = new Array(newLen));
+					for (start = 0, end = Math.min(len, newLen); start < end && items[start] === newItems[start]; start++);
+					for (end = len - 1, newEnd = newLen - 1; end >= start && newEnd >= start && items[end] === newItems[newEnd]; end--, newEnd--) {
+						temp[newEnd] = mapped[end];
+						tempdisposers[newEnd] = disposers[end];
+						indexes && (tempIndexes[newEnd] = indexes[end]);
+					}
+					newIndices = new Map();
+					newIndicesNext = new Array(newEnd + 1);
+					for (j = newEnd; j >= start; j--) {
+						item = newItems[j];
+						i = newIndices.get(item);
+						newIndicesNext[j] = i === void 0 ? -1 : i;
+						newIndices.set(item, j);
+					}
+					for (i = start; i <= end; i++) {
+						item = items[i];
+						j = newIndices.get(item);
+						if (j !== void 0 && j !== -1) {
+							temp[j] = mapped[i];
+							tempdisposers[j] = disposers[i];
+							indexes && (tempIndexes[j] = indexes[i]);
+							j = newIndicesNext[j];
+							newIndices.set(item, j);
+						} else disposers[i]();
+					}
+					for (j = start; j < newLen; j++) if (j in temp) {
+						mapped[j] = temp[j];
+						disposers[j] = tempdisposers[j];
+						if (indexes) {
+							indexes[j] = tempIndexes[j];
+							indexes[j](j);
+						}
+					} else mapped[j] = createRoot(mapper);
+					mapped = mapped.slice(0, len = newLen);
+					items = newItems.slice(0);
+				}
+				return mapped;
+			});
+			function mapper(disposer) {
+				disposers[j] = disposer;
+				if (indexes) {
+					const [s, set] = createSignal(j);
+					indexes[j] = set;
+					return mapFn(newItems[j], s);
+				}
+				return mapFn(newItems[j]);
+			}
+		};
+	}
+	function indexArray(list, mapFn, options = {}) {
+		let items = [], mapped = [], disposers = [], signals = [], len = 0, i;
+		onCleanup(() => dispose(disposers));
+		return () => {
+			const newItems = list() || [], newLen = newItems.length;
+			newItems[$TRACK];
+			return untrack(() => {
+				if (newLen === 0) {
+					if (len !== 0) {
+						dispose(disposers);
+						disposers = [];
+						items = [];
+						mapped = [];
+						len = 0;
+						signals = [];
+					}
+					if (options.fallback) {
+						items = [FALLBACK];
+						mapped[0] = createRoot((disposer) => {
+							disposers[0] = disposer;
+							return options.fallback();
+						});
+						len = 1;
+					}
+					return mapped;
+				}
+				if (items[0] === FALLBACK) {
+					disposers[0]();
+					disposers = [];
+					items = [];
+					mapped = [];
+					len = 0;
+				}
+				for (i = 0; i < newLen; i++) if (i < items.length && items[i] !== newItems[i]) signals[i](() => newItems[i]);
+				else if (i >= items.length) mapped[i] = createRoot(mapper);
+				for (; i < items.length; i++) disposers[i]();
+				len = signals.length = disposers.length = newLen;
+				items = newItems.slice(0);
+				return mapped = mapped.slice(0, len);
+			});
+			function mapper(disposer) {
+				disposers[i] = disposer;
+				const [s, set] = createSignal(newItems[i]);
+				signals[i] = set;
+				return mapFn(s, i);
+			}
+		};
+	}
+	var hydrationEnabled = false;
+	function createComponent$1(Comp, props) {
+		if (hydrationEnabled) {
+			if (sharedConfig.context) {
+				const c = sharedConfig.context;
+				setHydrateContext(nextHydrateContext());
+				const r = untrack(() => Comp(props || {}));
+				setHydrateContext(c);
+				return r;
+			}
+		}
+		return untrack(() => Comp(props || {}));
+	}
+	function trueFn() {
+		return true;
+	}
+	var propTraps = {
+		get(_, property, receiver) {
+			if (property === $PROXY) return receiver;
+			return _.get(property);
+		},
+		has(_, property) {
+			if (property === $PROXY) return true;
+			return _.has(property);
+		},
+		set: trueFn,
+		deleteProperty: trueFn,
+		getOwnPropertyDescriptor(_, property) {
+			return {
+				configurable: true,
+				enumerable: true,
+				get() {
+					return _.get(property);
+				},
+				set: trueFn,
+				deleteProperty: trueFn
+			};
+		},
+		ownKeys(_) {
+			return _.keys();
+		}
+	};
+	function resolveSource(s) {
+		return !(s = typeof s === "function" ? s() : s) ? {} : s;
+	}
+	function resolveSources() {
+		for (let i = 0, length = this.length; i < length; ++i) {
+			const v = this[i]();
+			if (v !== void 0) return v;
+		}
+	}
+	function mergeProps$1(...sources) {
+		let proxy = false;
+		for (let i = 0; i < sources.length; i++) {
+			const s = sources[i];
+			proxy = proxy || !!s && $PROXY in s;
+			sources[i] = typeof s === "function" ? (proxy = true, createMemo(s)) : s;
+		}
+		if (SUPPORTS_PROXY && proxy) return new Proxy({
+			get(property) {
+				for (let i = sources.length - 1; i >= 0; i--) {
+					const v = resolveSource(sources[i])[property];
+					if (v !== void 0) return v;
+				}
+			},
+			has(property) {
+				for (let i = sources.length - 1; i >= 0; i--) if (property in resolveSource(sources[i])) return true;
+				return false;
+			},
+			keys() {
+				const keys = [];
+				for (let i = 0; i < sources.length; i++) keys.push(...Object.keys(resolveSource(sources[i])));
+				return [...new Set(keys)];
+			}
+		}, propTraps);
+		const sourcesMap = {};
+		const defined = Object.create(null);
+		for (let i = sources.length - 1; i >= 0; i--) {
+			const source = sources[i];
+			if (!source) continue;
+			const sourceKeys = Object.getOwnPropertyNames(source);
+			for (let i = sourceKeys.length - 1; i >= 0; i--) {
+				const key = sourceKeys[i];
+				if (key === "__proto__" || key === "constructor") continue;
+				const desc = Object.getOwnPropertyDescriptor(source, key);
+				if (!defined[key]) defined[key] = desc.get ? {
+					enumerable: true,
+					configurable: true,
+					get: resolveSources.bind(sourcesMap[key] = [desc.get.bind(source)])
+				} : desc.value !== void 0 ? desc : void 0;
+				else {
+					const sources = sourcesMap[key];
+					if (sources) {
+						if (desc.get) sources.push(desc.get.bind(source));
+						else if (desc.value !== void 0) sources.push(() => desc.value);
+					}
+				}
+			}
+		}
+		const target = {};
+		const definedKeys = Object.keys(defined);
+		for (let i = definedKeys.length - 1; i >= 0; i--) {
+			const key = definedKeys[i], desc = defined[key];
+			if (desc && desc.get) Object.defineProperty(target, key, desc);
+			else target[key] = desc ? desc.value : void 0;
+		}
+		return target;
+	}
+	function splitProps(props, ...keys) {
+		const len = keys.length;
+		if (SUPPORTS_PROXY && $PROXY in props) {
+			const blocked = len > 1 ? keys.flat() : keys[0];
+			const claimed = new Set();
+			const res = keys.map((k) => {
+				const owned = k.filter((property) => !claimed.has(property) && (claimed.add(property), true));
+				return new Proxy({
+					get(property) {
+						return owned.includes(property) ? props[property] : void 0;
+					},
+					has(property) {
+						return owned.includes(property) && property in props;
+					},
+					keys() {
+						return owned.filter((property) => property in props);
+					}
+				}, propTraps);
+			});
+			res.push(new Proxy({
+				get(property) {
+					return blocked.includes(property) ? void 0 : props[property];
+				},
+				has(property) {
+					return blocked.includes(property) ? false : property in props;
+				},
+				keys() {
+					return Object.keys(props).filter((k) => !blocked.includes(k));
+				}
+			}, propTraps));
+			return res;
+		}
+		const objects = [];
+		for (let i = 0; i <= len; i++) objects[i] = {};
+		for (const propName of Object.getOwnPropertyNames(props)) {
+			let keyIndex = len;
+			for (let i = 0; i < keys.length; i++) if (keys[i].includes(propName)) {
+				keyIndex = i;
+				break;
+			}
+			const desc = Object.getOwnPropertyDescriptor(props, propName);
+			!desc.get && !desc.set && desc.enumerable && desc.writable && desc.configurable ? objects[keyIndex][propName] = desc.value : Object.defineProperty(objects[keyIndex], propName, desc);
+		}
+		return objects;
+	}
+	var counter = 0;
+	function createUniqueId() {
+		return sharedConfig.context ? sharedConfig.getNextContextId() : `cl-${counter++}`;
+	}
+	var narrowedError = (name) => `Stale read from <${name}>.`;
+	function For(props) {
+		const fallback = "fallback" in props && { fallback: () => props.fallback };
+		return createMemo(mapArray(() => props.each, props.children, fallback || void 0));
+	}
+	function Index(props) {
+		const fallback = "fallback" in props && { fallback: () => props.fallback };
+		return createMemo(indexArray(() => props.each, props.children, fallback || void 0));
+	}
+	function Show(props) {
+		const keyed = props.keyed;
+		const conditionValue = createMemo(() => props.when, void 0, void 0);
+		const condition = keyed ? conditionValue : createMemo(conditionValue, void 0, { equals: (a, b) => !a === !b });
+		return createMemo(() => {
+			const c = condition();
+			if (c) {
+				const child = props.children;
+				return typeof child === "function" && child.length > 0 ? untrack(() => child(keyed ? c : () => {
+					if (!untrack(condition)) throw narrowedError("Show");
+					return conditionValue();
+				})) : child;
+			}
+			return props.fallback;
+		}, void 0, void 0);
+	}
+	function Switch$1(props) {
+		const chs = children(() => props.children);
+		const switchFunc = createMemo(() => {
+			const ch = chs();
+			const mps = Array.isArray(ch) ? ch : [ch];
+			let func = () => void 0;
+			for (let i = 0; i < mps.length; i++) {
+				const index = i;
+				const mp = mps[i];
+				const prevFunc = func;
+				const conditionValue = createMemo(() => prevFunc() ? void 0 : mp.when, void 0, void 0);
+				const condition = mp.keyed ? conditionValue : createMemo(conditionValue, void 0, { equals: (a, b) => !a === !b });
+				func = () => prevFunc() || (condition() ? [
+					index,
+					conditionValue,
+					mp
+				] : void 0);
+			}
+			return func;
+		});
+		return createMemo(() => {
+			const sel = switchFunc()();
+			if (!sel) return props.fallback;
+			const [index, conditionValue, mp] = sel;
+			const child = mp.children;
+			return typeof child === "function" && child.length > 0 ? untrack(() => child(mp.keyed ? conditionValue() : () => {
+				if (untrack(switchFunc)()?.[0] !== index) throw narrowedError("Match");
+				return conditionValue();
+			})) : child;
+		}, void 0, void 0);
+	}
+	function Match(props) {
+		return props;
+	}
+	// node_modules/solid-js/store/dist/store.js
+	var $RAW = Symbol("store-raw");
+	var $NODE = Symbol("store-node");
+	var $HAS = Symbol("store-has");
+	var $SELF = Symbol("store-self");
+	function wrap$1(value) {
+		let p = value[$PROXY];
+		if (!p) {
+			Object.defineProperty(value, $PROXY, { value: p = new Proxy(value, proxyTraps$1) });
+			if (!Array.isArray(value)) {
+				const keys = Object.keys(value), desc = Object.getOwnPropertyDescriptors(value), proto = Object.getPrototypeOf(value);
+				const isClass = proto !== null && value !== null && typeof value === "object" && !Array.isArray(value) && proto !== Object.prototype;
+				if (isClass) {
+					const descriptors = Object.getOwnPropertyDescriptors(proto);
+					keys.push(...Object.keys(descriptors));
+					Object.assign(desc, descriptors);
+				}
+				for (let i = 0, l = keys.length; i < l; i++) {
+					const prop = keys[i];
+					if (isClass && prop === "constructor") continue;
+					if (desc[prop].get) Object.defineProperty(value, prop, {
+						configurable: true,
+						enumerable: desc[prop].enumerable,
+						get: desc[prop].get.bind(p)
+					});
+				}
+			}
+		}
+		return p;
+	}
+	function isWrappable(obj) {
+		let proto;
+		return obj != null && typeof obj === "object" && (obj[$PROXY] || !(proto = Object.getPrototypeOf(obj)) || proto === Object.prototype || Array.isArray(obj));
+	}
+	function unwrap(item, set = new Set()) {
+		let result, unwrapped, v, prop;
+		if (result = item != null && item[$RAW]) return result;
+		if (!isWrappable(item) || set.has(item)) return item;
+		if (Array.isArray(item)) {
+			if (Object.isFrozen(item)) item = item.slice(0);
+			else set.add(item);
+			for (let i = 0, l = item.length; i < l; i++) {
+				v = item[i];
+				if ((unwrapped = unwrap(v, set)) !== v) item[i] = unwrapped;
+			}
+		} else {
+			if (Object.isFrozen(item)) item = Object.assign({}, item);
+			else set.add(item);
+			const keys = Object.keys(item), desc = Object.getOwnPropertyDescriptors(item);
+			for (let i = 0, l = keys.length; i < l; i++) {
+				prop = keys[i];
+				if (desc[prop].get) continue;
+				v = item[prop];
+				if ((unwrapped = unwrap(v, set)) !== v) item[prop] = unwrapped;
+			}
+		}
+		return item;
+	}
+	function getNodes(target, symbol) {
+		let nodes = target[symbol];
+		if (!nodes) Object.defineProperty(target, symbol, { value: nodes = Object.create(null) });
+		return nodes;
+	}
+	function getNode(nodes, property, value) {
+		if (nodes[property]) return nodes[property];
+		const [s, set] = createSignal(value, {
+			equals: false,
+			internal: true
+		});
+		s.$ = set;
+		return nodes[property] = s;
+	}
+	function proxyDescriptor$1(target, property) {
+		const desc = Reflect.getOwnPropertyDescriptor(target, property);
+		if (!desc || desc.get || !desc.configurable || property === $PROXY || property === $NODE) return desc;
+		delete desc.value;
+		delete desc.writable;
+		desc.get = () => target[$PROXY][property];
+		return desc;
+	}
+	function trackSelf(target) {
+		getListener() && getNode(getNodes(target, $NODE), $SELF)();
+	}
+	function ownKeys(target) {
+		trackSelf(target);
+		return Reflect.ownKeys(target);
+	}
+	var proxyTraps$1 = {
+		get(target, property, receiver) {
+			if (property === $RAW) return target;
+			if (property === $PROXY) return receiver;
+			if (property === $TRACK) {
+				trackSelf(target);
+				return receiver;
+			}
+			const nodes = getNodes(target, $NODE);
+			const tracked = nodes[property];
+			let value = tracked ? tracked() : target[property];
+			if (property === $NODE || property === $HAS || property === "__proto__") return value;
+			if (!tracked) {
+				const desc = Object.getOwnPropertyDescriptor(target, property);
+				if (getListener() && (typeof value !== "function" || Object.prototype.hasOwnProperty.call(target, property)) && !(desc && desc.get)) value = getNode(nodes, property, value)();
+			}
+			return isWrappable(value) ? wrap$1(value) : value;
+		},
+		has(target, property) {
+			if (property === $RAW || property === $PROXY || property === $TRACK || property === $NODE || property === $HAS || property === "__proto__") return true;
+			getListener() && getNode(getNodes(target, $HAS), property)();
+			return property in target;
+		},
+		set() {
+			return true;
+		},
+		deleteProperty() {
+			return true;
+		},
+		ownKeys,
+		getOwnPropertyDescriptor: proxyDescriptor$1
+	};
+	function setProperty$1(state, property, value, deleting = false) {
+		if (property === "__proto__") return;
+		if (!deleting && state[property] === value) return;
+		const prev = state[property], len = state.length;
+		if (value === void 0) {
+			delete state[property];
+			if (state[$HAS] && state[$HAS][property] && prev !== void 0) state[$HAS][property].$();
+		} else {
+			state[property] = value;
+			if (state[$HAS] && state[$HAS][property] && prev === void 0) state[$HAS][property].$();
+		}
+		let nodes = getNodes(state, $NODE), node;
+		if (node = getNode(nodes, property, prev)) node.$(() => value);
+		if (Array.isArray(state) && state.length !== len) {
+			for (let i = state.length; i < len; i++) (node = nodes[i]) && node.$();
+			(node = getNode(nodes, "length", len)) && node.$(state.length);
+		}
+		(node = nodes[$SELF]) && node.$();
+	}
+	function mergeStoreNode(state, value) {
+		const keys = Object.keys(value);
+		for (let i = 0; i < keys.length; i += 1) {
+			const key = keys[i];
+			if (isUnsafeKey$1(key)) continue;
+			setProperty$1(state, key, value[key]);
+		}
+	}
+	function isUnsafeKey$1(property) {
+		return property === "__proto__" || property === "constructor" || property === "prototype";
+	}
+	function updateArray(current, next) {
+		if (typeof next === "function") next = next(current);
+		next = unwrap(next);
+		if (Array.isArray(next)) {
+			if (current === next) return;
+			let i = 0, len = next.length;
+			for (; i < len; i++) {
+				const value = next[i];
+				if (current[i] !== value) setProperty$1(current, i, value);
+			}
+			setProperty$1(current, "length", len);
+		} else mergeStoreNode(current, next);
+	}
+	function updatePath(current, path, traversed = []) {
+		let part, prev = current;
+		if (path.length > 1) {
+			part = path.shift();
+			const partType = typeof part, isArray = Array.isArray(current);
+			if (partType === "string" && (part === "__proto__" || path.length > 1 && isUnsafeKey$1(part))) return;
+			if (Array.isArray(part)) {
+				for (let i = 0; i < part.length; i++) updatePath(current, [part[i]].concat(path), traversed);
+				return;
+			} else if (isArray && partType === "function") {
+				for (let i = 0; i < current.length; i++) if (part(current[i], i)) updatePath(current, [i].concat(path), traversed);
+				return;
+			} else if (isArray && partType === "object") {
+				const { from = 0, to = current.length - 1, by = 1 } = part;
+				for (let i = from; i <= to; i += by) updatePath(current, [i].concat(path), traversed);
+				return;
+			} else if (path.length > 1) {
+				updatePath(current[part], path, [part].concat(traversed));
+				return;
+			}
+			prev = current[part];
+			traversed = [part].concat(traversed);
+		}
+		let value = path[0];
+		if (typeof value === "function") {
+			value = value(prev, traversed);
+			if (value === prev) return;
+		}
+		if (part === void 0 && value == void 0) return;
+		value = unwrap(value);
+		if (part === void 0 || isWrappable(prev) && isWrappable(value) && !Array.isArray(value)) mergeStoreNode(prev, value);
+		else setProperty$1(current, part, value);
+	}
+	function createStore(...[store, options]) {
+		const unwrappedStore = unwrap(store || {});
+		const isArray = Array.isArray(unwrappedStore);
+		const wrappedStore = wrap$1(unwrappedStore);
+		function setStore(...args) {
+			batch(() => {
+				isArray && args.length === 1 ? updateArray(unwrappedStore, args[0]) : updatePath(unwrappedStore, args);
+			});
+		}
+		return [wrappedStore, setStore];
+	}
+	var producers = new WeakMap();
+	var setterTraps = {
+		get(target, property) {
+			if (property === $RAW) return target;
+			const value = target[property];
+			if (property === $PROXY || property === $TRACK || property === $NODE || property === $HAS || property === "__proto__") return value;
+			let proxy;
+			return isWrappable(value) ? producers.get(value) || (producers.set(value, proxy = new Proxy(value, setterTraps)), proxy) : value;
+		},
+		set(target, property, value) {
+			setProperty$1(target, property, unwrap(value));
+			return true;
+		},
+		deleteProperty(target, property) {
+			setProperty$1(target, property, void 0, true);
+			return true;
+		}
+	};
+	function produce(fn) {
+		return (state) => {
+			if (isWrappable(state)) {
+				let proxy;
+				if (!(proxy = producers.get(state))) producers.set(state, proxy = new Proxy(state, setterTraps));
+				fn(proxy);
+			}
+			return state;
+		};
+	}
 	// src/modules/translateText/consts.ts
-	var TRANSLATE_TEXT_SERVICES = ["yandexbrowser", "msedge"];
+	var FOSWLY_TRANSLATE_SERVICES = ["yandexbrowser", "msedge"];
+	var TRANSLATE_TEXT_SERVICES = [...FOSWLY_TRANSLATE_SERVICES, "deeplapi"];
 	var DEFAULT_TRANSLATION_SERVICE = "yandexbrowser";
-	var DETECT_SERVICES = [...TRANSLATE_TEXT_SERVICES, "rust-server"];
+	var DETECT_SERVICES = [...FOSWLY_TRANSLATE_SERVICES, "rust-server"];
 	var DEFAULT_DETECT_SERVICE = "yandexbrowser";
 	var FOSWLY_TRANSLATE_URL = "https://translate-backend.transly.eu.cc/v2";
 	var DETECT_RUST_SERVER_URL = "https://rust-server-531j.onrender.com/detect";
+	// src/utils/number.ts
+	function clamp$1(value, min = 0, max = 100) {
+		if (Number.isNaN(value) || max < min) return min;
+		return Math.min(Math.max(value, min), max);
+	}
+	// src/utils/volume.ts
+	var VIDEO_VOLUME_MIN_PERCENT = 0;
+	var VIDEO_VOLUME_MAX_PERCENT = 100;
+	var VIDEO_VOLUME_STEP_01 = .01;
+	var EPS = 1e-6;
+	function clampInt(value, min, max) {
+		return Math.trunc(clamp$1(value, min, max));
+	}
+	function clampPercentInt(value, min = VIDEO_VOLUME_MIN_PERCENT, max = VIDEO_VOLUME_MAX_PERCENT) {
+		if (!Number.isFinite(value)) return min;
+		return clampInt(Math.round(value), min, max);
+	}
+	function volume01ToPercent(volume01) {
+		return Math.round(clamp$1(volume01, 0, 1) * 100);
+	}
+	function quantizeToStep(value, step, direction) {
+		if (!Number.isFinite(value)) return value;
+		if (!Number.isFinite(step) || step <= 0) return value;
+		const inv = 1 / step;
+		const scaled = value * inv;
+		switch (direction) {
+			case "down": return Math.floor(scaled + EPS) / inv;
+			case "up": return Math.ceil(scaled - EPS) / inv;
+			default: return Math.round(scaled) / inv;
+		}
+	}
+	function snapVolume01(volume01, direction = "nearest", step = VIDEO_VOLUME_STEP_01) {
+		return clamp$1(quantizeToStep(clamp$1(volume01, 0, 1), step, direction), 0, 1);
+	}
+	function snapVolume01Towards(next, current, desired, step = VIDEO_VOLUME_STEP_01) {
+		const cur = clamp$1(current, 0, 1);
+		const des = clamp$1(desired, 0, 1);
+		if (des < cur) {
+			const q = snapVolume01(next, "down", step);
+			return Math.max(des, q);
+		}
+		if (des > cur) {
+			const q = snapVolume01(next, "up", step);
+			return Math.min(des, q);
+		}
+		return snapVolume01(next, "nearest", step);
+	}
+	// src/videoHandler/volumeLink.ts
+	var DEFAULT_SYNC_VOLUME_RATIO = 2.5;
+	var MIN_SYNC_VOLUME_RATIO = .1;
+	function getSyncVolumeRatio(ratio) {
+		if (typeof ratio !== "number" || !Number.isFinite(ratio)) return DEFAULT_SYNC_VOLUME_RATIO;
+		return clamp$1(ratio, MIN_SYNC_VOLUME_RATIO, 4);
+	}
+	function applyProportionalVideoVolume(ratio, videoPercent) {
+		return clampPercentInt(videoPercent * getSyncVolumeRatio(ratio));
+	}
+	function resolveProportionalVideoVolume(ratio, translationPercent, currentVideo) {
+		const multiplier = getSyncVolumeRatio(ratio);
+		const requested = clampPercentInt(translationPercent);
+		if (requested === 100 && applyProportionalVideoVolume(multiplier, currentVideo) === 100) return currentVideo;
+		const video = clampPercentInt(requested / multiplier);
+		if (requested === 100 && video < 100 && applyProportionalVideoVolume(multiplier, video) < 100) return video + 1;
+		return video;
+	}
+	function resolveProportionalTranslationStep(ratio, next, current) {
+		const multiplier = getSyncVolumeRatio(ratio);
+		const step = next - current;
+		if (multiplier <= 1 || Math.abs(step) !== 1) return next;
+		const video = clampPercentInt(next / multiplier);
+		const translation = applyProportionalVideoVolume(multiplier, video);
+		return translation === current ? applyProportionalVideoVolume(multiplier, video + step) : translation;
+	}
+	function syncVideoLinkSnapshot(state, volumePercent) {
+		state.lastVideoPercent = clampPercentInt(volumePercent);
+	}
+	function syncTranslationLinkSnapshot(state, volumePercent) {
+		state.lastTranslationPercent = clampPercentInt(volumePercent);
+	}
+	function resetVolumeLink(state, videoPercent, translationPercent) {
+		syncVideoLinkSnapshot(state, videoPercent);
+		syncTranslationLinkSnapshot(state, translationPercent);
+		state.initialized = true;
+	}
+	function getSharedTranslationRange(translationMin, translationMax) {
+		const min = clampPercentInt(translationMin);
+		return {
+			min,
+			max: clampPercentInt(Math.min(100, translationMax), min, 100)
+		};
+	}
+	function applyVolumeLinkDelta({ state, fromType, newVolume, currentVideo, currentTranslation, translationMin, translationMax }) {
+		const sharedTranslationRange = getSharedTranslationRange(translationMin, translationMax);
+		if (!state.initialized) {
+			state.lastVideoPercent = clampPercentInt(currentVideo);
+			state.lastTranslationPercent = clampInt(Number(currentTranslation), sharedTranslationRange.min, sharedTranslationRange.max);
+			state.initialized = true;
+		}
+		if (fromType === "video") {
+			const normalizedVideo = clampPercentInt(newVolume);
+			const delta = normalizedVideo - clampPercentInt(state.lastVideoPercent);
+			state.lastVideoPercent = normalizedVideo;
+			const nextTranslation = clampInt(state.lastTranslationPercent + delta, sharedTranslationRange.min, sharedTranslationRange.max);
+			state.lastTranslationPercent = nextTranslation;
+			return { nextTranslation };
+		}
+		const normalizedTranslation = clampInt(Number.isFinite(newVolume) ? newVolume : currentTranslation, sharedTranslationRange.min, sharedTranslationRange.max);
+		const delta = normalizedTranslation - state.lastTranslationPercent;
+		state.lastTranslationPercent = normalizedTranslation;
+		const nextVideo = clampPercentInt(state.lastVideoPercent + delta);
+		state.lastVideoPercent = nextVideo;
+		return { nextVideo };
+	}
+	// src/stores/settings.ts
+	function createDefaultSettings(audioContextSupported = false, sendErrorReports = true) {
+		return {
+			defaultVolume: 100,
+			responseLanguage: calculatedResLang,
+			useLivelyVoice: false,
+			autoTranslate: false,
+			autoPauseOnTranslate: false,
+			autoSubtitles: false,
+			dontTranslateLanguages: [calculatedResLang],
+			dontTranslateByYTMusic: false,
+			enabledAutoVolume: true,
+			autoVolume: 15,
+			enabledSmartDucking: true,
+			smartDuckingStrength: 80,
+			showVideoSlider: true,
+			audioBooster: false,
+			syncVolume: VolumeSyncMode.Disabled,
+			syncVolumeRatio: DEFAULT_SYNC_VOLUME_RATIO,
+			downloadWithName: isSupportGMXhr,
+			sendNotifyOnComplete: false,
+			useAudioDownload: isSupportGMXhr,
+			translationService: DEFAULT_TRANSLATION_SERVICE,
+			deeplApiKey: "",
+			detectService: DEFAULT_DETECT_SERVICE,
+			translateAPIErrors: true,
+			sendErrorReports,
+			newAudioPlayer: audioContextSupported,
+			onlyBypassMediaCSP: audioContextSupported,
+			quickAction1: "subtitles",
+			quickAction2: "none",
+			autoHideButtonDelay: DEFAULT_AUTO_HIDE_DELAY,
+			buttonPos: "default",
+			proxyWorkerHost: PROXY_WORKER_HOST,
+			mediaProxyHost: MEDIA_PROXY_HOST,
+			translateProxyEnabled: 0,
+			translationHotkey: null,
+			subtitlesHotkey: null,
+			pipHotkey: null,
+			responseLanguageSubtitles: AUTO_SUBTITLE_LANGUAGE_VALUE,
+			subtitlesTranslationLanguage: "auto",
+			subtitlesDownloadFormat: "srt",
+			subtitlesFontFamily: "default-sans",
+			highlightWords: false,
+			subtitlesSmartLayout: true,
+			subtitlesMaxLength: 300,
+			subtitlesFontSize: 20,
+			subtitlesOpacity: 20
+		};
+	}
+	var SETTINGS_KEYS = Object.keys(createDefaultSettings());
+	function pickSettings(source) {
+		return Object.fromEntries(SETTINGS_KEYS.map((key) => [key, source[key]]));
+	}
+	var [settings, setSettings] = createStore(createDefaultSettings());
 	// src/modules/translateText/service.ts
 	var SETTINGS_CACHE_TTL_MS = 5e3;
 	var IMMUTABLE_LOOKUP_CACHE_TTL_MS = Number.MAX_SAFE_INTEGER;
@@ -14189,7 +16366,11 @@ var vot = (function(exports) {
 			return value;
 		};
 	}
-	var getTranslationService = createCachedSetting("translationService", TRANSLATE_TEXT_SERVICES, DEFAULT_TRANSLATION_SERVICE);
+	var getTranslationService = async () => {
+		const candidate = await createCachedSetting("translationService", TRANSLATE_TEXT_SERVICES, DEFAULT_TRANSLATION_SERVICE)();
+		if (candidate !== "deeplapi") return candidate;
+		return settings.deeplApiKey ? candidate : DEFAULT_TRANSLATION_SERVICE;
+	};
 	var getDetectService = createCachedSetting("detectService", DETECT_SERVICES, DEFAULT_DETECT_SERVICE);
 	var isFOSWLYError = (data) => {
 		return Object.hasOwn(data, "error");
@@ -14258,14 +16439,39 @@ var vot = (function(exports) {
 			return "en";
 		}
 	} };
+	var DeeplAPI = new class extends DeeplAPIProvider {
+		getOpts(body, headers, method) {
+			return super.getOpts(body, {
+				...headers,
+				Authorization: `DeepL-Auth-Key ${settings.deeplApiKey}`
+			}, method);
+		}
+		getKeyBasedApiUrl() {
+			this.apiKey = settings.deeplApiKey;
+			return super.getKeyBasedApiUrl();
+		}
+	}({
+		fetchFn: GM_fetch,
+		fetchOpts: {
+			forceGmXhr: true,
+			timeout: 3e3,
+			responseCache: {
+				ttlMs: IMMUTABLE_LOOKUP_CACHE_TTL_MS,
+				cacheName: "vot-deepl-api",
+				allowStaleOnError: true
+			}
+		}
+	});
 	async function translate(text, fromLang = "", toLang = "ru") {
 		if (fromLang && toLang && fromLang === toLang) return text;
 		const service = await getTranslationService();
+		const langPair = fromLang && toLang ? `${fromLang}-${toLang}` : toLang;
 		switch (service) {
 			case "yandexbrowser":
-			case "msedge": {
-				const langPair = fromLang && toLang ? `${fromLang}-${toLang}` : toLang;
-				return Array.isArray(text) ? await FOSWLYTranslateAPI.translateMultiple(text, langPair, service) : await FOSWLYTranslateAPI.translate(text, langPair, service);
+			case "msedge": return Array.isArray(text) ? await FOSWLYTranslateAPI.translateMultiple(text, langPair, service) : await FOSWLYTranslateAPI.translate(text, langPair, service);
+			case "deeplapi": {
+				const { translations } = await DeeplAPI.translate(text, langPair);
+				return Array.isArray(text) ? translations : translations[0];
 			}
 			default: return text;
 		}
@@ -14292,6 +16498,13 @@ var vot = (function(exports) {
 			portalContainer: base,
 			subtitlesMountContainer: root
 		};
+	}
+	// src/core/safariYoutubeAudio.ts
+	function isMacSafariYouTube(host) {
+		return host === "youtube" && browserInfo.browser.name === "Safari" && browserInfo.os.name === "macOS";
+	}
+	async function syncSafariAudioOutput(player, booster) {
+		if ("setNativeOutput" in player && typeof player.setNativeOutput === "function") await player.setNativeOutput(!booster);
 	}
 	// src/audioDownloader/strategies/audioStrategy.ts
 	var SABR_STRATEGY = AudioDownloadType.WEB_SABR;
@@ -15198,675 +17411,6 @@ var vot = (function(exports) {
 			audioFormatCapabilities: audio ? [audio] : [],
 			hdrModeBitmask: 3
 		};
-	}
-	// node_modules/@bufbuild/protobuf/dist/esm/wire/varint.js
-	function varint64read() {
-		const buf = this.buf;
-		let pos = this.pos;
-		let lo = 0;
-		let hi = 0;
-		for (let shift = 0; shift < 28; shift += 7) {
-			const b = buf[pos++];
-			lo |= (b & 127) << shift;
-			if ((b & 128) == 0) {
-				this.pos = pos;
-				this.assertBounds();
-				this.varint64Lo = lo;
-				this.varint64Hi = hi;
-				return;
-			}
-		}
-		const middleByte = buf[pos++];
-		lo |= (middleByte & 15) << 28;
-		hi = (middleByte & 112) >> 4;
-		if ((middleByte & 128) == 0) {
-			this.pos = pos;
-			this.assertBounds();
-			this.varint64Lo = lo;
-			this.varint64Hi = hi;
-			return;
-		}
-		for (let shift = 3; shift <= 31; shift += 7) {
-			const b = buf[pos++];
-			hi |= (b & 127) << shift;
-			if ((b & 128) == 0) {
-				this.pos = pos;
-				this.assertBounds();
-				this.varint64Lo = lo;
-				this.varint64Hi = hi;
-				return;
-			}
-		}
-		throw new Error("invalid varint");
-	}
-	var TWO_PWR_32_DBL = 4294967296;
-	function int64FromString(dec) {
-		const minus = dec[0] === "-";
-		if (minus) dec = dec.slice(1);
-		const base = 1e6;
-		let lowBits = 0;
-		let highBits = 0;
-		function add1e6digit(begin, end) {
-			const digit1e6 = Number(dec.slice(begin, end));
-			highBits *= base;
-			lowBits = lowBits * base + digit1e6;
-			if (lowBits >= TWO_PWR_32_DBL) {
-				highBits = highBits + (lowBits / TWO_PWR_32_DBL | 0);
-				lowBits = lowBits % TWO_PWR_32_DBL;
-			}
-		}
-		add1e6digit(-24, -18);
-		add1e6digit(-18, -12);
-		add1e6digit(-12, -6);
-		add1e6digit(-6);
-		return minus ? negate(lowBits, highBits) : newBits(lowBits, highBits);
-	}
-	function int64ToString(lo, hi) {
-		let bits = newBits(lo, hi);
-		const negative = bits.hi & 2147483648;
-		if (negative) bits = negate(bits.lo, bits.hi);
-		const result = uInt64ToString(bits.lo, bits.hi);
-		return negative ? "-" + result : result;
-	}
-	function uInt64ToString(lo, hi) {
-		({lo, hi} = toUnsigned(lo, hi));
-		if (hi <= 2097151) return String(TWO_PWR_32_DBL * hi + lo);
-		const low = lo & 16777215;
-		const mid = (lo >>> 24 | hi << 8) & 16777215;
-		const high = hi >> 16 & 65535;
-		let digitA = low + mid * 6777216 + high * 6710656;
-		let digitB = mid + high * 8147497;
-		let digitC = high * 2;
-		const base = 1e7;
-		if (digitA >= base) {
-			digitB += Math.floor(digitA / base);
-			digitA %= base;
-		}
-		if (digitB >= base) {
-			digitC += Math.floor(digitB / base);
-			digitB %= base;
-		}
-		return digitC.toString() + decimalFrom1e7WithLeadingZeros(digitB) + decimalFrom1e7WithLeadingZeros(digitA);
-	}
-	function toUnsigned(lo, hi) {
-		return {
-			lo: lo >>> 0,
-			hi: hi >>> 0
-		};
-	}
-	function newBits(lo, hi) {
-		return {
-			lo: lo | 0,
-			hi: hi | 0
-		};
-	}
-	function negate(lowBits, highBits) {
-		highBits = ~highBits;
-		if (lowBits) lowBits = ~lowBits + 1;
-		else highBits += 1;
-		return newBits(lowBits, highBits);
-	}
-	var decimalFrom1e7WithLeadingZeros = (digit1e7) => {
-		const partial = String(digit1e7);
-		return "0000000".slice(partial.length) + partial;
-	};
-	function varint32read() {
-		let b = this.buf[this.pos++];
-		if ((b & 128) === 0) {
-			this.assertBounds();
-			return b;
-		}
-		let result = b & 127;
-		b = this.buf[this.pos++];
-		result |= (b & 127) << 7;
-		if ((b & 128) === 0) {
-			this.assertBounds();
-			return result;
-		}
-		b = this.buf[this.pos++];
-		result |= (b & 127) << 14;
-		if ((b & 128) === 0) {
-			this.assertBounds();
-			return result;
-		}
-		b = this.buf[this.pos++];
-		result |= (b & 127) << 21;
-		if ((b & 128) === 0) {
-			this.assertBounds();
-			return result;
-		}
-		b = this.buf[this.pos++];
-		result |= (b & 15) << 28;
-		for (let readBytes = 5; (b & 128) !== 0 && readBytes < 10; readBytes++) b = this.buf[this.pos++];
-		if ((b & 128) !== 0) throw new Error("invalid varint");
-		this.assertBounds();
-		return result >>> 0;
-	}
-	// node_modules/@bufbuild/protobuf/dist/esm/proto-int64.js
-	var protoInt64 = makeInt64Support();
-	function makeInt64Support() {
-		const dv = new DataView(new ArrayBuffer(8));
-		if (typeof BigInt === "function" && typeof dv.getBigInt64 === "function" && typeof dv.getBigUint64 === "function" && typeof dv.setBigInt64 === "function" && typeof dv.setBigUint64 === "function" && (!!globalThis.Deno || !!globalThis.Bun || typeof process != "object" || typeof process.env != "object" || process.env.BUF_BIGINT_DISABLE !== "1")) {
-			const MIN = BigInt("-9223372036854775808");
-			const MAX = BigInt("9223372036854775807");
-			const UMIN = BigInt("0");
-			const UMAX = BigInt("18446744073709551615");
-			return {
-				zero: BigInt(0),
-				supported: true,
-				parse(value) {
-					const bi = typeof value == "bigint" ? value : BigInt(value);
-					if (bi > MAX || bi < MIN) throw new Error(`invalid int64: ${value}`);
-					return bi;
-				},
-				uParse(value) {
-					const bi = typeof value == "bigint" ? value : BigInt(value);
-					if (bi > UMAX || bi < UMIN) throw new Error(`invalid uint64: ${value}`);
-					return bi;
-				},
-				enc(value) {
-					dv.setBigInt64(0, this.parse(value), true);
-					return {
-						lo: dv.getInt32(0, true),
-						hi: dv.getInt32(4, true)
-					};
-				},
-				uEnc(value) {
-					dv.setBigInt64(0, this.uParse(value), true);
-					return {
-						lo: dv.getInt32(0, true),
-						hi: dv.getInt32(4, true)
-					};
-				},
-				dec(lo, hi) {
-					dv.setInt32(0, lo, true);
-					dv.setInt32(4, hi, true);
-					return dv.getBigInt64(0, true);
-				},
-				uDec(lo, hi) {
-					dv.setInt32(0, lo, true);
-					dv.setInt32(4, hi, true);
-					return dv.getBigUint64(0, true);
-				}
-			};
-		}
-		return {
-			zero: "0",
-			supported: false,
-			parse(value) {
-				if (typeof value != "string") value = value.toString();
-				assertInt64String(value);
-				return value;
-			},
-			uParse(value) {
-				if (typeof value != "string") value = value.toString();
-				assertUInt64String(value);
-				return value;
-			},
-			enc(value) {
-				if (typeof value != "string") value = value.toString();
-				assertInt64String(value);
-				return int64FromString(value);
-			},
-			uEnc(value) {
-				if (typeof value != "string") value = value.toString();
-				assertUInt64String(value);
-				return int64FromString(value);
-			},
-			dec(lo, hi) {
-				return int64ToString(lo, hi);
-			},
-			uDec(lo, hi) {
-				return uInt64ToString(lo, hi);
-			}
-		};
-	}
-	function assertInt64String(value) {
-		if (!/^-?[0-9]+$/.test(value)) throw new Error("invalid int64: " + value);
-	}
-	function assertUInt64String(value) {
-		if (!/^[0-9]+$/.test(value)) throw new Error("invalid uint64: " + value);
-	}
-	// node_modules/@bufbuild/protobuf/dist/esm/wire/text-encoding.js
-	var te$1;
-	function configureTextEncoding(textEncoding) {
-		var _a;
-		te$1 = Object.assign(Object.assign({}, textEncoding), { encodeUtf8Into: (_a = textEncoding.encodeUtf8Into) !== null && _a !== void 0 ? _a : emulateEncodeInto(textEncoding.encodeUtf8.bind(textEncoding)) });
-	}
-	function getTextEncoding() {
-		if (!te$1) {
-			const globals = globalThis;
-			if (!globals.TextEncoder || !globals.TextDecoder) throw new Error("encoding API missing: install TextEncoder and TextDecoder on globalThis");
-			const textEncoder = new globals.TextEncoder();
-			const textDecoder = new globals.TextDecoder("utf-8", { ignoreBOM: true });
-			let textDecoderStrict;
-			const config = {
-				encodeUtf8(text) {
-					return textEncoder.encode(text);
-				},
-				decodeUtf8(bytes, strict) {
-					if (strict) {
-						if (!textDecoderStrict) textDecoderStrict = new globals.TextDecoder("utf-8", {
-							fatal: true,
-							ignoreBOM: true
-						});
-						return textDecoderStrict.decode(bytes);
-					}
-					return textDecoder.decode(bytes);
-				},
-				checkUtf8(text) {
-					try {
-						return true;
-					} catch (_) {
-						return false;
-					}
-				}
-			};
-			if (textEncoder.encodeInto) config.encodeUtf8Into = textEncoder.encodeInto.bind(textEncoder);
-			const nativeStringIsWellFormed = String.prototype.isWellFormed;
-			if (nativeStringIsWellFormed) config.checkUtf8 = (text) => {
-				return nativeStringIsWellFormed.call(text);
-			};
-			configureTextEncoding(config);
-		}
-		return te$1;
-	}
-	function emulateEncodeInto(encodeUtf8) {
-		return (text, dest) => {
-			const bytes = encodeUtf8(text);
-			dest.set(bytes);
-			return { written: bytes.byteLength };
-		};
-	}
-	// node_modules/@bufbuild/protobuf/dist/esm/wire/binary-encoding.js
-	var WireType;
-	(function(WireType) {
-		WireType[WireType["Varint"] = 0] = "Varint";
-		WireType[WireType["Bit64"] = 1] = "Bit64";
-		WireType[WireType["LengthDelimited"] = 2] = "LengthDelimited";
-		WireType[WireType["StartGroup"] = 3] = "StartGroup";
-		WireType[WireType["EndGroup"] = 4] = "EndGroup";
-		WireType[WireType["Bit32"] = 5] = "Bit32";
-	})(WireType || (WireType = {}));
-	var BinaryWriter = class {
-		constructor(encodeUtf8) {
-			this.stackPos = [];
-			this.encodeUtf8Into = encodeUtf8 ? emulateEncodeInto(encodeUtf8) : getTextEncoding().encodeUtf8Into;
-			this.buffer = EMPTY_BUFFER;
-			this.viewCache = EMPTY_VIEW;
-			this.pos = 0;
-		}
-		ensureCapacity(size) {
-			const required = this.pos + size;
-			if (required > this.buffer.length) {
-				let newLen = this.buffer.length || INITIAL_SIZE;
-				while (newLen < required) newLen *= 2;
-				const newBuf = new Uint8Array(newLen);
-				if (this.pos > 0) newBuf.set(this.buffer);
-				this.buffer = newBuf;
-			}
-		}
-		view() {
-			const bytes = this.buffer;
-			const view = this.viewCache;
-			if (view.byteLength === bytes.byteLength) return view;
-			const newView = new DataView(bytes.buffer);
-			this.viewCache = newView;
-			return newView;
-		}
-		finish() {
-			const result = this.buffer.slice(0, this.pos);
-			this.pos = 0;
-			this.stackPos = [];
-			return result;
-		}
-		fork() {
-			this.stackPos.push(this.pos);
-			this.ensureCapacity(DEFAULT_LEN_PREFIX_SIZE);
-			this.buffer[this.pos++] = 0;
-			return this;
-		}
-		join() {
-			const forkPos = this.stackPos.pop();
-			if (forkPos === void 0) throw new Error("invalid state, fork stack empty");
-			const len = this.pos - forkPos - DEFAULT_LEN_PREFIX_SIZE;
-			const lenPrefixSize = varint32Size(len);
-			if (lenPrefixSize > DEFAULT_LEN_PREFIX_SIZE) {
-				this.ensureCapacity(lenPrefixSize - DEFAULT_LEN_PREFIX_SIZE);
-				this.buffer.copyWithin(forkPos + lenPrefixSize, forkPos + DEFAULT_LEN_PREFIX_SIZE, this.pos);
-			}
-			this.pos = forkPos;
-			this.uint32(len);
-			this.pos += len;
-			return this;
-		}
-		tag(fieldNo, type) {
-			return this.uint32((fieldNo << 3 | type) >>> 0);
-		}
-		raw(chunk) {
-			this.ensureCapacity(chunk.length);
-			this.buffer.set(chunk, this.pos);
-			this.pos += chunk.length;
-			return this;
-		}
-		uint32(value) {
-			assertUInt32(value);
-			this.ensureCapacity(5);
-			if (value < 128) {
-				this.buffer[this.pos++] = value;
-				return this;
-			}
-			while (value > 127) {
-				this.buffer[this.pos++] = value & 127 | 128;
-				value >>>= 7;
-			}
-			this.buffer[this.pos++] = value;
-			return this;
-		}
-		int32(value) {
-			assertInt32(value);
-			if (value >= 0) return this.uint32(value);
-			this.ensureCapacity(10);
-			for (let i = 0; i < 9; i++) {
-				this.buffer[this.pos++] = value & 127 | 128;
-				value >>= 7;
-			}
-			this.buffer[this.pos++] = 1;
-			return this;
-		}
-		bool(value) {
-			this.ensureCapacity(1);
-			this.buffer[this.pos++] = value ? 1 : 0;
-			return this;
-		}
-		bytes(value) {
-			this.uint32(value.byteLength);
-			return this.raw(value);
-		}
-		string(value) {
-			if (typeof value !== "string") value = String(value);
-			const len = value.length;
-			if (len <= ASCII_MAX_LENGTH) {
-				this.ensureCapacity(len + 1);
-				const ascii = this.buffer;
-				let pos = this.pos;
-				ascii[pos++] = len;
-				let i = 0;
-				for (; i < len; i++) {
-					const code = value.charCodeAt(i);
-					if (code > 127) break;
-					ascii[pos++] = code;
-				}
-				if (i == len) {
-					this.pos = pos;
-					return this;
-				}
-			}
-			this.ensureCapacity(len * 3 + 5);
-			const lenPrefixSizeGuess = varint32Size(len);
-			const buf = this.buffer;
-			const start = this.pos;
-			const { written } = this.encodeUtf8Into(value, buf.subarray(start + lenPrefixSizeGuess));
-			const lenPrefixSize = varint32Size(written);
-			if (lenPrefixSize != lenPrefixSizeGuess) buf.copyWithin(start + lenPrefixSize, start + lenPrefixSizeGuess, start + lenPrefixSizeGuess + written);
-			this.uint32(written);
-			this.pos += written;
-			return this;
-		}
-		float(value) {
-			assertFloat32(value);
-			this.ensureCapacity(4);
-			this.view().setFloat32(this.pos, value, true);
-			this.pos += 4;
-			return this;
-		}
-		double(value) {
-			this.ensureCapacity(8);
-			this.view().setFloat64(this.pos, value, true);
-			this.pos += 8;
-			return this;
-		}
-		fixed32(value) {
-			assertUInt32(value);
-			this.ensureCapacity(4);
-			this.view().setUint32(this.pos, value, true);
-			this.pos += 4;
-			return this;
-		}
-		sfixed32(value) {
-			assertInt32(value);
-			this.ensureCapacity(4);
-			this.view().setInt32(this.pos, value, true);
-			this.pos += 4;
-			return this;
-		}
-		sint32(value) {
-			assertInt32(value);
-			return this.uint32((value << 1 ^ value >> 31) >>> 0);
-		}
-		sfixed64(value) {
-			const tc = protoInt64.enc(value);
-			this.ensureCapacity(8);
-			const view = this.view();
-			view.setInt32(this.pos, tc.lo, true);
-			view.setInt32(this.pos + 4, tc.hi, true);
-			this.pos += 8;
-			return this;
-		}
-		fixed64(value) {
-			const tc = protoInt64.uEnc(value);
-			this.ensureCapacity(8);
-			const view = this.view();
-			view.setInt32(this.pos, tc.lo, true);
-			view.setInt32(this.pos + 4, tc.hi, true);
-			this.pos += 8;
-			return this;
-		}
-		int64(value) {
-			const tc = protoInt64.enc(value);
-			return this.writeVarint64(tc.lo, tc.hi);
-		}
-		sint64(value) {
-			const tc = protoInt64.enc(value), sign = tc.hi >> 31, lo = tc.lo << 1 ^ sign, hi = (tc.hi << 1 | tc.lo >>> 31) ^ sign;
-			return this.writeVarint64(lo, hi);
-		}
-		uint64(value) {
-			const tc = protoInt64.uEnc(value);
-			return this.writeVarint64(tc.lo, tc.hi);
-		}
-		writeVarint64(lo, hi) {
-			this.ensureCapacity(10);
-			const buf = this.buffer;
-			let pos = this.pos;
-			for (let i = 0; i < 28; i = i + 7) {
-				const shift = lo >>> i;
-				const hasNext = !(shift >>> 7 == 0 && hi == 0);
-				buf[pos++] = (hasNext ? shift | 128 : shift) & 255;
-				if (!hasNext) {
-					this.pos = pos;
-					return this;
-				}
-			}
-			const splitBits = lo >>> 28 & 15 | (hi & 7) << 4;
-			const hasMoreBits = !(hi >> 3 == 0);
-			buf[pos++] = (hasMoreBits ? splitBits | 128 : splitBits) & 255;
-			if (!hasMoreBits) {
-				this.pos = pos;
-				return this;
-			}
-			for (let i = 3; i < 31; i = i + 7) {
-				const shift = hi >>> i;
-				const hasNext = !(shift >>> 7 == 0);
-				buf[pos++] = (hasNext ? shift | 128 : shift) & 255;
-				if (!hasNext) {
-					this.pos = pos;
-					return this;
-				}
-			}
-			buf[pos++] = hi >>> 31 & 1;
-			this.pos = pos;
-			return this;
-		}
-	};
-	var INITIAL_SIZE = 128;
-	var DEFAULT_LEN_PREFIX_SIZE = 1;
-	var EMPTY_BUFFER = new Uint8Array(0);
-	var EMPTY_VIEW = new DataView(EMPTY_BUFFER.buffer);
-	var ASCII_MAX_LENGTH = 32;
-	function varint32Size(value) {
-		if (value < 128) return 1;
-		if (value < 16384) return 2;
-		if (value < 2097152) return 3;
-		if (value < 268435456) return 4;
-		return 5;
-	}
-	var BinaryReader = class {
-		constructor(buf, decodeUtf8 = getTextEncoding().decodeUtf8) {
-			this.decodeUtf8 = decodeUtf8;
-			this.varint64Lo = 0;
-			this.varint64Hi = 0;
-			this.varint64 = varint64read;
-			this.uint32 = varint32read;
-			this.buf = buf;
-			this.len = buf.length;
-			this.pos = 0;
-			this.view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
-		}
-		tag() {
-			const start = this.pos;
-			const tag = this.uint32();
-			const bytesRead = this.pos - start;
-			if (bytesRead > 5 || bytesRead == 5 && this.buf[this.pos - 1] > 15) throw new Error("illegal tag: varint overflows uint32");
-			const fieldNo = tag >>> 3;
-			const wireType = tag & 7;
-			if (fieldNo <= 0 || wireType > 5) throw new Error("illegal tag: field no " + fieldNo + " wire type " + wireType);
-			return [fieldNo, wireType];
-		}
-		skip(wireType, fieldNo, recursionLimit = 100) {
-			let start = this.pos;
-			switch (wireType) {
-				case WireType.Varint:
-					while (this.buf[this.pos++] & 128);
-					break;
-				case WireType.Bit64: this.pos += 4;
-				case WireType.Bit32:
-					this.pos += 4;
-					break;
-				case WireType.LengthDelimited:
-					let len = this.uint32();
-					this.pos += len;
-					break;
-				case WireType.StartGroup:
-					if (recursionLimit <= 0) throw new Error("maximum recursion depth reached");
-					for (;;) {
-						const [fn, wt] = this.tag();
-						if (wt === WireType.EndGroup) {
-							if (fieldNo !== void 0 && fn !== fieldNo) throw new Error("invalid end group tag");
-							break;
-						}
-						this.skip(wt, fn, recursionLimit - 1);
-					}
-					break;
-				default: throw new Error("cant skip wire type " + wireType);
-			}
-			this.assertBounds();
-			return this.buf.subarray(start, this.pos);
-		}
-		assertBounds() {
-			if (this.pos > this.len) throw new RangeError("premature EOF");
-		}
-		int32() {
-			return this.uint32() | 0;
-		}
-		sint32() {
-			let zze = this.uint32();
-			return zze >>> 1 ^ -(zze & 1);
-		}
-		int64() {
-			this.varint64();
-			return protoInt64.dec(this.varint64Lo, this.varint64Hi);
-		}
-		uint64() {
-			this.varint64();
-			return protoInt64.uDec(this.varint64Lo, this.varint64Hi);
-		}
-		sint64() {
-			this.varint64();
-			let lo = this.varint64Lo;
-			let hi = this.varint64Hi;
-			let s = -(lo & 1);
-			lo = (lo >>> 1 | (hi & 1) << 31) ^ s;
-			hi = hi >>> 1 ^ s;
-			return protoInt64.dec(lo, hi);
-		}
-		bool() {
-			const b = this.buf[this.pos];
-			if (b < 128) {
-				this.pos++;
-				return b !== 0;
-			}
-			this.varint64();
-			return this.varint64Lo !== 0 || this.varint64Hi !== 0;
-		}
-		fixed32() {
-			return this.view.getUint32((this.pos += 4) - 4, true);
-		}
-		sfixed32() {
-			return this.view.getInt32((this.pos += 4) - 4, true);
-		}
-		fixed64() {
-			return protoInt64.uDec(this.sfixed32(), this.sfixed32());
-		}
-		sfixed64() {
-			return protoInt64.dec(this.sfixed32(), this.sfixed32());
-		}
-		float() {
-			return this.view.getFloat32((this.pos += 4) - 4, true);
-		}
-		double() {
-			return this.view.getFloat64((this.pos += 8) - 8, true);
-		}
-		bytes() {
-			let len = this.uint32(), start = this.pos;
-			this.pos += len;
-			this.assertBounds();
-			return this.buf.subarray(start, start + len);
-		}
-		string(strict) {
-			const len = this.uint32();
-			const start = this.pos;
-			this.pos += len;
-			this.assertBounds();
-			const buf = this.buf;
-			if (len <= ASCII_MAX_LENGTH) {
-				const codes = new Array(len);
-				for (let i = 0; i < len; i++) {
-					const byte = buf[start + i];
-					if (byte > 127) return this.decodeUtf8(buf.subarray(start, this.pos), strict);
-					codes[i] = byte;
-				}
-				return String.fromCharCode.apply(String, codes);
-			}
-			return this.decodeUtf8(buf.subarray(start, this.pos), strict);
-		}
-	};
-	function assertInt32(arg) {
-		if (typeof arg == "string") arg = Number(arg);
-		else if (typeof arg != "number") throw new Error("invalid int32: " + typeof arg);
-		if (!Number.isInteger(arg) || arg > 2147483647 || arg < -2147483648) throw new Error("invalid int32: " + arg);
-	}
-	function assertUInt32(arg) {
-		if (typeof arg == "string") arg = Number(arg);
-		else if (typeof arg != "number") throw new Error("invalid uint32: " + typeof arg);
-		if (!Number.isInteger(arg) || arg > 4294967295 || arg < 0) throw new Error("invalid uint32: " + arg);
-	}
-	function assertFloat32(arg) {
-		if (typeof arg == "string") {
-			const o = arg;
-			arg = Number(arg);
-			if (Number.isNaN(arg) && o !== "NaN") throw new Error("invalid float32: " + o);
-		} else if (typeof arg != "number") throw new Error("invalid float32: " + typeof arg);
-		if (!Number.isFinite(Math.fround(arg)) && Number.isFinite(arg)) throw new Error("invalid float32: " + arg);
 	}
 	// node_modules/googlevideo/dist/protos/generated/misc/common.js
 	var SeekSource = {
@@ -26177,7 +27721,7 @@ var vot = (function(exports) {
 			case 209006: return (t & 2048 || t & 2 && t & 8) && Gt(e) ? Jt(e, t, n, r, i, a) : P(e, t, n, r, i, 1, a);
 			case 20564: e.report(103, "export");
 			case 86106: switch (E(e, t), e.getToken()) {
-				case 67174411: return on$1(e, t, r, o);
+				case 67174411: return on(e, t, r, o);
 				case 67108877: return an(e, t, o);
 				default: e.report(103, "import");
 			}
@@ -26716,7 +28260,7 @@ var vot = (function(exports) {
 				case 2162700:
 					rn(e, t, n, c);
 					break;
-				case 67174411: return on$1(e, t, void 0, r);
+				case 67174411: return on(e, t, void 0, r);
 				case 67108877: return an(e, t, r);
 				default: e.report(30, C[e.getToken() & 255]);
 			}
@@ -26760,7 +28304,7 @@ var vot = (function(exports) {
 		}, n), n);
 		return r = W(e, t, void 0, r, 0, 0, n), r = B(e, t, void 0, 0, 0, n, r), e.getToken() === 18 && (r = R(e, t, void 0, 0, n, r)), F(e, t, r, n);
 	}
-	function on$1(e, t, n, r) {
+	function on(e, t, n, r) {
 		let i = xn(e, t, n, 0, r);
 		return i = W(e, t, n, i, 0, 0, r), e.getToken() === 18 && (i = R(e, t, n, 0, r, i)), F(e, t, i, r);
 	}
@@ -29593,7 +31137,7 @@ var vot = (function(exports) {
 			pendingState.buffers.push(buffer);
 			pendingState.size += buffer.byteLength;
 			const isFinalBuffer = isLastBatch && bufferIndex === buffers.length - 1;
-			if (pendingState.size >= config_default$1.minChunkSize && !isFinalBuffer) {
+			if (pendingState.size >= config_default$2.minChunkSize && !isFinalBuffer) {
 				yield {
 					buffer: concatBuffers(pendingState.buffers),
 					isLastChunk: false
@@ -29669,7 +31213,7 @@ var vot = (function(exports) {
 				const bytes = value instanceof Uint8Array ? value : new Uint8Array(value);
 				pending.push(bytes);
 				pendingSize += bytes.byteLength;
-				if (pendingSize >= config_default$1.minChunkSize) {
+				if (pendingSize >= config_default$2.minChunkSize) {
 					const nextChunk = concatBuffers(pending);
 					pending.length = 0;
 					pendingSize = 0;
@@ -30707,7 +32251,7 @@ var vot = (function(exports) {
 			let pendingSize = 0;
 			let readyChunk = null;
 			let total = 0;
-			const { minChunkSize } = config_default$1;
+			const { minChunkSize } = config_default$2;
 			try {
 				while (true) {
 					signal.throwIfAborted();
@@ -31233,8 +32777,8 @@ var vot = (function(exports) {
 							pending.push(event.buffer);
 							pendingSize += event.buffer.byteLength;
 							totalSize += event.buffer.byteLength;
-							if (pendingSize >= config_default$1.minChunkSize) enqueuePendingChunk(false);
-							else if (pendingSize >= config_default$1.minChunkSize / 2 && performance.now() - lastProgressAt >= 3e4) {
+							if (pendingSize >= config_default$2.minChunkSize) enqueuePendingChunk(false);
+							else if (pendingSize >= config_default$2.minChunkSize / 2 && performance.now() - lastProgressAt >= 3e4) {
 								lastProgressAt = performance.now();
 								debug.log("Audio downloader. MSE progress ping", {
 									videoId,
@@ -31861,1363 +33405,6 @@ var vot = (function(exports) {
 			return this;
 		}
 	};
-	// node_modules/solid-js/dist/solid.js
-	var sharedConfig = {
-		context: void 0,
-		registry: void 0,
-		effects: void 0,
-		done: false,
-		getContextId() {
-			return getContextId(this.context.count);
-		},
-		getNextContextId() {
-			return getContextId(this.context.count++);
-		}
-	};
-	function getContextId(count) {
-		const num = String(count), len = num.length - 1;
-		return sharedConfig.context.id + (len ? String.fromCharCode(96 + len) : "") + num;
-	}
-	function setHydrateContext(context) {
-		sharedConfig.context = context;
-	}
-	function nextHydrateContext() {
-		return {
-			...sharedConfig.context,
-			id: sharedConfig.getNextContextId(),
-			count: 0
-		};
-	}
-	var equalFn = (a, b) => a === b;
-	var $PROXY = Symbol("solid-proxy");
-	var SUPPORTS_PROXY = typeof Proxy === "function";
-	var $TRACK = Symbol("solid-track");
-	var signalOptions = { equals: equalFn };
-	var ERROR = null;
-	var runEffects = runQueue;
-	var STALE = 1;
-	var PENDING = 2;
-	var UNOWNED = {
-		owned: null,
-		cleanups: null,
-		context: null,
-		owner: null
-	};
-	var NO_INIT = {};
-	var Owner = null;
-	var Transition = null;
-	var Scheduler = null;
-	var ExternalSourceConfig = null;
-	var Listener = null;
-	var Updates = null;
-	var Effects = null;
-	var ExecCount = 0;
-	function createRoot(fn, detachedOwner) {
-		const listener = Listener, owner = Owner, unowned = fn.length === 0, current = detachedOwner === void 0 ? owner : detachedOwner, root = unowned ? UNOWNED : {
-			owned: null,
-			cleanups: null,
-			context: current ? current.context : null,
-			owner: current
-		}, updateFn = unowned ? fn : () => fn(createDisposer(root));
-		Owner = root;
-		Listener = null;
-		try {
-			return runUpdates(updateFn, true);
-		} finally {
-			Listener = listener;
-			Owner = owner;
-		}
-	}
-	function createDisposer(root) {
-		return () => untrack(() => cleanNode(root));
-	}
-	function createSignal(value, options) {
-		options = options ? Object.assign({}, signalOptions, options) : signalOptions;
-		const s = {
-			value,
-			observers: null,
-			observerSlots: null,
-			comparator: options.equals || void 0
-		};
-		const setter = (value) => {
-			if (typeof value === "function") {
-				if (Transition && Transition.running && Transition.sources.has(s)) value = value(s.tValue);
-				else value = value(s.value);
-			}
-			return writeSignal(s, value);
-		};
-		return [readSignal.bind(s), setter];
-	}
-	function createComputed(fn, value, options) {
-		const c = createComputation(fn, value, true, STALE);
-		if (Scheduler && Transition && Transition.running) Updates.push(c);
-		else updateComputation(c);
-	}
-	function createRenderEffect(fn, value, options) {
-		const c = createComputation(fn, value, false, STALE);
-		if (Scheduler && Transition && Transition.running) Updates.push(c);
-		else updateComputation(c);
-	}
-	function createEffect(fn, value, options) {
-		runEffects = runUserEffects;
-		const c = createComputation(fn, value, false, STALE), s = SuspenseContext && useContext(SuspenseContext);
-		if (s) c.suspense = s;
-		if (!options || !options.render) c.user = true;
-		Effects ? Effects.push(c) : updateComputation(c);
-	}
-	function createMemo(fn, value, options) {
-		options = options ? Object.assign({}, signalOptions, options) : signalOptions;
-		const c = createComputation(fn, value, true, 0);
-		c.observers = null;
-		c.observerSlots = null;
-		c.comparator = options.equals || void 0;
-		if (Scheduler && Transition && Transition.running) {
-			c.tState = STALE;
-			Updates.push(c);
-		} else updateComputation(c);
-		return readSignal.bind(c);
-	}
-	function isPromise(v) {
-		return v && typeof v === "object" && "then" in v;
-	}
-	function createResource(pSource, pFetcher, pOptions) {
-		let source;
-		let fetcher;
-		let options;
-		if (typeof pFetcher === "function") {
-			source = pSource;
-			fetcher = pFetcher;
-			options = pOptions || {};
-		} else {
-			source = true;
-			fetcher = pSource;
-			options = pFetcher || {};
-		}
-		let pr = null, initP = NO_INIT, id = null, loadedUnderTransition = false, scheduled = false, resolved = "initialValue" in options, dynamic = typeof source === "function" && createMemo(source);
-		const contexts = new Set(), [value, setValue] = (options.storage || createSignal)(options.initialValue), [error, setError] = createSignal(void 0), [track, trigger] = createSignal(void 0, { equals: false }), [state, setState] = createSignal(resolved ? "ready" : "unresolved");
-		if (Owner) onCleanup(() => {
-			for (const c of contexts.keys()) c.decrement();
-			contexts.clear();
-			if (Transition && pr) Transition.promises.delete(pr);
-			pr = null;
-		});
-		if (sharedConfig.context) {
-			id = sharedConfig.getNextContextId();
-			if (options.ssrLoadFrom === "initial") initP = options.initialValue;
-			else if (sharedConfig.load && sharedConfig.has(id)) initP = sharedConfig.load(id);
-		}
-		function loadEnd(p, v, error, key) {
-			if (pr === p) {
-				pr = null;
-				key !== void 0 && (resolved = true);
-				if ((p === initP || v === initP) && options.onHydrated) queueMicrotask(() => options.onHydrated(key, { value: v }));
-				initP = NO_INIT;
-				if (Transition && p && loadedUnderTransition) {
-					Transition.promises.delete(p);
-					loadedUnderTransition = false;
-					runUpdates(() => {
-						Transition.running = true;
-						completeLoad(v, error);
-					}, false);
-				} else completeLoad(v, error);
-			}
-			return v;
-		}
-		function completeLoad(v, err) {
-			runUpdates(() => {
-				if (err === void 0) setValue(() => v);
-				setState(err !== void 0 ? "errored" : resolved ? "ready" : "unresolved");
-				setError(err);
-				for (const c of contexts.keys()) c.decrement();
-				contexts.clear();
-			}, false);
-		}
-		function read() {
-			const c = SuspenseContext && useContext(SuspenseContext), v = value(), err = error();
-			if (err !== void 0 && !pr) throw err;
-			if (Listener && !Listener.user && c) createComputed(() => {
-				track();
-				if (pr) {
-					if (c.resolved && Transition && loadedUnderTransition) Transition.promises.add(pr);
-					else if (!contexts.has(c)) {
-						c.increment();
-						contexts.add(c);
-					}
-				}
-			});
-			return v;
-		}
-		function load(refetching = true) {
-			if (refetching !== false && scheduled) return;
-			scheduled = false;
-			const lookup = dynamic ? dynamic() : source;
-			loadedUnderTransition = Transition && Transition.running;
-			if (lookup == null || lookup === false) {
-				loadEnd(pr, untrack(value));
-				return;
-			}
-			if (Transition && pr) Transition.promises.delete(pr);
-			let error;
-			const p = initP !== NO_INIT ? initP : untrack(() => {
-				try {
-					return fetcher(lookup, {
-						value: value(),
-						refetching
-					});
-				} catch (fetcherError) {
-					error = fetcherError;
-				}
-			});
-			if (error !== void 0) {
-				loadEnd(pr, void 0, castError(error), lookup);
-				return;
-			} else if (!isPromise(p)) {
-				loadEnd(pr, p, void 0, lookup);
-				return p;
-			}
-			pr = p;
-			if ("v" in p) {
-				if (p.s === 1) loadEnd(pr, p.v, void 0, lookup);
-				else loadEnd(pr, void 0, castError(p.v), lookup);
-				return p;
-			}
-			scheduled = true;
-			queueMicrotask(() => scheduled = false);
-			runUpdates(() => {
-				setState(resolved ? "refreshing" : "pending");
-				trigger();
-			}, false);
-			return p.then((v) => loadEnd(p, v, void 0, lookup), (e) => loadEnd(p, void 0, castError(e), lookup));
-		}
-		Object.defineProperties(read, {
-			state: { get: () => state() },
-			error: { get: () => error() },
-			loading: { get() {
-				const s = state();
-				return s === "pending" || s === "refreshing";
-			} },
-			latest: { get() {
-				if (!resolved) return read();
-				const err = error();
-				if (err && !pr) throw err;
-				return value();
-			} }
-		});
-		let owner = Owner;
-		if (dynamic) createComputed(() => (owner = Owner, load(false)));
-		else load(false);
-		return [read, {
-			refetch: (info) => runWithOwner(owner, () => load(info)),
-			mutate: setValue
-		}];
-	}
-	function batch(fn) {
-		return runUpdates(fn, false);
-	}
-	function untrack(fn) {
-		if (!ExternalSourceConfig && Listener === null) return fn();
-		const listener = Listener;
-		Listener = null;
-		try {
-			if (ExternalSourceConfig) return ExternalSourceConfig.untrack(fn);
-			return fn();
-		} finally {
-			Listener = listener;
-		}
-	}
-	function on(deps, fn, options) {
-		const isArray = Array.isArray(deps);
-		let prevInput;
-		let defer = options && options.defer;
-		return (prevValue) => {
-			let input;
-			if (isArray) {
-				input = Array(deps.length);
-				for (let i = 0; i < deps.length; i++) input[i] = deps[i]();
-			} else input = deps();
-			if (defer) {
-				defer = false;
-				return prevValue;
-			}
-			const result = untrack(() => fn(input, prevInput, prevValue));
-			prevInput = input;
-			return result;
-		};
-	}
-	function onMount(fn) {
-		createEffect(() => untrack(fn));
-	}
-	function onCleanup(fn) {
-		if (Owner === null);
-		else if (Owner.cleanups === null) Owner.cleanups = [fn];
-		else Owner.cleanups.push(fn);
-		return fn;
-	}
-	function getListener() {
-		return Listener;
-	}
-	function runWithOwner(o, fn) {
-		const prev = Owner;
-		const prevListener = Listener;
-		Owner = o;
-		Listener = null;
-		try {
-			return runUpdates(fn, true);
-		} catch (err) {
-			handleError(err);
-		} finally {
-			Owner = prev;
-			Listener = prevListener;
-		}
-	}
-	function startTransition(fn) {
-		if (Transition && Transition.running) {
-			fn();
-			return Transition.done;
-		}
-		const l = Listener;
-		const o = Owner;
-		return Promise.resolve().then(() => {
-			Listener = l;
-			Owner = o;
-			let t;
-			if (Scheduler || SuspenseContext) {
-				t = Transition || (Transition = {
-					sources: new Set(),
-					effects: [],
-					promises: new Set(),
-					disposed: new Set(),
-					queue: new Set(),
-					running: true
-				});
-				t.done || (t.done = new Promise((res) => t.resolve = res));
-				t.running = true;
-			}
-			runUpdates(fn, false);
-			Listener = Owner = null;
-			return t ? t.done : void 0;
-		});
-	}
-	var [transPending, setTransPending] = createSignal(false);
-	function useContext(context) {
-		let value;
-		return Owner && Owner.context && (value = Owner.context[context.id]) !== void 0 ? value : context.defaultValue;
-	}
-	function children(fn) {
-		const children = createMemo(fn);
-		const memo = createMemo(() => resolveChildren(children()));
-		memo.toArray = () => {
-			const c = memo();
-			return Array.isArray(c) ? c : c != null ? [c] : [];
-		};
-		return memo;
-	}
-	var SuspenseContext;
-	function repairObserverSlots(source) {
-		source.observerSlots = source.observers.map((observer, slot) => {
-			const sources = observer.sources;
-			if (!sources) return -1;
-			for (let i = sources.length - 1; i >= 0; i--) if (sources[i] === source && observer.sourceSlots && observer.sourceSlots[i] === slot) return i;
-			return sources.lastIndexOf(source);
-		});
-	}
-	function readSignal() {
-		const runningTransition = Transition && Transition.running;
-		if (this.sources && (runningTransition ? this.tState : this.state)) {
-			if ((runningTransition ? this.tState : this.state) === STALE) updateComputation(this);
-			else {
-				const updates = Updates;
-				Updates = null;
-				runUpdates(() => lookUpstream(this), false);
-				Updates = updates;
-			}
-		}
-		if (Listener) {
-			const observers = this.observers;
-			if (!observers || observers[observers.length - 1] !== Listener) {
-				const sSlot = observers ? observers.length : 0;
-				if (!Listener.sources) {
-					const sources = [this];
-					const sourceSlots = [sSlot];
-					Listener.sources = sources;
-					Listener.sourceSlots = sourceSlots;
-				} else {
-					Listener.sources.push(this);
-					Listener.sourceSlots.push(sSlot);
-				}
-				if (!observers) {
-					const newObservers = [Listener];
-					const newObserverSlots = [Listener.sources.length - 1];
-					this.observers = newObservers;
-					this.observerSlots = newObserverSlots;
-				} else {
-					if (!this.observerSlots || this.observerSlots.length !== observers.length) repairObserverSlots(this);
-					observers.push(Listener);
-					this.observerSlots.push(Listener.sources.length - 1);
-				}
-			}
-		}
-		if (runningTransition && Transition.sources.has(this)) return this.tValue;
-		return this.value;
-	}
-	function writeSignal(node, value, isComp) {
-		let current = Transition && Transition.running && Transition.sources.has(node) ? node.tValue : node.value;
-		if (!node.comparator || !node.comparator(current, value)) {
-			if (Transition) {
-				const TransitionRunning = Transition.running;
-				if (TransitionRunning || !isComp && Transition.sources.has(node)) {
-					Transition.sources.add(node);
-					node.tValue = value;
-				}
-				if (!TransitionRunning) node.value = value;
-			} else node.value = value;
-			if (node.observers && node.observers.length) runUpdates(() => {
-				for (let i = 0; i < node.observers.length; i += 1) {
-					const o = node.observers[i];
-					const TransitionRunning = Transition && Transition.running;
-					if (TransitionRunning && Transition.disposed.has(o)) continue;
-					if (TransitionRunning ? !o.tState : !o.state) {
-						if (o.pure) Updates.push(o);
-						else Effects.push(o);
-						if (o.observers) markDownstream(o);
-					}
-					if (!TransitionRunning) o.state = STALE;
-					else o.tState = STALE;
-				}
-				if (Updates.length > 1e6) {
-					Updates = [];
-					throw new Error();
-				}
-			}, false);
-		}
-		return value;
-	}
-	function updateComputation(node) {
-		if (!node.fn) return;
-		cleanNode(node, true);
-		const time = ExecCount;
-		runComputation(node, Transition && Transition.running && Transition.sources.has(node) ? node.tValue : node.value, time);
-		if (Transition && !Transition.running && Transition.sources.has(node)) queueMicrotask(() => {
-			runUpdates(() => {
-				Transition && (Transition.running = true);
-				Listener = Owner = node;
-				runComputation(node, node.tValue, time);
-				Listener = Owner = null;
-			}, false);
-		});
-	}
-	function runComputation(node, value, time) {
-		let nextValue;
-		const owner = Owner, listener = Listener;
-		Listener = Owner = node;
-		try {
-			nextValue = node.fn(value);
-		} catch (err) {
-			if (node.pure) {
-				if (Transition && Transition.running) {
-					node.tState = STALE;
-					node.tOwned && node.tOwned.forEach((n) => cleanNode(n));
-					node.tOwned = void 0;
-				} else {
-					node.state = STALE;
-					node.owned && node.owned.forEach((n) => cleanNode(n));
-					node.owned = null;
-				}
-			}
-			node.updatedAt = time + 1;
-			return handleError(err);
-		} finally {
-			Listener = listener;
-			Owner = owner;
-		}
-		if (!node.updatedAt || node.updatedAt <= time) {
-			if (node.updatedAt != null && "observers" in node) writeSignal(node, nextValue, true);
-			else if (Transition && Transition.running && node.pure) {
-				if (!Transition.sources.has(node)) node.value = nextValue;
-				Transition.sources.add(node);
-				node.tValue = nextValue;
-			} else node.value = nextValue;
-			node.updatedAt = time;
-		}
-	}
-	function createComputation(fn, init, pure, state = STALE, options) {
-		const c = {
-			fn,
-			state,
-			updatedAt: null,
-			owned: null,
-			sources: null,
-			sourceSlots: null,
-			cleanups: null,
-			value: init,
-			owner: Owner,
-			context: Owner ? Owner.context : null,
-			pure
-		};
-		if (Transition && Transition.running) {
-			c.state = 0;
-			c.tState = state;
-		}
-		if (Owner === null);
-		else if (Owner !== UNOWNED) {
-			if (Transition && Transition.running && Owner.pure) {
-				if (!Owner.tOwned) Owner.tOwned = [c];
-				else Owner.tOwned.push(c);
-			} else if (!Owner.owned) Owner.owned = [c];
-			else Owner.owned.push(c);
-		}
-		if (ExternalSourceConfig && c.fn) {
-			const sourceFn = c.fn;
-			const [track, trigger] = createSignal(void 0, { equals: false });
-			const ordinary = ExternalSourceConfig.factory(sourceFn, trigger);
-			onCleanup(() => ordinary.dispose());
-			let inTransition;
-			let trackedOrdinary = false;
-			const triggerInTransition = () => startTransition(trigger).then(() => {
-				if (inTransition) {
-					inTransition.dispose();
-					inTransition = void 0;
-					if (!trackedOrdinary) trigger();
-				}
-			});
-			c.fn = (x) => {
-				track();
-				if (Transition && Transition.running) {
-					if (!inTransition) inTransition = ExternalSourceConfig.factory(sourceFn, triggerInTransition);
-					return inTransition.track(x);
-				}
-				trackedOrdinary = true;
-				return ordinary.track(x);
-			};
-		}
-		return c;
-	}
-	function runTop(node) {
-		const runningTransition = Transition && Transition.running;
-		if ((runningTransition ? node.tState : node.state) === 0) return;
-		if ((runningTransition ? node.tState : node.state) === PENDING) return lookUpstream(node);
-		if (node.suspense && untrack(node.suspense.inFallback)) return node.suspense.effects.push(node);
-		const ancestors = [node];
-		while ((node = node.owner) && (!node.updatedAt || node.updatedAt < ExecCount)) {
-			if (runningTransition && Transition.disposed.has(node)) return;
-			if (runningTransition ? node.tState : node.state) ancestors.push(node);
-		}
-		for (let i = ancestors.length - 1; i >= 0; i--) {
-			node = ancestors[i];
-			if (runningTransition) {
-				let top = node, prev = ancestors[i + 1];
-				while ((top = top.owner) && top !== prev) if (Transition.disposed.has(top)) return;
-			}
-			if ((runningTransition ? node.tState : node.state) === STALE) updateComputation(node);
-			else if ((runningTransition ? node.tState : node.state) === PENDING) {
-				const updates = Updates;
-				Updates = null;
-				runUpdates(() => lookUpstream(node, ancestors[0]), false);
-				Updates = updates;
-			}
-		}
-	}
-	function runUpdates(fn, init) {
-		if (Updates) return fn();
-		let wait = false;
-		if (!init) Updates = [];
-		if (Effects) wait = true;
-		else Effects = [];
-		ExecCount++;
-		try {
-			const res = fn();
-			completeUpdates(wait);
-			return res;
-		} catch (err) {
-			if (!wait) Effects = null;
-			Updates = null;
-			handleError(err);
-		}
-	}
-	function completeUpdates(wait) {
-		if (Updates) {
-			if (Scheduler && Transition && Transition.running) scheduleQueue(Updates);
-			else runQueue(Updates);
-			Updates = null;
-		}
-		if (wait) return;
-		let res;
-		if (Transition) {
-			if (!Transition.promises.size && !Transition.queue.size) {
-				const sources = Transition.sources;
-				const disposed = Transition.disposed;
-				Effects.push.apply(Effects, Transition.effects);
-				res = Transition.resolve;
-				for (const e of Effects) {
-					"tState" in e && (e.state = e.tState);
-					delete e.tState;
-				}
-				Transition = null;
-				runUpdates(() => {
-					for (const d of disposed) cleanNode(d);
-					for (const v of sources) {
-						v.value = v.tValue;
-						if (v.owned) for (let i = 0, len = v.owned.length; i < len; i++) cleanNode(v.owned[i]);
-						if (v.tOwned) v.owned = v.tOwned;
-						delete v.tValue;
-						delete v.tOwned;
-						v.tState = 0;
-					}
-					setTransPending(false);
-				}, false);
-			} else if (Transition.running) {
-				Transition.running = false;
-				Transition.effects.push.apply(Transition.effects, Effects);
-				Effects = null;
-				setTransPending(true);
-				return;
-			}
-		}
-		const e = Effects;
-		Effects = null;
-		if (e.length) runUpdates(() => runEffects(e), false);
-		if (res) res();
-	}
-	function runQueue(queue) {
-		for (let i = 0; i < queue.length; i++) runTop(queue[i]);
-	}
-	function scheduleQueue(queue) {
-		for (let i = 0; i < queue.length; i++) {
-			const item = queue[i];
-			const tasks = Transition.queue;
-			if (!tasks.has(item)) {
-				tasks.add(item);
-				Scheduler(() => {
-					tasks.delete(item);
-					runUpdates(() => {
-						Transition.running = true;
-						runTop(item);
-					}, false);
-					Transition && (Transition.running = false);
-				});
-			}
-		}
-	}
-	function runUserEffects(queue) {
-		let i, userLength = 0;
-		for (i = 0; i < queue.length; i++) {
-			const e = queue[i];
-			if (!e.user) runTop(e);
-			else queue[userLength++] = e;
-		}
-		if (sharedConfig.context) {
-			if (sharedConfig.count) {
-				sharedConfig.effects || (sharedConfig.effects = []);
-				sharedConfig.effects.push(...queue.slice(0, userLength));
-				return;
-			}
-			setHydrateContext();
-		}
-		if (sharedConfig.effects && (sharedConfig.done || !sharedConfig.count)) {
-			queue = [...sharedConfig.effects, ...queue];
-			userLength += sharedConfig.effects.length;
-			delete sharedConfig.effects;
-		}
-		for (i = 0; i < userLength; i++) runTop(queue[i]);
-	}
-	function lookUpstream(node, ignore) {
-		const runningTransition = Transition && Transition.running;
-		if (runningTransition) node.tState = 0;
-		else node.state = 0;
-		for (let i = 0; i < node.sources.length; i += 1) {
-			const source = node.sources[i];
-			if (source.sources) {
-				const state = runningTransition ? source.tState : source.state;
-				if (state === STALE) {
-					if (source !== ignore && (!source.updatedAt || source.updatedAt < ExecCount)) runTop(source);
-				} else if (state === PENDING) lookUpstream(source, ignore);
-			}
-		}
-	}
-	function markDownstream(node) {
-		const runningTransition = Transition && Transition.running;
-		for (let i = 0; i < node.observers.length; i += 1) {
-			const o = node.observers[i];
-			if (runningTransition ? !o.tState : !o.state) {
-				if (runningTransition) o.tState = PENDING;
-				else o.state = PENDING;
-				if (o.pure) Updates.push(o);
-				else Effects.push(o);
-				o.observers && markDownstream(o);
-			}
-		}
-	}
-	function releaseTransitionSource(node) {
-		if (Transition && Transition.sources.has(node)) {
-			Transition.sources.delete(node);
-			delete node.tValue;
-		}
-	}
-	function cleanNode(node, recompute) {
-		let i;
-		if (node.sources) while (node.sources.length) {
-			const source = node.sources.pop(), index = node.sourceSlots.pop(), obs = source.observers;
-			if (obs && obs.length) {
-				if (!source.observerSlots || source.observerSlots.length !== obs.length) repairObserverSlots(source);
-				const n = obs.pop(), s = source.observerSlots.pop();
-				if (index < obs.length) {
-					n.sourceSlots[s] = index;
-					obs[index] = n;
-					source.observerSlots[index] = s;
-				}
-			}
-			if (!recompute && (!obs || !obs.length) && Transition) releaseTransitionSource(source);
-		}
-		if (node.tOwned) {
-			for (i = node.tOwned.length - 1; i >= 0; i--) cleanNode(node.tOwned[i]);
-			delete node.tOwned;
-		}
-		if (Transition && Transition.running && node.pure) reset(node, true);
-		else if (node.owned) {
-			for (i = node.owned.length - 1; i >= 0; i--) cleanNode(node.owned[i]);
-			node.owned = null;
-		}
-		if (!recompute) releaseTransitionSource(node);
-		if (node.cleanups) {
-			for (i = node.cleanups.length - 1; i >= 0; i--) node.cleanups[i]();
-			node.cleanups = null;
-		}
-		if (Transition && Transition.running) node.tState = 0;
-		else node.state = 0;
-	}
-	function reset(node, top) {
-		if (!top) {
-			node.tState = 0;
-			Transition.disposed.add(node);
-			releaseTransitionSource(node);
-		}
-		if (node.owned) for (let i = 0; i < node.owned.length; i++) reset(node.owned[i]);
-	}
-	function castError(err) {
-		if (err instanceof Error) return err;
-		return new Error(typeof err === "string" ? err : "Unknown error", { cause: err });
-	}
-	function runErrors(err, fns, owner) {
-		try {
-			for (const f of fns) f(err);
-		} catch (e) {
-			handleError(e, owner && owner.owner || null);
-		}
-	}
-	function handleError(err, owner = Owner) {
-		const fns = ERROR && owner && owner.context && owner.context[ERROR];
-		const error = castError(err);
-		if (!fns) throw error;
-		if (Effects) Effects.push({
-			fn() {
-				runErrors(error, fns, owner);
-			},
-			state: STALE
-		});
-		else runErrors(error, fns, owner);
-	}
-	function resolveChildren(children) {
-		if (typeof children === "function" && !children.length) return resolveChildren(children());
-		if (Array.isArray(children)) {
-			const results = [];
-			for (let i = 0; i < children.length; i++) {
-				const result = resolveChildren(children[i]);
-				if (Array.isArray(result)) {
-					if (result.length < 32768) results.push.apply(results, result);
-					else for (let j = 0; j < result.length; j++) results.push(result[j]);
-				} else results.push(result);
-			}
-			return results;
-		}
-		return children;
-	}
-	var FALLBACK = Symbol("fallback");
-	function dispose(d) {
-		for (let i = 0; i < d.length; i++) d[i]();
-	}
-	function mapArray(list, mapFn, options = {}) {
-		let items = [], mapped = [], disposers = [], len = 0, indexes = mapFn.length > 1 ? [] : null;
-		onCleanup(() => dispose(disposers));
-		return () => {
-			let newItems = list() || [], newLen = newItems.length, i, j;
-			newItems[$TRACK];
-			return untrack(() => {
-				let newIndices, newIndicesNext, temp, tempdisposers, tempIndexes, start, end, newEnd, item;
-				if (newLen === 0) {
-					if (len !== 0) {
-						dispose(disposers);
-						disposers = [];
-						items = [];
-						mapped = [];
-						len = 0;
-						indexes && (indexes = []);
-					}
-					if (options.fallback) {
-						items = [FALLBACK];
-						mapped[0] = createRoot((disposer) => {
-							disposers[0] = disposer;
-							return options.fallback();
-						});
-						len = 1;
-					}
-				} else if (len === 0) {
-					mapped = new Array(newLen);
-					for (j = 0; j < newLen; j++) {
-						items[j] = newItems[j];
-						mapped[j] = createRoot(mapper);
-					}
-					len = newLen;
-				} else {
-					temp = new Array(newLen);
-					tempdisposers = new Array(newLen);
-					indexes && (tempIndexes = new Array(newLen));
-					for (start = 0, end = Math.min(len, newLen); start < end && items[start] === newItems[start]; start++);
-					for (end = len - 1, newEnd = newLen - 1; end >= start && newEnd >= start && items[end] === newItems[newEnd]; end--, newEnd--) {
-						temp[newEnd] = mapped[end];
-						tempdisposers[newEnd] = disposers[end];
-						indexes && (tempIndexes[newEnd] = indexes[end]);
-					}
-					newIndices = new Map();
-					newIndicesNext = new Array(newEnd + 1);
-					for (j = newEnd; j >= start; j--) {
-						item = newItems[j];
-						i = newIndices.get(item);
-						newIndicesNext[j] = i === void 0 ? -1 : i;
-						newIndices.set(item, j);
-					}
-					for (i = start; i <= end; i++) {
-						item = items[i];
-						j = newIndices.get(item);
-						if (j !== void 0 && j !== -1) {
-							temp[j] = mapped[i];
-							tempdisposers[j] = disposers[i];
-							indexes && (tempIndexes[j] = indexes[i]);
-							j = newIndicesNext[j];
-							newIndices.set(item, j);
-						} else disposers[i]();
-					}
-					for (j = start; j < newLen; j++) if (j in temp) {
-						mapped[j] = temp[j];
-						disposers[j] = tempdisposers[j];
-						if (indexes) {
-							indexes[j] = tempIndexes[j];
-							indexes[j](j);
-						}
-					} else mapped[j] = createRoot(mapper);
-					mapped = mapped.slice(0, len = newLen);
-					items = newItems.slice(0);
-				}
-				return mapped;
-			});
-			function mapper(disposer) {
-				disposers[j] = disposer;
-				if (indexes) {
-					const [s, set] = createSignal(j);
-					indexes[j] = set;
-					return mapFn(newItems[j], s);
-				}
-				return mapFn(newItems[j]);
-			}
-		};
-	}
-	function indexArray(list, mapFn, options = {}) {
-		let items = [], mapped = [], disposers = [], signals = [], len = 0, i;
-		onCleanup(() => dispose(disposers));
-		return () => {
-			const newItems = list() || [], newLen = newItems.length;
-			newItems[$TRACK];
-			return untrack(() => {
-				if (newLen === 0) {
-					if (len !== 0) {
-						dispose(disposers);
-						disposers = [];
-						items = [];
-						mapped = [];
-						len = 0;
-						signals = [];
-					}
-					if (options.fallback) {
-						items = [FALLBACK];
-						mapped[0] = createRoot((disposer) => {
-							disposers[0] = disposer;
-							return options.fallback();
-						});
-						len = 1;
-					}
-					return mapped;
-				}
-				if (items[0] === FALLBACK) {
-					disposers[0]();
-					disposers = [];
-					items = [];
-					mapped = [];
-					len = 0;
-				}
-				for (i = 0; i < newLen; i++) if (i < items.length && items[i] !== newItems[i]) signals[i](() => newItems[i]);
-				else if (i >= items.length) mapped[i] = createRoot(mapper);
-				for (; i < items.length; i++) disposers[i]();
-				len = signals.length = disposers.length = newLen;
-				items = newItems.slice(0);
-				return mapped = mapped.slice(0, len);
-			});
-			function mapper(disposer) {
-				disposers[i] = disposer;
-				const [s, set] = createSignal(newItems[i]);
-				signals[i] = set;
-				return mapFn(s, i);
-			}
-		};
-	}
-	var hydrationEnabled = false;
-	function createComponent$1(Comp, props) {
-		if (hydrationEnabled) {
-			if (sharedConfig.context) {
-				const c = sharedConfig.context;
-				setHydrateContext(nextHydrateContext());
-				const r = untrack(() => Comp(props || {}));
-				setHydrateContext(c);
-				return r;
-			}
-		}
-		return untrack(() => Comp(props || {}));
-	}
-	function trueFn() {
-		return true;
-	}
-	var propTraps = {
-		get(_, property, receiver) {
-			if (property === $PROXY) return receiver;
-			return _.get(property);
-		},
-		has(_, property) {
-			if (property === $PROXY) return true;
-			return _.has(property);
-		},
-		set: trueFn,
-		deleteProperty: trueFn,
-		getOwnPropertyDescriptor(_, property) {
-			return {
-				configurable: true,
-				enumerable: true,
-				get() {
-					return _.get(property);
-				},
-				set: trueFn,
-				deleteProperty: trueFn
-			};
-		},
-		ownKeys(_) {
-			return _.keys();
-		}
-	};
-	function resolveSource(s) {
-		return !(s = typeof s === "function" ? s() : s) ? {} : s;
-	}
-	function resolveSources() {
-		for (let i = 0, length = this.length; i < length; ++i) {
-			const v = this[i]();
-			if (v !== void 0) return v;
-		}
-	}
-	function mergeProps$1(...sources) {
-		let proxy = false;
-		for (let i = 0; i < sources.length; i++) {
-			const s = sources[i];
-			proxy = proxy || !!s && $PROXY in s;
-			sources[i] = typeof s === "function" ? (proxy = true, createMemo(s)) : s;
-		}
-		if (SUPPORTS_PROXY && proxy) return new Proxy({
-			get(property) {
-				for (let i = sources.length - 1; i >= 0; i--) {
-					const v = resolveSource(sources[i])[property];
-					if (v !== void 0) return v;
-				}
-			},
-			has(property) {
-				for (let i = sources.length - 1; i >= 0; i--) if (property in resolveSource(sources[i])) return true;
-				return false;
-			},
-			keys() {
-				const keys = [];
-				for (let i = 0; i < sources.length; i++) keys.push(...Object.keys(resolveSource(sources[i])));
-				return [...new Set(keys)];
-			}
-		}, propTraps);
-		const sourcesMap = {};
-		const defined = Object.create(null);
-		for (let i = sources.length - 1; i >= 0; i--) {
-			const source = sources[i];
-			if (!source) continue;
-			const sourceKeys = Object.getOwnPropertyNames(source);
-			for (let i = sourceKeys.length - 1; i >= 0; i--) {
-				const key = sourceKeys[i];
-				if (key === "__proto__" || key === "constructor") continue;
-				const desc = Object.getOwnPropertyDescriptor(source, key);
-				if (!defined[key]) defined[key] = desc.get ? {
-					enumerable: true,
-					configurable: true,
-					get: resolveSources.bind(sourcesMap[key] = [desc.get.bind(source)])
-				} : desc.value !== void 0 ? desc : void 0;
-				else {
-					const sources = sourcesMap[key];
-					if (sources) {
-						if (desc.get) sources.push(desc.get.bind(source));
-						else if (desc.value !== void 0) sources.push(() => desc.value);
-					}
-				}
-			}
-		}
-		const target = {};
-		const definedKeys = Object.keys(defined);
-		for (let i = definedKeys.length - 1; i >= 0; i--) {
-			const key = definedKeys[i], desc = defined[key];
-			if (desc && desc.get) Object.defineProperty(target, key, desc);
-			else target[key] = desc ? desc.value : void 0;
-		}
-		return target;
-	}
-	function splitProps(props, ...keys) {
-		const len = keys.length;
-		if (SUPPORTS_PROXY && $PROXY in props) {
-			const blocked = len > 1 ? keys.flat() : keys[0];
-			const claimed = new Set();
-			const res = keys.map((k) => {
-				const owned = k.filter((property) => !claimed.has(property) && (claimed.add(property), true));
-				return new Proxy({
-					get(property) {
-						return owned.includes(property) ? props[property] : void 0;
-					},
-					has(property) {
-						return owned.includes(property) && property in props;
-					},
-					keys() {
-						return owned.filter((property) => property in props);
-					}
-				}, propTraps);
-			});
-			res.push(new Proxy({
-				get(property) {
-					return blocked.includes(property) ? void 0 : props[property];
-				},
-				has(property) {
-					return blocked.includes(property) ? false : property in props;
-				},
-				keys() {
-					return Object.keys(props).filter((k) => !blocked.includes(k));
-				}
-			}, propTraps));
-			return res;
-		}
-		const objects = [];
-		for (let i = 0; i <= len; i++) objects[i] = {};
-		for (const propName of Object.getOwnPropertyNames(props)) {
-			let keyIndex = len;
-			for (let i = 0; i < keys.length; i++) if (keys[i].includes(propName)) {
-				keyIndex = i;
-				break;
-			}
-			const desc = Object.getOwnPropertyDescriptor(props, propName);
-			!desc.get && !desc.set && desc.enumerable && desc.writable && desc.configurable ? objects[keyIndex][propName] = desc.value : Object.defineProperty(objects[keyIndex], propName, desc);
-		}
-		return objects;
-	}
-	var counter = 0;
-	function createUniqueId() {
-		return sharedConfig.context ? sharedConfig.getNextContextId() : `cl-${counter++}`;
-	}
-	var narrowedError = (name) => `Stale read from <${name}>.`;
-	function For(props) {
-		const fallback = "fallback" in props && { fallback: () => props.fallback };
-		return createMemo(mapArray(() => props.each, props.children, fallback || void 0));
-	}
-	function Index(props) {
-		const fallback = "fallback" in props && { fallback: () => props.fallback };
-		return createMemo(indexArray(() => props.each, props.children, fallback || void 0));
-	}
-	function Show(props) {
-		const keyed = props.keyed;
-		const conditionValue = createMemo(() => props.when, void 0, void 0);
-		const condition = keyed ? conditionValue : createMemo(conditionValue, void 0, { equals: (a, b) => !a === !b });
-		return createMemo(() => {
-			const c = condition();
-			if (c) {
-				const child = props.children;
-				return typeof child === "function" && child.length > 0 ? untrack(() => child(keyed ? c : () => {
-					if (!untrack(condition)) throw narrowedError("Show");
-					return conditionValue();
-				})) : child;
-			}
-			return props.fallback;
-		}, void 0, void 0);
-	}
-	function Switch$1(props) {
-		const chs = children(() => props.children);
-		const switchFunc = createMemo(() => {
-			const ch = chs();
-			const mps = Array.isArray(ch) ? ch : [ch];
-			let func = () => void 0;
-			for (let i = 0; i < mps.length; i++) {
-				const index = i;
-				const mp = mps[i];
-				const prevFunc = func;
-				const conditionValue = createMemo(() => prevFunc() ? void 0 : mp.when, void 0, void 0);
-				const condition = mp.keyed ? conditionValue : createMemo(conditionValue, void 0, { equals: (a, b) => !a === !b });
-				func = () => prevFunc() || (condition() ? [
-					index,
-					conditionValue,
-					mp
-				] : void 0);
-			}
-			return func;
-		});
-		return createMemo(() => {
-			const sel = switchFunc()();
-			if (!sel) return props.fallback;
-			const [index, conditionValue, mp] = sel;
-			const child = mp.children;
-			return typeof child === "function" && child.length > 0 ? untrack(() => child(mp.keyed ? conditionValue() : () => {
-				if (untrack(switchFunc)()?.[0] !== index) throw narrowedError("Match");
-				return conditionValue();
-			})) : child;
-		}, void 0, void 0);
-	}
-	function Match(props) {
-		return props;
-	}
-	// node_modules/solid-js/store/dist/store.js
-	var $RAW = Symbol("store-raw");
-	var $NODE = Symbol("store-node");
-	var $HAS = Symbol("store-has");
-	var $SELF = Symbol("store-self");
-	function wrap$1(value) {
-		let p = value[$PROXY];
-		if (!p) {
-			Object.defineProperty(value, $PROXY, { value: p = new Proxy(value, proxyTraps$1) });
-			if (!Array.isArray(value)) {
-				const keys = Object.keys(value), desc = Object.getOwnPropertyDescriptors(value), proto = Object.getPrototypeOf(value);
-				const isClass = proto !== null && value !== null && typeof value === "object" && !Array.isArray(value) && proto !== Object.prototype;
-				if (isClass) {
-					const descriptors = Object.getOwnPropertyDescriptors(proto);
-					keys.push(...Object.keys(descriptors));
-					Object.assign(desc, descriptors);
-				}
-				for (let i = 0, l = keys.length; i < l; i++) {
-					const prop = keys[i];
-					if (isClass && prop === "constructor") continue;
-					if (desc[prop].get) Object.defineProperty(value, prop, {
-						configurable: true,
-						enumerable: desc[prop].enumerable,
-						get: desc[prop].get.bind(p)
-					});
-				}
-			}
-		}
-		return p;
-	}
-	function isWrappable(obj) {
-		let proto;
-		return obj != null && typeof obj === "object" && (obj[$PROXY] || !(proto = Object.getPrototypeOf(obj)) || proto === Object.prototype || Array.isArray(obj));
-	}
-	function unwrap(item, set = new Set()) {
-		let result, unwrapped, v, prop;
-		if (result = item != null && item[$RAW]) return result;
-		if (!isWrappable(item) || set.has(item)) return item;
-		if (Array.isArray(item)) {
-			if (Object.isFrozen(item)) item = item.slice(0);
-			else set.add(item);
-			for (let i = 0, l = item.length; i < l; i++) {
-				v = item[i];
-				if ((unwrapped = unwrap(v, set)) !== v) item[i] = unwrapped;
-			}
-		} else {
-			if (Object.isFrozen(item)) item = Object.assign({}, item);
-			else set.add(item);
-			const keys = Object.keys(item), desc = Object.getOwnPropertyDescriptors(item);
-			for (let i = 0, l = keys.length; i < l; i++) {
-				prop = keys[i];
-				if (desc[prop].get) continue;
-				v = item[prop];
-				if ((unwrapped = unwrap(v, set)) !== v) item[prop] = unwrapped;
-			}
-		}
-		return item;
-	}
-	function getNodes(target, symbol) {
-		let nodes = target[symbol];
-		if (!nodes) Object.defineProperty(target, symbol, { value: nodes = Object.create(null) });
-		return nodes;
-	}
-	function getNode(nodes, property, value) {
-		if (nodes[property]) return nodes[property];
-		const [s, set] = createSignal(value, {
-			equals: false,
-			internal: true
-		});
-		s.$ = set;
-		return nodes[property] = s;
-	}
-	function proxyDescriptor$1(target, property) {
-		const desc = Reflect.getOwnPropertyDescriptor(target, property);
-		if (!desc || desc.get || !desc.configurable || property === $PROXY || property === $NODE) return desc;
-		delete desc.value;
-		delete desc.writable;
-		desc.get = () => target[$PROXY][property];
-		return desc;
-	}
-	function trackSelf(target) {
-		getListener() && getNode(getNodes(target, $NODE), $SELF)();
-	}
-	function ownKeys(target) {
-		trackSelf(target);
-		return Reflect.ownKeys(target);
-	}
-	var proxyTraps$1 = {
-		get(target, property, receiver) {
-			if (property === $RAW) return target;
-			if (property === $PROXY) return receiver;
-			if (property === $TRACK) {
-				trackSelf(target);
-				return receiver;
-			}
-			const nodes = getNodes(target, $NODE);
-			const tracked = nodes[property];
-			let value = tracked ? tracked() : target[property];
-			if (property === $NODE || property === $HAS || property === "__proto__") return value;
-			if (!tracked) {
-				const desc = Object.getOwnPropertyDescriptor(target, property);
-				if (getListener() && (typeof value !== "function" || Object.prototype.hasOwnProperty.call(target, property)) && !(desc && desc.get)) value = getNode(nodes, property, value)();
-			}
-			return isWrappable(value) ? wrap$1(value) : value;
-		},
-		has(target, property) {
-			if (property === $RAW || property === $PROXY || property === $TRACK || property === $NODE || property === $HAS || property === "__proto__") return true;
-			getListener() && getNode(getNodes(target, $HAS), property)();
-			return property in target;
-		},
-		set() {
-			return true;
-		},
-		deleteProperty() {
-			return true;
-		},
-		ownKeys,
-		getOwnPropertyDescriptor: proxyDescriptor$1
-	};
-	function setProperty$1(state, property, value, deleting = false) {
-		if (property === "__proto__") return;
-		if (!deleting && state[property] === value) return;
-		const prev = state[property], len = state.length;
-		if (value === void 0) {
-			delete state[property];
-			if (state[$HAS] && state[$HAS][property] && prev !== void 0) state[$HAS][property].$();
-		} else {
-			state[property] = value;
-			if (state[$HAS] && state[$HAS][property] && prev === void 0) state[$HAS][property].$();
-		}
-		let nodes = getNodes(state, $NODE), node;
-		if (node = getNode(nodes, property, prev)) node.$(() => value);
-		if (Array.isArray(state) && state.length !== len) {
-			for (let i = state.length; i < len; i++) (node = nodes[i]) && node.$();
-			(node = getNode(nodes, "length", len)) && node.$(state.length);
-		}
-		(node = nodes[$SELF]) && node.$();
-	}
-	function mergeStoreNode(state, value) {
-		const keys = Object.keys(value);
-		for (let i = 0; i < keys.length; i += 1) {
-			const key = keys[i];
-			if (isUnsafeKey$1(key)) continue;
-			setProperty$1(state, key, value[key]);
-		}
-	}
-	function isUnsafeKey$1(property) {
-		return property === "__proto__" || property === "constructor" || property === "prototype";
-	}
-	function updateArray(current, next) {
-		if (typeof next === "function") next = next(current);
-		next = unwrap(next);
-		if (Array.isArray(next)) {
-			if (current === next) return;
-			let i = 0, len = next.length;
-			for (; i < len; i++) {
-				const value = next[i];
-				if (current[i] !== value) setProperty$1(current, i, value);
-			}
-			setProperty$1(current, "length", len);
-		} else mergeStoreNode(current, next);
-	}
-	function updatePath(current, path, traversed = []) {
-		let part, prev = current;
-		if (path.length > 1) {
-			part = path.shift();
-			const partType = typeof part, isArray = Array.isArray(current);
-			if (partType === "string" && (part === "__proto__" || path.length > 1 && isUnsafeKey$1(part))) return;
-			if (Array.isArray(part)) {
-				for (let i = 0; i < part.length; i++) updatePath(current, [part[i]].concat(path), traversed);
-				return;
-			} else if (isArray && partType === "function") {
-				for (let i = 0; i < current.length; i++) if (part(current[i], i)) updatePath(current, [i].concat(path), traversed);
-				return;
-			} else if (isArray && partType === "object") {
-				const { from = 0, to = current.length - 1, by = 1 } = part;
-				for (let i = from; i <= to; i += by) updatePath(current, [i].concat(path), traversed);
-				return;
-			} else if (path.length > 1) {
-				updatePath(current[part], path, [part].concat(traversed));
-				return;
-			}
-			prev = current[part];
-			traversed = [part].concat(traversed);
-		}
-		let value = path[0];
-		if (typeof value === "function") {
-			value = value(prev, traversed);
-			if (value === prev) return;
-		}
-		if (part === void 0 && value == void 0) return;
-		value = unwrap(value);
-		if (part === void 0 || isWrappable(prev) && isWrappable(value) && !Array.isArray(value)) mergeStoreNode(prev, value);
-		else setProperty$1(current, part, value);
-	}
-	function createStore(...[store, options]) {
-		const unwrappedStore = unwrap(store || {});
-		const isArray = Array.isArray(unwrappedStore);
-		const wrappedStore = wrap$1(unwrappedStore);
-		function setStore(...args) {
-			batch(() => {
-				isArray && args.length === 1 ? updateArray(unwrappedStore, args[0]) : updatePath(unwrappedStore, args);
-			});
-		}
-		return [wrappedStore, setStore];
-	}
-	var producers = new WeakMap();
-	var setterTraps = {
-		get(target, property) {
-			if (property === $RAW) return target;
-			const value = target[property];
-			if (property === $PROXY || property === $TRACK || property === $NODE || property === $HAS || property === "__proto__") return value;
-			let proxy;
-			return isWrappable(value) ? producers.get(value) || (producers.set(value, proxy = new Proxy(value, setterTraps)), proxy) : value;
-		},
-		set(target, property, value) {
-			setProperty$1(target, property, unwrap(value));
-			return true;
-		},
-		deleteProperty(target, property) {
-			setProperty$1(target, property, void 0, true);
-			return true;
-		}
-	};
-	function produce(fn) {
-		return (state) => {
-			if (isWrappable(state)) {
-				let proxy;
-				if (!(proxy = producers.get(state))) producers.set(state, proxy = new Proxy(state, setterTraps));
-				fn(proxy);
-			}
-			return state;
-		};
-	}
 	// src/utils/account.ts
 	function hasAccountToken(account) {
 		return typeof account?.token === "string" && account.token.length > 0;
@@ -33604,7 +33791,7 @@ var vot = (function(exports) {
 	var STALE_ETA_BACKOFF_FACTOR = 1.5;
 	var STALE_ETA_MAX_DELAY_MS = 6e4;
 	var ETA_PROGRESS_RATIO = .25;
-	function clamp$1(value, min, max) {
+	function clamp(value, min, max) {
 		return Math.min(max, Math.max(min, value));
 	}
 	function toEtaSeconds(value) {
@@ -33615,14 +33802,14 @@ var vot = (function(exports) {
 		const jitter = 1 + (random() * 2 - 1) * JITTER_RATIO;
 		if (eta <= 0) {
 			const baseDelayMs = UNKNOWN_ETA_BASE_DELAY_MS * UNKNOWN_ETA_BACKOFF_FACTOR ** Math.max(0, retryAttempt);
-			return Math.round(clamp$1(baseDelayMs * jitter, MIN_POLL_DELAY_MS, UNKNOWN_ETA_MAX_DELAY_MS));
+			return Math.round(clamp(baseDelayMs * jitter, MIN_POLL_DELAY_MS, UNKNOWN_ETA_MAX_DELAY_MS));
 		}
 		const stale = Math.max(0, staleCount ?? (toEtaSeconds(previousRemainingTimeSeconds) === eta ? 1 : 0));
 		const etaDelayMs = eta * 1e3 * ETA_POLL_FRACTION;
 		const staleCapMs = Math.max(MIN_POLL_DELAY_MS, staleMaxDelayMs);
 		const backoffMs = stale > 0 ? Math.min(staleCapMs, MIN_POLL_DELAY_MS * STALE_ETA_BACKOFF_FACTOR ** stale) : 0;
-		if (etaDelayMs >= backoffMs) return Math.round(clamp$1(etaDelayMs * jitter, MIN_POLL_DELAY_MS, MAX_ETA_POLL_DELAY_MS));
-		return Math.round(clamp$1(backoffMs * jitter, MIN_POLL_DELAY_MS, staleCapMs));
+		if (etaDelayMs >= backoffMs) return Math.round(clamp(etaDelayMs * jitter, MIN_POLL_DELAY_MS, MAX_ETA_POLL_DELAY_MS));
+		return Math.round(clamp(backoffMs * jitter, MIN_POLL_DELAY_MS, staleCapMs));
 	}
 	function isTranslationEtaStale(previousEtaSeconds, etaSeconds, elapsedMs) {
 		if (etaSeconds > previousEtaSeconds) return false;
@@ -34560,7 +34747,8 @@ var vot = (function(exports) {
 		String.raw`\b0x[a-f0-9]{40}\b`,
 		String.raw`\b[13][a-km-zA-HJ-NP-Z1-9]{25,34}\b`,
 		String.raw`\b(?:bc1|tb1|bcrt1)[ac-hj-np-z02-9]{11,71}\b`,
-		String.raw`\b(?:-1|0):[a-f0-9]{64}\b`
+		String.raw`\b(?:-1|0):[a-f0-9]{64}\b`,
+		String.raw`\b(?:nano|xrb)_[13][13-9a-km-uw-z]{59}\b`
 	].join("|"), "giu");
 	var NOISE_CHARACTER_FILTER = /[\p{N}\p{P}\p{S}]+/gu;
 	var WHITESPACE_FILTER = /\s+/g;
@@ -34575,53 +34763,6 @@ var vot = (function(exports) {
 		const cleaned = raw.normalize("NFKC").replace(REMOVABLE_TOKEN_FILTER, " ").replace(NOISE_CHARACTER_FILTER, " ").replace(WHITESPACE_FILTER, " ").trim();
 		if (!LETTER_FILTER.test(cleaned)) return "";
 		return trimToMaxLength(cleaned, MAX_TEXT_LENGTH);
-	}
-	// src/utils/number.ts
-	function clamp(value, min = 0, max = 100) {
-		if (Number.isNaN(value) || max < min) return min;
-		return Math.min(Math.max(value, min), max);
-	}
-	// src/utils/volume.ts
-	var VIDEO_VOLUME_MIN_PERCENT = 0;
-	var VIDEO_VOLUME_MAX_PERCENT = 100;
-	var VIDEO_VOLUME_STEP_01 = .01;
-	var EPS = 1e-6;
-	function clampInt(value, min, max) {
-		return Math.trunc(clamp(value, min, max));
-	}
-	function clampPercentInt(value, min = VIDEO_VOLUME_MIN_PERCENT, max = VIDEO_VOLUME_MAX_PERCENT) {
-		if (!Number.isFinite(value)) return min;
-		return clampInt(Math.round(value), min, max);
-	}
-	function volume01ToPercent(volume01) {
-		return Math.round(clamp(volume01, 0, 1) * 100);
-	}
-	function quantizeToStep(value, step, direction) {
-		if (!Number.isFinite(value)) return value;
-		if (!Number.isFinite(step) || step <= 0) return value;
-		const inv = 1 / step;
-		const scaled = value * inv;
-		switch (direction) {
-			case "down": return Math.floor(scaled + EPS) / inv;
-			case "up": return Math.ceil(scaled - EPS) / inv;
-			default: return Math.round(scaled) / inv;
-		}
-	}
-	function snapVolume01(volume01, direction = "nearest", step = VIDEO_VOLUME_STEP_01) {
-		return clamp(quantizeToStep(clamp(volume01, 0, 1), step, direction), 0, 1);
-	}
-	function snapVolume01Towards(next, current, desired, step = VIDEO_VOLUME_STEP_01) {
-		const cur = clamp(current, 0, 1);
-		const des = clamp(desired, 0, 1);
-		if (des < cur) {
-			const q = snapVolume01(next, "down", step);
-			return Math.max(des, q);
-		}
-		if (des > cur) {
-			const q = snapVolume01(next, "up", step);
-			return Math.min(des, q);
-		}
-		return snapVolume01(next, "nearest", step);
 	}
 	// src/videoHandler/modules/proxyShared.ts
 	var AUDIO_SOURCE_PREFIX = "https://vtrans.s3-private.mds.yandex.net/tts/prod/";
@@ -34686,30 +34827,6 @@ var vot = (function(exports) {
 	}
 	function proxifyYandexSubtitlesUrl(subtitlesUrl, config) {
 		return proxifyUrl(subtitlesUrl, config, SUBTITLE_SOURCE_PREFIX, SUBTITLE_PROXY_PATH_PREFIX);
-	}
-	// src/core/hostPolicies.ts
-	var EXTERNAL_VOLUME_HOSTS = new Set(["youtube", "googledrive"]);
-	var YOUTUBE_LIKE_HOSTS = EXTERNAL_VOLUME_HOSTS;
-	var MUTE_SYNC_DISABLED_HOSTS = new Set(["rutube", "ok"]);
-	var TRANSLATION_DOWNLOAD_HOSTS = new Set([
-		"youtube",
-		"invidious",
-		"piped"
-	]);
-	function isExternalVolumeHost(host) {
-		return EXTERNAL_VOLUME_HOSTS.has(host);
-	}
-	function isYouTubeLikeHost(host) {
-		return YOUTUBE_LIKE_HOSTS.has(host);
-	}
-	function isMuteSyncDisabledHost(host) {
-		return MUTE_SYNC_DISABLED_HOSTS.has(host);
-	}
-	function isDesktopYouTubeLikeSite(site) {
-		return isYouTubeLikeHost(site.host) && site.additionalData !== "mobile";
-	}
-	function isTranslationDownloadHost(host) {
-		return TRANSLATION_DOWNLOAD_HOSTS.has(host);
 	}
 	// src/core/videoManager.ts
 	var FORCED_DETECTED_LANGUAGE_BY_HOST = {
@@ -34971,7 +35088,7 @@ var vot = (function(exports) {
 			const videoData = {
 				translationHelp,
 				isStream,
-				duration: duration || this.videoHandler.video?.duration || config_default$1.defaultDuration,
+				duration: duration || this.videoHandler.video?.duration || config_default$2.defaultDuration,
 				videoId,
 				url,
 				host,
@@ -35003,7 +35120,7 @@ var vot = (function(exports) {
 			const video = this.videoHandler.video;
 			if (!video) return void 0;
 			if (isExternalVolumeHost(this.videoHandler.site.host)) {
-				const extVolume = YoutubeHelper.getVolume();
+				const extVolume = YoutubeHelper.getVolume(video.volume);
 				if (typeof extVolume === "number" && Number.isFinite(extVolume)) return snapVolume01(extVolume);
 			}
 			return snapVolume01(video.volume);
@@ -35032,11 +35149,12 @@ var vot = (function(exports) {
 		}
 		syncVideoVolumeSlider() {
 			const overlayViewControls = this.videoHandler.uiManager.votOverlayView?.overlayViewControls;
-			if (!overlayViewControls) return this;
-			const volumePercent = this.isMuted() ? 0 : volume01ToPercent(this.getVideoVolume() ?? 0);
-			overlayViewControls.setVideoVolume(volumePercent);
-			this.videoHandler.onVideoVolumeSliderSynced?.(volumePercent);
-			return this;
+			if (!overlayViewControls) return;
+			const volumePercent = volume01ToPercent(this.getVideoVolume() ?? 0);
+			const displayed = this.isMuted() ? 0 : volumePercent;
+			overlayViewControls.setVideoVolume(displayed);
+			this.videoHandler.onVideoVolumeSliderSynced?.(displayed);
+			return volumePercent;
 		}
 		setSelectMenuValues(from, to) {
 			const videoData = this.videoHandler.videoData;
@@ -35251,59 +35369,6 @@ var vot = (function(exports) {
 			});
 		}
 	};
-	// src/stores/settings.ts
-	function createDefaultSettings(audioContextSupported = false, sendErrorReports = true) {
-		return {
-			defaultVolume: 100,
-			responseLanguage: calculatedResLang,
-			useLivelyVoice: false,
-			autoTranslate: false,
-			autoPauseOnTranslate: false,
-			autoSubtitles: false,
-			dontTranslateLanguages: [calculatedResLang],
-			dontTranslateByYTMusic: false,
-			enabledAutoVolume: true,
-			autoVolume: 15,
-			enabledSmartDucking: true,
-			smartDuckingStrength: 80,
-			showVideoSlider: true,
-			audioBooster: false,
-			syncVolume: false,
-			downloadWithName: isSupportGMXhr,
-			sendNotifyOnComplete: false,
-			useAudioDownload: isSupportGMXhr,
-			translationService: DEFAULT_TRANSLATION_SERVICE,
-			detectService: DEFAULT_DETECT_SERVICE,
-			translateAPIErrors: true,
-			sendErrorReports,
-			newAudioPlayer: audioContextSupported,
-			onlyBypassMediaCSP: audioContextSupported,
-			quickAction1: "subtitles",
-			quickAction2: "none",
-			autoHideButtonDelay: DEFAULT_AUTO_HIDE_DELAY,
-			buttonPos: "default",
-			proxyWorkerHost: PROXY_WORKER_HOST,
-			mediaProxyHost: MEDIA_PROXY_HOST,
-			translateProxyEnabled: 0,
-			translationHotkey: null,
-			subtitlesHotkey: null,
-			pipHotkey: null,
-			responseLanguageSubtitles: AUTO_SUBTITLE_LANGUAGE_VALUE,
-			subtitlesTranslationLanguage: "auto",
-			subtitlesDownloadFormat: "srt",
-			subtitlesFontFamily: "default-sans",
-			highlightWords: false,
-			subtitlesSmartLayout: true,
-			subtitlesMaxLength: 300,
-			subtitlesFontSize: 20,
-			subtitlesOpacity: 20
-		};
-	}
-	var SETTINGS_KEYS = Object.keys(createDefaultSettings());
-	function pickSettings(source) {
-		return Object.fromEntries(SETTINGS_KEYS.map((key) => [key, source[key]]));
-	}
-	var [settings, setSettings] = createStore(createDefaultSettings());
 	// node_modules/solid-js/universal/dist/universal.js
 	var memo$1 = (fn) => createMemo(() => fn());
 	function createRenderer$1({ createElement, createTextNode, isTextNode, replaceText, insertNode, removeNode, setProperty, getParentNode, getFirstChild, getNextSibling }) {
@@ -36229,7 +36294,7 @@ var vot = (function(exports) {
 			bottomInset
 		});
 		return {
-			offsetFromBaselinePx: clamp(anchorY, minAnchorY, baselineAnchorY) - baselineAnchorY,
+			offsetFromBaselinePx: clamp$1(anchorY, minAnchorY, baselineAnchorY) - baselineAnchorY,
 			travelPx
 		};
 	}
@@ -36244,7 +36309,7 @@ var vot = (function(exports) {
 		const storedLiftPx = Math.max(0, -(state.offsetFromBaselinePx || 0));
 		if (storedTravelPx <= 0 || storedLiftPx <= 0) return baselineAnchorY;
 		const ratioLiftPx = storedLiftPx / storedTravelPx * travelPx;
-		return clamp(baselineAnchorY - (travelPx >= storedTravelPx ? Math.min(storedLiftPx, ratioLiftPx) : Math.min(travelPx, ratioLiftPx)), minAnchorY, baselineAnchorY);
+		return clamp$1(baselineAnchorY - (travelPx >= storedTravelPx ? Math.min(storedLiftPx, ratioLiftPx) : Math.min(travelPx, ratioLiftPx)), minAnchorY, baselineAnchorY);
 	}
 	function clampAnchorWithinBox({ anchorX, anchorY, elementWidth, elementHeight, boxWidth, boxHeight, bottomInset }) {
 		let nextAnchorX = anchorX;
@@ -36254,11 +36319,11 @@ var vot = (function(exports) {
 		if (elementWidth) {
 			let leftPx = nextAnchorX - elementWidth / 2;
 			const maxLeftPx = boxWidth - elementWidth;
-			if (maxLeftPx >= 0) leftPx = clamp(leftPx, 0, maxLeftPx);
+			if (maxLeftPx >= 0) leftPx = clamp$1(leftPx, 0, maxLeftPx);
 			else leftPx = maxLeftPx / 2;
 			nextAnchorX = leftPx + elementWidth / 2;
 		}
-		nextAnchorY = clamp(nextAnchorY, minAnchorY, maxAnchorY);
+		nextAnchorY = clamp$1(nextAnchorY, minAnchorY, maxAnchorY);
 		return {
 			anchorX: nextAnchorX,
 			anchorY: nextAnchorY
@@ -36475,12 +36540,12 @@ var vot = (function(exports) {
 		};
 		const { widthRatio, charsPerLine, fontHeightRatio } = resolveAspectBand(width / height);
 		const { extraChars, widthScale } = resolveWidthBoost(width);
-		const derivedFontSizePx = clamp(height * fontHeightRatio, 16, 42);
+		const derivedFontSizePx = clamp$1(height * fontHeightRatio, 16, 42);
 		const fontSizePx = cssMetrics?.fontSizePx ?? derivedFontSizePx;
 		const averageGlyphWidth = estimateAverageGlyphWidth(fontSizePx);
 		const minWidthPx = width * Math.min(.92, widthRatio);
-		const maxWidthPx = width * clamp(widthRatio * widthScale, .66, .92);
-		const resolvedMaxWidthPx = clamp(clamp(charsPerLine + extraChars, 25, 48) * averageGlyphWidth, minWidthPx, maxWidthPx);
+		const maxWidthPx = width * clamp$1(widthRatio * widthScale, .66, .92);
+		const resolvedMaxWidthPx = clamp$1(clamp$1(charsPerLine + extraChars, 25, 48) * averageGlyphWidth, minWidthPx, maxWidthPx);
 		return {
 			fontSizePx,
 			maxWidthPx: Math.round(resolvedMaxWidthPx)
@@ -37161,7 +37226,7 @@ var vot = (function(exports) {
 		}
 		setOpacity(rate) {
 			const numericRate = Number(rate);
-			const clampedRate = Number.isFinite(numericRate) ? clamp(numericRate, 0, 100) : 0;
+			const clampedRate = Number.isFinite(numericRate) ? clamp$1(numericRate, 0, 100) : 0;
 			this.opacity = ((100 - clampedRate) / 100).toFixed(2);
 			this.setVariable("--vot-subtitles-opacity", this.opacity);
 		}
@@ -37413,7 +37478,7 @@ var vot = (function(exports) {
 			const popupRect = popup.getBoundingClientRect();
 			const minLeft = viewportMargin;
 			const maxLeft = Math.max(minLeft, window.innerWidth - viewportMargin - popupRect.width);
-			const fixedCoords = mapViewportToFixedContainingBlock(popup, clamp(anchorRect.right - popupRect.width, minLeft, maxLeft), opensBelow ? anchorRect.bottom + gap : anchorRect.top - gap - popupRect.height);
+			const fixedCoords = mapViewportToFixedContainingBlock(popup, clamp$1(anchorRect.right - popupRect.width, minLeft, maxLeft), opensBelow ? anchorRect.bottom + gap : anchorRect.top - gap - popupRect.height);
 			popup.style.left = `${fixedCoords.left}px`;
 			popup.style.top = `${fixedCoords.top}px`;
 		};
@@ -37622,7 +37687,7 @@ var vot = (function(exports) {
 			const preferred = normalizePosition(finalProps.position);
 			const availableOnSide = (position) => Math.max(0, position === "left" ? anchorBox.left - widthBoundary.left - x : widthBoundary.right - anchorBox.right - x);
 			const maxAvailableWidth = !finalProps.autoLayout && (preferred === "left" || preferred === "right") ? availableOnSide(preferred) : availableWidth;
-			const maxWidth = clamp(finalProps.maxWidth ?? maxAvailableWidth, 0, maxAvailableWidth);
+			const maxWidth = clamp$1(finalProps.maxWidth ?? maxAvailableWidth, 0, maxAvailableWidth);
 			element.style.maxWidth = `${maxWidth}px`;
 			const tooltipRect = element.getBoundingClientRect();
 			const tooltipSize = {
@@ -37641,8 +37706,8 @@ var vot = (function(exports) {
 			const viewportOffset = getPortalViewportOffset();
 			const maxTop = boundary.bottom - tooltipSize.height;
 			const maxLeft = boundary.right - tooltipSize.width;
-			const top = clamp(coordinates.top, Math.min(boundary.top, maxTop), Math.max(boundary.top, maxTop));
-			const left = clamp(coordinates.left, Math.min(boundary.left, maxLeft), Math.max(boundary.left, maxLeft));
+			const top = clamp$1(coordinates.top, Math.min(boundary.top, maxTop), Math.max(boundary.top, maxTop));
+			const left = clamp$1(coordinates.left, Math.min(boundary.left, maxLeft), Math.max(boundary.left, maxLeft));
 			element.style.transform = `translate(${left - viewportOffset.left}px, ${top - viewportOffset.top}px)`;
 			setResolvedPosition(position);
 			setIsPositioned(true);
@@ -37794,7 +37859,7 @@ var vot = (function(exports) {
 				document.removeEventListener("pointerdown", handleDocumentPointerDown, { capture: true });
 			});
 		});
-		createEffect(on(() => [
+		createEffect(on$1(() => [
 			normalizePosition(finalProps.position),
 			finalProps.content,
 			finalProps.maxWidth,
@@ -38135,7 +38200,7 @@ var vot = (function(exports) {
 				logger_default.error("Failed to translate subtitle token:", error);
 				if (this.tooltip && this.target === target) {
 					const { tokenText } = this.getContext();
-					this.tooltip.setTranslation(t$1("requestTranslationFailed"), this.translatedContext || tokenText);
+					this.tooltip.setTranslation(t$1("textTranslationFailed"), this.translatedContext || tokenText);
 				} else this.release();
 			}
 		};
@@ -38883,7 +38948,7 @@ var vot = (function(exports) {
 			return this.bottomInsetByMode.normal;
 		}
 		computeReservedBottomInsetPx(anchorBoxH, preset = this.getBottomInsetPreset()) {
-			return clamp(anchorBoxH * preset.ratio, preset.minPx, preset.maxPx);
+			return clamp$1(anchorBoxH * preset.ratio, preset.minPx, preset.maxPx);
 		}
 		refreshBottomInsetNow(layout = this.getLayoutSize()) {
 			this.refreshInsetCache();
@@ -39136,8 +39201,8 @@ var vot = (function(exports) {
 			let topPx = anchorY - elementHeight;
 			const maxLeftPx = layout.w - elementWidth;
 			const maxTopPx = layout.h - bottomInset - elementHeight;
-			leftPx = maxLeftPx >= 0 ? clamp(leftPx, 0, maxLeftPx) : maxLeftPx / 2;
-			topPx = maxTopPx >= 0 ? clamp(topPx, 0, maxTopPx) : 0;
+			leftPx = maxLeftPx >= 0 ? clamp$1(leftPx, 0, maxLeftPx) : maxLeftPx / 2;
+			topPx = maxTopPx >= 0 ? clamp$1(topPx, 0, maxTopPx) : 0;
 			return {
 				anchorX: leftPx + elementWidth / 2,
 				anchorY: topPx + elementHeight
@@ -39213,7 +39278,7 @@ var vot = (function(exports) {
 			}
 			const remPx = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
 			const baseMaxWidth = Math.min(remPx * 52, this.subtitleMaxWidthPx || globalThis.innerWidth * .8);
-			const fontSizePx = this.subtitleStyleController.fontSizeOverridden ? this.subtitleStyleController.fontSize : clamp(globalThis.innerWidth * .016, 14, 24);
+			const fontSizePx = this.subtitleStyleController.fontSizeOverridden ? this.subtitleStyleController.fontSize : clamp$1(globalThis.innerWidth * .016, 14, 24);
 			const fontKey = `normal normal 500 ${fontSizePx}px ${this.subtitleStyleController.fontFamilyCssValue}`;
 			ctx.font = fontKey;
 			return {
@@ -40643,7 +40708,7 @@ var vot = (function(exports) {
 			if (!value?.byteLength) continue;
 			chunks.push(value);
 			loaded += value.byteLength;
-			if (total > 0) onProgress(clamp(Math.round(loaded / total * 100)));
+			if (total > 0) onProgress(clamp$1(Math.round(loaded / total * 100)));
 		}
 		return chunks;
 	}
@@ -40653,38 +40718,102 @@ var vot = (function(exports) {
 		return await downloadBlob(new Blob([createTitleId3Tag(filename), ...chunks], { type: "audio/mpeg" }), `${filename}.mp3`, saveOptions);
 	}
 	// src/videoHandler/translationVolume.ts
+	var MEDIA_VOLUME_RESTORE_BUDGET = 3;
+	var MEDIA_VOLUME_STABLE_WINDOW_MS = 1e3;
+	var mediaVolumeGuards = new WeakMap();
 	function normalizeMediaElementVolume(volume) {
-		return clamp(Number.isFinite(volume) ? volume : 0, 0, 1);
+		return clamp$1(Number.isFinite(volume) ? volume : 0, 0, 1);
 	}
 	function normalizeGainVolume(volume) {
-		return clamp(Number.isFinite(volume) ? volume : 0, 0, Infinity);
+		return clamp$1(Number.isFinite(volume) ? volume : 0, 0, Infinity);
 	}
 	function setAudioParamInstant(param, value, context) {
 		const now = context?.currentTime;
-		if (typeof now === "number" && Number.isFinite(now)) {
-			try {
-				if (typeof param.cancelAndHoldAtTime === "function") param.cancelAndHoldAtTime(now);
-				else if (typeof param.cancelScheduledValues === "function") param.cancelScheduledValues(now);
-			} catch {}
-			if (typeof param.setValueAtTime === "function") {
-				param.setValueAtTime(value, now);
-				return;
-			}
-		}
+		const hasNow = typeof now === "number" && Number.isFinite(now);
+		try {
+			if (typeof param.cancelScheduledValues === "function") param.cancelScheduledValues(0);
+			else if (hasNow && typeof param.cancelAndHoldAtTime === "function") param.cancelAndHoldAtTime(now);
+		} catch {}
 		param.value = value;
+		if (hasNow && typeof param.setValueAtTime === "function") try {
+			param.setValueAtTime(value, now);
+		} catch {}
+	}
+	function getPlayerMedia(player) {
+		return player.audio ?? player.audioElement;
+	}
+	function restoreMediaVolume(media) {
+		const state = mediaVolumeGuards.get(media);
+		if (!state) {
+			media.volume = 1;
+			return;
+		}
+		if (state.restoring) return;
+		if (media.volume === 1) {
+			state.stableSince ??= Date.now();
+			return;
+		}
+		const now = Date.now();
+		if (state.stableSince !== void 0 && now - state.stableSince >= MEDIA_VOLUME_STABLE_WINDOW_MS) state.restoresLeft = MEDIA_VOLUME_RESTORE_BUDGET;
+		if (state.restoresLeft <= 0) {
+			state.stableSince = void 0;
+			return;
+		}
+		state.restoresLeft -= 1;
+		state.restoring = true;
+		try {
+			media.volume = 1;
+		} finally {
+			state.restoring = false;
+		}
+		state.stableSince = media.volume === 1 ? now : void 0;
+	}
+	function ensureMediaVolumeGuard(player, media) {
+		if (mediaVolumeGuards.has(media) || typeof media.addEventListener !== "function") return;
+		mediaVolumeGuards.set(media, {
+			restoring: false,
+			restoresLeft: MEDIA_VOLUME_RESTORE_BUDGET,
+			stableSince: media.volume === 1 ? Date.now() : void 0
+		});
+		media.addEventListener("volumechange", () => {
+			if (!player.gainNode?.gain) return;
+			restoreMediaVolume(media);
+		});
+	}
+	function rearmMediaVolumeGuard(player) {
+		if (!player) return;
+		const media = getPlayerMedia(player);
+		const state = media ? mediaVolumeGuards.get(media) : void 0;
+		if (!media || !state) return;
+		state.restoresLeft = MEDIA_VOLUME_RESTORE_BUDGET;
+		if (player.gainNode?.gain) restoreMediaVolume(media);
 	}
 	function safeSetPlayerVolume(player, volume) {
 		const gainNode = player.gainNode;
 		if (gainNode?.gain) {
-			setAudioParamInstant(gainNode.gain, normalizeGainVolume(volume), gainNode.context);
+			const normalizedGain = normalizeGainVolume(volume);
+			player.volume = normalizedGain;
+			setAudioParamInstant(gainNode.gain, normalizedGain, gainNode.context);
+			const media = getPlayerMedia(player);
+			if (media) {
+				ensureMediaVolumeGuard(player, media);
+				if ("muted" in media) media.muted = normalizedGain === 0;
+				if (media.volume !== 1) restoreMediaVolume(media);
+			}
 			return;
 		}
-		player.volume = normalizeMediaElementVolume(volume);
+		const normalizedVolume = normalizeMediaElementVolume(volume);
+		player.volume = normalizedVolume;
+		const media = getPlayerMedia(player);
+		if (media && "muted" in media) media.muted = normalizedVolume === 0;
 	}
-	function applyTranslationPlaybackVolume(player, volumePercent, fallbackVolumePercent) {
+	function isLinkedPlaybackMuted(syncVolume, muted, rawVideoVolume) {
+		return Boolean(syncVolume && muted) && (syncVolume === VolumeSyncMode.Proportional || rawVideoVolume > 0);
+	}
+	function applyTranslationPlaybackVolume(player, volumePercent, fallbackVolumePercent, linked = false) {
 		const nextVolume = typeof volumePercent === "number" && Number.isFinite(volumePercent) ? volumePercent : fallbackVolumePercent;
 		if (!player || typeof nextVolume !== "number" || !Number.isFinite(nextVolume)) return;
-		safeSetPlayerVolume(player, nextVolume / 100);
+		safeSetPlayerVolume(player, (linked ? clampPercentInt(nextVolume) : nextVolume) / 100);
 	}
 	// src/ui/mount.ts
 	function isSameOverlayMount(previous, next) {
@@ -40718,7 +40847,7 @@ var vot = (function(exports) {
 		return isSideButtonPosition(position) ? "column" : "row";
 	}
 	function getEdgeSize(size, fraction, minPx, maxPx) {
-		return clamp(size * fraction, minPx, maxPx);
+		return clamp$1(size * fraction, minPx, maxPx);
 	}
 	function resolveSideVerticalPosition(side, y, height) {
 		if (y <= getEdgeSize(height, SIDE_TOP_FRACTION, MIN_SIDE_TOP_PX, MAX_SIDE_TOP_PX)) return side;
@@ -40728,8 +40857,8 @@ var vot = (function(exports) {
 		const width = containerRect.width;
 		const height = containerRect.height;
 		if (!(width > 0 && height > 0)) return "default";
-		const x = clamp(clientX - containerRect.left, 0, width);
-		const y = clamp(clientY - containerRect.top, 0, height);
+		const x = clamp$1(clientX - containerRect.left, 0, width);
+		const y = clamp$1(clientY - containerRect.top, 0, height);
 		const sideEdge = getEdgeSize(width, SIDE_EDGE_FRACTION, MIN_SIDE_EDGE_PX, MAX_SIDE_EDGE_PX);
 		if (x <= sideEdge) return resolveSideVerticalPosition("left", y, height);
 		if (x >= width - sideEdge) return resolveSideVerticalPosition("right", y, height);
@@ -41133,8 +41262,8 @@ var vot = (function(exports) {
 			const maxLeft = Math.max(minLeft, rootRect.right - popoverRect.width - POPOVER_GAP);
 			const minTop = rootRect.top + POPOVER_GAP;
 			const maxTop = Math.max(minTop, rootRect.bottom - popoverRect.height - POPOVER_GAP);
-			left = clamp(left, minLeft, maxLeft) - rootRect.left;
-			top = clamp(top, minTop, maxTop) - rootRect.top;
+			left = clamp$1(left, minLeft, maxLeft) - rootRect.left;
+			top = clamp$1(top, minTop, maxTop) - rootRect.top;
 			element.dataset.placement = placement;
 			element.style.left = `${left}px`;
 			element.style.top = `${top}px`;
@@ -41212,7 +41341,7 @@ var vot = (function(exports) {
 				window.visualViewport?.removeEventListener("resize", updatePosition);
 			});
 		});
-		createEffect(on(() => [
+		createEffect(on$1(() => [
 			finalProps.activeVoice,
 			finalProps.anchor,
 			finalProps.layoutRoot,
@@ -41481,7 +41610,7 @@ var vot = (function(exports) {
 			getVoicePopoverEl: () => voicePopover,
 			isVoicePopoverOpen
 		});
-		createEffect(on(() => finalProps.status, (status, previousStatus) => {
+		createEffect(on$1(() => finalProps.status, (status, previousStatus) => {
 			if (finalProps.direction !== "column") return;
 			if (status === "error") {
 				voicePopoverControls?.hideNow();
@@ -41892,7 +42021,7 @@ var vot = (function(exports) {
 	// src/components/Icons/ProgressIcon.tsx
 	function ProgressIcon(props) {
 		const finalProps = mergeProps$1({ progress: 0 }, props);
-		const progress = () => clamp(finalProps.progress, 0, 100);
+		const progress = () => clamp$1(finalProps.progress, 0, 100);
 		return (() => {
 			var _el$ = createElement("svg"), _el$2 = createElement("circle"), _el$3 = createElement("circle");
 			insertNode(_el$, _el$2);
@@ -41998,6 +42127,7 @@ var vot = (function(exports) {
 		const finalProps = mergeProps$1({
 			value: "",
 			placeholder: "",
+			type: "text",
 			multiline: false,
 			disabled: false
 		}, props);
@@ -42021,6 +42151,9 @@ var vot = (function(exports) {
 			},
 			get value() {
 				return value();
+			},
+			get type() {
+				return finalProps.type;
 			},
 			get disabled() {
 				return finalProps.disabled;
@@ -42394,12 +42527,12 @@ var vot = (function(exports) {
 		let pointerStart;
 		let handleHitbox;
 		let input;
-		const clampVal = (val) => clamp(val, finalProps.min, finalProps.max);
+		const clampVal = (val) => clamp$1(val, finalProps.min, finalProps.max);
 		const [value, setValue] = createSignal(clampVal(finalProps.value));
 		const [dragging, setDragging] = createSignal(false);
 		const progress = () => {
 			const range = finalProps.max - finalProps.min;
-			return clamp(range <= 0 ? 0 : (value() - finalProps.min) / range, 0, 1);
+			return clamp$1(range <= 0 ? 0 : (value() - finalProps.min) / range, 0, 1);
 		};
 		const updateValue = (next) => {
 			if (next === value()) return;
@@ -42409,7 +42542,7 @@ var vot = (function(exports) {
 		const updateValueFromPointer = (clientX) => {
 			if (!pointerStart) return;
 			const { origin, trackWidth } = pointerStart;
-			const ratio = trackWidth <= 0 ? 0 : clamp((clientX - origin) / trackWidth, 0, 1);
+			const ratio = trackWidth <= 0 ? 0 : clamp$1((clientX - origin) / trackWidth, 0, 1);
 			const { min, max, step } = finalProps;
 			const raw = min + ratio * (max - min);
 			const snapped = step > 0 ? min + Math.round((raw - min) / step) * step : raw;
@@ -42464,7 +42597,10 @@ var vot = (function(exports) {
 			typeof _ref$2 === "function" ? use(_ref$2, _el$2) : input = _el$2;
 			setProp(_el$2, "class", "vot-slider__control");
 			setProp(_el$2, "type", "range");
-			setProp(_el$2, "oninput", (e) => updateValue(e.currentTarget.valueAsNumber));
+			setProp(_el$2, "oninput", (e) => {
+				const next = e.currentTarget.valueAsNumber;
+				updateValue(finalProps.transformNativeInput?.(next, value()) ?? next);
+			});
 			setProp(_el$3, "class", "vot-slider__track");
 			setProp(_el$4, "class", "vot-slider__track vot-slider__track-progress");
 			insertNode(_el$5, _el$6);
@@ -42472,14 +42608,14 @@ var vot = (function(exports) {
 			use((element) => handleHitbox = element, _el$6);
 			setProp(_el$6, "class", "vot-slider__handle-hitbox");
 			effect((_p$) => {
-				var _v$ = dragging() ? "" : void 0, _v$2 = { "--vot-progress": progress() }, _v$3 = finalProps.disabled, _v$4 = finalProps.min, _v$5 = finalProps.max, _v$6 = value(), _v$7 = finalProps.step, _v$8 = finalProps.disabled;
+				var _v$ = dragging() ? "" : void 0, _v$2 = { "--vot-progress": progress() }, _v$3 = finalProps.disabled, _v$4 = finalProps.min, _v$5 = finalProps.max, _v$6 = finalProps.step, _v$7 = value(), _v$8 = finalProps.disabled;
 				_v$ !== _p$.e && (_p$.e = setProp(_el$, "data-dragging", _v$, _p$.e));
 				_v$2 !== _p$.t && (_p$.t = setProp(_el$, "style", _v$2, _p$.t));
 				_v$3 !== _p$.a && (_p$.a = setProp(_el$, "aria-disabled", _v$3, _p$.a));
 				_v$4 !== _p$.o && (_p$.o = setProp(_el$2, "min", _v$4, _p$.o));
 				_v$5 !== _p$.i && (_p$.i = setProp(_el$2, "max", _v$5, _p$.i));
-				_v$6 !== _p$.n && (_p$.n = setProp(_el$2, "value", _v$6, _p$.n));
-				_v$7 !== _p$.s && (_p$.s = setProp(_el$2, "step", _v$7, _p$.s));
+				_v$6 !== _p$.n && (_p$.n = setProp(_el$2, "step", _v$6, _p$.n));
+				_v$7 !== _p$.s && (_p$.s = setProp(_el$2, "value", _v$7, _p$.s));
 				_v$8 !== _p$.h && (_p$.h = setProp(_el$2, "disabled", _v$8, _p$.h));
 				return _p$;
 			}, {
@@ -42758,7 +42894,7 @@ var vot = (function(exports) {
 		const [videoVolume, setVideoVolume] = createSignal(finalProps.videoVolume);
 		const [translationVolumeState, setTranslationVolume] = createSignal(finalProps.translationVolume);
 		const maxTranslationVolume = () => settings.audioBooster && !settings.syncVolume ? MAX_AUDIO_BOOSTER_VOLUME : 100;
-		const translationVolume = () => clamp(translationVolumeState(), 0, maxTranslationVolume());
+		const translationVolume = () => clamp$1(translationVolumeState(), 0, maxTranslationVolume());
 		const videoVolumeText = () => `${videoVolume()}%`;
 		const translationVolumeText = () => `${translationVolume()}%`;
 		createRenderEffect(() => {
@@ -42900,9 +43036,9 @@ var vot = (function(exports) {
 									get value() {
 										return translationVolume();
 									},
+									transformNativeInput: (next, current) => settings.syncVolume === VolumeSyncMode.Proportional ? resolveProportionalTranslationStep(settings.syncVolumeRatio, next, current) : next,
 									onInput: (value) => {
 										setTranslationVolume(value);
-										setSettings("defaultVolume", value);
 										finalProps.onTranslationVolumeInput?.(value);
 									}
 								})];
@@ -43076,7 +43212,7 @@ var vot = (function(exports) {
 				segmentedButtonMenuControls?.setTranslationVolume(volume);
 			},
 			getTranslationVolume: () => {
-				return segmentedButtonMenuControls?.getTranslationVolume() ?? settings.defaultVolume;
+				return segmentedButtonMenuControls?.getTranslationVolume() ?? finalProps.translationVolume ?? settings.defaultVolume;
 			},
 			getMaxTranslationVolume: () => {
 				return segmentedButtonMenuControls?.getMaxTranslationVolume() ?? 100;
@@ -43123,8 +43259,8 @@ var vot = (function(exports) {
 			const rootRect = getLayoutRoot().getBoundingClientRect();
 			const maxLeft = Math.max(0, rootRect.width - state.buttonWidth);
 			const maxTop = Math.max(0, rootRect.height - state.buttonHeight);
-			const nextLeft = clamp(state.clientX - rootRect.left - state.grabOffsetX, 0, maxLeft);
-			const nextTop = clamp(state.clientY - rootRect.top - state.grabOffsetY, 0, maxTop);
+			const nextLeft = clamp$1(state.clientX - rootRect.left - state.grabOffsetX, 0, maxLeft);
+			const nextTop = clamp$1(state.clientY - rootRect.top - state.grabOffsetY, 0, maxTop);
 			buttonOverlay.style.setProperty("--vot-button-drag-left", `${nextLeft}px`);
 			buttonOverlay.style.setProperty("--vot-button-drag-top", `${nextTop}px`);
 			return rootRect;
@@ -43421,7 +43557,7 @@ var vot = (function(exports) {
 					return finalProps.videoVolume;
 				},
 				get translationVolume() {
-					return settings.defaultVolume;
+					return finalProps.translationVolume ?? settings.defaultVolume;
 				},
 				get showTranslationVolume() {
 					return showTranslationVolume();
@@ -43543,19 +43679,16 @@ var vot = (function(exports) {
 			this.events[type].removeListener(listener);
 			return this;
 		}
-		scheduleDefaultVolumePersist() {
+		setDefaultVolume(volume) {
+			if (this.data.defaultVolume === volume) return;
+			this.data.defaultVolume = volume;
 			if (this.defaultVolumePersistTimer !== void 0) globalThis.clearTimeout(this.defaultVolumePersistTimer);
-			this.defaultVolumePersistTimer = globalThis.setTimeout(() => {
-				this.defaultVolumePersistTimer = void 0;
-				this.flushDefaultVolumePersist();
-			}, this.defaultVolumePersistDelayMs);
+			this.defaultVolumePersistTimer = globalThis.setTimeout(() => this.flushDefaultVolumePersist(), this.defaultVolumePersistDelayMs);
 		}
 		flushDefaultVolumePersist() {
-			if (this.defaultVolumePersistTimer !== void 0) {
-				globalThis.clearTimeout(this.defaultVolumePersistTimer);
-				this.defaultVolumePersistTimer = void 0;
-			}
-			if (typeof this.data.defaultVolume !== "number") return;
+			if (this.defaultVolumePersistTimer === void 0) return;
+			globalThis.clearTimeout(this.defaultVolumePersistTimer);
+			this.defaultVolumePersistTimer = void 0;
 			votStorage.set("defaultVolume", this.data.defaultVolume);
 		}
 		initUI() {
@@ -43586,6 +43719,7 @@ var vot = (function(exports) {
 				detectedLanguage: this.videoHandler?.videoData?.detectedLanguage,
 				responseLanguage: this.data.responseLanguage,
 				videoVolume,
+				translationVolume: this.data.defaultVolume,
 				selectMount: this.globalPortal ? () => this.globalPortal?.isConnected ? this.globalPortal : void 0 : void 0,
 				onButtonDragActivity: (source) => this.intervalIdleChecker.markActivity(source),
 				onButtonDragEnd: () => this.queueButtonAutoHideAfterInteraction(),
@@ -43613,10 +43747,7 @@ var vot = (function(exports) {
 					this.events["input:videoVolume"].dispatch(volume);
 				},
 				onTranslationVolumeInput: (volume) => {
-					if (this.data.defaultVolume !== volume) {
-						this.data.defaultVolume = volume;
-						this.scheduleDefaultVolumePersist();
-					}
+					if (this.data.syncVolume !== VolumeSyncMode.Proportional) this.setDefaultVolume(volume);
 					this.events["input:translationVolume"].dispatch(volume);
 				},
 				onDownloadTranslationClick: () => {
@@ -45203,7 +45334,44 @@ var vot = (function(exports) {
 			label: t$1(`services.${service}`),
 			value: service
 		}));
-		const autoVolumeText = () => `${settings.enabledSmartDucking ? settings.smartDuckingStrength : settings.autoVolume}%`;
+		const volumeSyncOptions = [
+			{
+				label: t$1("VOTSyncVolumeOff"),
+				value: VolumeSyncMode.Disabled
+			},
+			{
+				label: t$1("VOTSyncVolumeDelta"),
+				value: VolumeSyncMode.Delta
+			},
+			{
+				label: t$1("VOTSyncVolumeYandexLike"),
+				value: VolumeSyncMode.Proportional
+			}
+		];
+		const isProportionalSync = () => settings.syncVolume === VolumeSyncMode.Proportional;
+		const volumeSlider = createMemo(() => {
+			if (isProportionalSync()) return {
+				key: "syncVolumeRatio",
+				label: t$1("VOTSyncVolumeRatio"),
+				onInput: finalProps.onSyncVolumeRatioInput
+			};
+			if (settings.enabledSmartDucking) return {
+				key: "smartDuckingStrength",
+				label: t$1("VOTSmartDuckingStrength"),
+				onInput: finalProps.onSmartDuckingStrengthInput
+			};
+			return {
+				key: "autoVolume",
+				label: t$1("VOTReducedVolumeLevel"),
+				onInput: finalProps.onAutoVolumeInput
+			};
+		});
+		const volumeValue = () => {
+			const value = settings[volumeSlider().key];
+			return isProportionalSync() ? getSyncVolumeRatio(value) : value;
+		};
+		const volumeText = () => isProportionalSync() ? `×${volumeValue().toFixed(1)}` : `${volumeValue()}%`;
+		const volumeDisabled = () => !isProportionalSync() && !settings.enabledAutoVolume;
 		const useAudioDownloadDescription = () => isSupportGMXhr ? t$1("VOTUseAudioDownloadWarning") : `${t$1("VOTUseAudioDownloadWarning")}. ${t$1("VOTNotSupportedByLoader")}`;
 		return createComponent(SettingsSection, {
 			isOpen: true,
@@ -45289,6 +45457,9 @@ var vot = (function(exports) {
 						get heading() {
 							return t$1("VOTAutoReduceVolume");
 						},
+						get hidden() {
+							return isProportionalSync();
+						},
 						get checked() {
 							return settings.enabledAutoVolume;
 						},
@@ -45300,29 +45471,34 @@ var vot = (function(exports) {
 					createComponent(SliderWrapper, { get children() {
 						return [createComponent(SliderLabel, {
 							get value() {
-								return autoVolumeText();
+								return volumeText();
 							},
 							get disabled() {
-								return !settings.enabledAutoVolume;
+								return volumeDisabled();
 							},
 							get children() {
-								return memo(() => !!settings.enabledSmartDucking)() ? t$1("VOTSmartDuckingStrength") : t$1("VOTReducedVolumeLevel");
+								return volumeSlider().label;
 							}
 						}), createComponent(Slider, {
 							get value() {
-								return memo(() => !!settings.enabledSmartDucking)() ? settings.smartDuckingStrength : settings.autoVolume;
+								return volumeValue();
+							},
+							get min() {
+								return isProportionalSync() ? MIN_SYNC_VOLUME_RATIO : 0;
+							},
+							get max() {
+								return isProportionalSync() ? 4 : 100;
+							},
+							get step() {
+								return isProportionalSync() ? .1 : 1;
 							},
 							get disabled() {
-								return !settings.enabledAutoVolume;
+								return volumeDisabled();
 							},
 							onInput: (val) => {
-								if (settings.enabledSmartDucking) {
-									setSettings("smartDuckingStrength", val);
-									finalProps.onSmartDuckingStrengthInput?.(val);
-									return;
-								}
-								setSettings("autoVolume", val);
-								finalProps.onAutoVolumeInput?.(val);
+								const { key, onInput } = volumeSlider();
+								setSettings(key, val);
+								onInput?.(val);
 							}
 						})];
 					} }),
@@ -45334,7 +45510,7 @@ var vot = (function(exports) {
 							return localizationProvider.get("VOTIncompatibleWith").replace("{0}", t$1("VOTSyncVolume"));
 						},
 						get disabled() {
-							return settings.syncVolume || !settings.enabledAutoVolume;
+							return Boolean(settings.syncVolume) || !settings.enabledAutoVolume;
 						},
 						get checked() {
 							return settings.enabledSmartDucking;
@@ -45374,23 +45550,35 @@ var vot = (function(exports) {
 							finalProps.onAudioBoosterChange?.(checked);
 						}
 					}),
-					createComponent(Switch, {
-						get heading() {
+					createComponent(Select, {
+						get title() {
 							return t$1("VOTSyncVolume");
 						},
-						get description() {
-							return t$1("VOTIncompatibleWith").replace("{0}", t$1("smartDucking"));
-						},
-						get checked() {
+						options: volumeSyncOptions,
+						get selectedValue() {
 							return settings.syncVolume;
 						},
-						onChange: (checked) => {
-							setSettings("syncVolume", checked);
-							if (checked) {
+						onSelect: ({ value }) => {
+							const mode = value;
+							if (mode === settings.syncVolume) return;
+							setSettings("syncVolume", mode);
+							if (mode && settings.enabledSmartDucking) {
 								setSettings("enabledSmartDucking", false);
-								finalProps.onEnabledSmartDuckingChange?.(checked);
+								finalProps.onEnabledSmartDuckingChange?.(false);
 							}
-							finalProps.onSyncVolumeChange?.(checked);
+							finalProps.onSyncVolumeChange?.(mode);
+						},
+						get children() {
+							return [
+								memo(() => t$1("VOTSyncVolume")),
+								createElement("br"),
+								(() => {
+									var _el$2 = createElement("vot-block");
+									setProp(_el$2, "class", "vot-select-label__description");
+									insert(_el$2, () => t$1("VOTIncompatibleWith").replace("{0}", t$1("smartDucking")));
+									return _el$2;
+								})()
+							];
 						}
 					}),
 					createComponent(Switch, {
@@ -45455,12 +45643,35 @@ var vot = (function(exports) {
 								memo(() => t$1("VOTTranslationTextService")),
 								createElement("br"),
 								(() => {
-									var _el$2 = createElement("vot-block");
-									setProp(_el$2, "class", "vot-select-label__description");
-									insert(_el$2, () => t$1("VOTNotAffectToVoice"));
-									return _el$2;
+									var _el$4 = createElement("vot-block");
+									setProp(_el$4, "class", "vot-select-label__description");
+									insert(_el$4, () => t$1("VOTNotAffectToVoice"));
+									return _el$4;
 								})()
 							];
+						}
+					}),
+					createComponent(Show, {
+						get when() {
+							return settings.translationService === "deeplapi";
+						},
+						get children() {
+							return createComponent(Textfield, {
+								get labelText() {
+									return t$1("VOTDeeplApiKey");
+								},
+								get placeholder() {
+									return t$1("VOTDeeplApiKeyPlaceholder");
+								},
+								type: "password",
+								get value() {
+									return settings.deeplApiKey;
+								},
+								onChange: (value) => {
+									setSettings("deeplApiKey", value);
+									finalProps.onDeeplAPIKeyChange?.(value);
+								}
+							});
 						}
 					}),
 					createComponent(Select, {
@@ -45542,7 +45753,6 @@ var vot = (function(exports) {
 		"change:autoSubtitles",
 		"change:showVideoVolume",
 		"change:audioBooster",
-		"change:syncVolume",
 		"change:subtitlesHighlightWords",
 		"change:subtitlesSmartLayout",
 		"select:responseLanguageSubtitles",
@@ -45697,6 +45907,7 @@ var vot = (function(exports) {
 				}] : []
 			];
 			this.disposeSettingsDialog = render(() => {
+				createEffect(on$1([() => settings.syncVolume, () => settings.syncVolumeRatio], ([mode, ratio]) => this.videoHandler.applyVolumeLinkSettings(mode, ratio), { defer: true }));
 				const [isOpen, setIsOpen] = createSignal(false);
 				this.dialogOpen = isOpen;
 				this.setDialogOpen = setIsOpen;
@@ -45740,9 +45951,12 @@ var vot = (function(exports) {
 							storageKey: "smartDuckingStrength",
 							dispatch: () => this.videoHandler?.setupAudioSettings?.()
 						}),
+						onSyncVolumeRatioInput: this.createBufferedNumericInputHandler({ storageKey: "syncVolumeRatio" }),
 						onEnabledSmartDuckingChange: this.createPersistedSettingHandler({
 							storageKey: "enabledSmartDucking",
-							afterPersist: () => this.videoHandler?.setupAudioSettings?.()
+							afterPersist: () => {
+								if (!this.data.syncVolume) this.videoHandler?.setupAudioSettings?.();
+							}
 						}),
 						onShowVideoSliderChange: this.createPersistedSettingHandler({
 							storageKey: "showVideoSlider",
@@ -45752,10 +45966,7 @@ var vot = (function(exports) {
 							storageKey: "audioBooster",
 							dispatch: (checked) => this.events["change:audioBooster"].dispatch(checked)
 						}),
-						onSyncVolumeChange: this.createPersistedSettingHandler({
-							storageKey: "syncVolume",
-							dispatch: (checked) => this.events["change:syncVolume"].dispatch(checked)
-						}),
+						onSyncVolumeChange: this.createPersistedSettingHandler({ storageKey: "syncVolume" }),
 						onDownloadWithNameChange: this.createPersistedSettingHandler({ storageKey: "downloadWithName" }),
 						onSendNotifyOnCompleteChange: this.createPersistedSettingHandler({ storageKey: "sendNotifyOnComplete" }),
 						onUseAudioDownloadChange: this.createPersistedSettingHandler({ storageKey: "useAudioDownload" }),
@@ -45763,6 +45974,7 @@ var vot = (function(exports) {
 							storageKey: "translationService",
 							dispatch: (item) => this.events["select:translationTextService"].dispatch(item)
 						}),
+						onDeeplAPIKeyChange: this.createPersistedSettingHandler({ storageKey: "deeplApiKey" }),
 						onDetectServiceSelect: this.createPersistedSettingHandler({ storageKey: "detectService" })
 					},
 					hotkeys: { hotkeyController: this.videoHandler.hotkeyController },
@@ -46116,8 +46328,12 @@ var vot = (function(exports) {
 				await this.handleDownloadSubtitlesClick();
 			}).addEventListener("input:videoVolume", (volume) => {
 				if (!this.videoHandler) return;
-				if (volume === 0) this.videoHandler.setVideoMuted(true);
-				else {
+				rearmMediaVolumeGuard(this.videoHandler.audioPlayer?.player);
+				if (volume === 0) {
+					this.videoHandler.setVideoVolume(0);
+					if (this.data.syncVolume !== VolumeSyncMode.Proportional) this.videoHandler.setVideoMuted(true);
+					this.videoHandler.applyManualVideoVolumeOverride(0);
+				} else {
 					if (this.videoHandler.isMuted()) this.videoHandler.setVideoMuted(false);
 					const nextVolume01 = volume / 100;
 					this.videoHandler.setVideoVolume(nextVolume01);
@@ -46131,8 +46347,9 @@ var vot = (function(exports) {
 			}).addEventListener("input:translationVolume", (volume) => {
 				if (!this.videoHandler) return;
 				const nextVolume = volume ?? this.data.defaultVolume ?? 100;
-				safeSetPlayerVolume(this.videoHandler.audioPlayer.player, nextVolume / 100);
+				rearmMediaVolumeGuard(this.videoHandler.audioPlayer?.player);
 				if (!this.data.syncVolume) {
+					safeSetPlayerVolume(this.videoHandler.audioPlayer.player, nextVolume / 100);
 					this.videoHandler.onTranslationVolumeSliderSynced(nextVolume);
 					return;
 				}
@@ -46169,22 +46386,15 @@ var vot = (function(exports) {
 			}).addEventListener("select:responseLanguageSubtitles", async () => {
 				if (!this.videoHandler?.data.autoSubtitles || !this.videoHandler.videoData) return;
 				await this.videoHandler.refreshAutoSubtitlesForCurrentLangPair();
-			}).addEventListener("change:audioBooster", () => {
+			}).addEventListener("change:audioBooster", (checked) => {
+				const handler = this.videoHandler;
+				if (handler?.audioPlayer && isMacSafariYouTube(handler.site.host)) this.runDetached(syncSafariAudioOutput(handler.audioPlayer.player, checked), "Failed to switch translation audio output");
 				const overlayViewControls = this.votOverlayView.overlayViewControls;
 				if (!overlayViewControls) return;
+				rearmMediaVolumeGuard(this.videoHandler?.audioPlayer?.player);
 				const nextTranslation = overlayViewControls.getTranslationVolume();
 				this.videoHandler?.onTranslationVolumeSliderSynced(nextTranslation);
 				this.videoHandler?.syncTranslationPlaybackVolume();
-			}).addEventListener("change:syncVolume", (checked) => {
-				if (!this.videoHandler) return;
-				this.videoHandler.setupAudioSettings();
-				const overlayViewControls = this.votOverlayView.overlayViewControls;
-				if (!overlayViewControls) return;
-				const nextTranslation = overlayViewControls.getTranslationVolume();
-				this.videoHandler.syncVolumeWrapper("translation", nextTranslation);
-				this.videoHandler.syncTranslationPlaybackVolume();
-				if (!checked) return;
-				this.videoHandler.resetVolumeLinkState(overlayViewControls.getVideoVolume(), nextTranslation);
 			}).addEventListener("change:subtitlesHighlightWords", (checked) => {
 				this.updateSubtitlesWidgetSetting(checked, this.data.highlightWords, (widget, value) => {
 					widget.setHighlightWords(value);
@@ -46665,8 +46875,8 @@ var vot = (function(exports) {
 		const smoothingAlpha = smoothingTauMs > 0 ? -Math.expm1(-dtMs / smoothingTauMs) : 1;
 		let nextVolume = currentVideoVolume + (desired - currentVideoVolume) * smoothingAlpha;
 		const maxDelta = (desired < currentVideoVolume ? config.maxDownPerSec : config.maxUpPerSec) * dtSec;
-		if (maxDelta > 0) nextVolume = clamp(nextVolume, currentVideoVolume - maxDelta, currentVideoVolume + maxDelta);
-		return clamp(nextVolume, VOLUME_MIN_01, VOLUME_MAX_01);
+		if (maxDelta > 0) nextVolume = clamp$1(nextVolume, currentVideoVolume - maxDelta, currentVideoVolume + maxDelta);
+		return clamp$1(nextVolume, VOLUME_MIN_01, VOLUME_MAX_01);
 	}
 	function buildVolumeDecision(runtime, currentVideoVolume, quantized, applyDeltaThreshold01) {
 		if (Math.abs(quantized - currentVideoVolume) < applyDeltaThreshold01) {
@@ -46698,15 +46908,15 @@ var vot = (function(exports) {
 			restoreVolume: nextRuntime.baseline ?? volumeOnStart
 		};
 		const now = Number.isFinite(input.nowMs) ? input.nowMs : Date.now();
-		const dtMs = clamp(now - (nextRuntime.lastTickAt || now), 0, config.maxDtMs);
+		const dtMs = clamp$1(now - (nextRuntime.lastTickAt || now), 0, config.maxDtMs);
 		const dtSec = dtMs / 1e3;
 		nextRuntime.lastTickAt = now;
 		const hasRms = isFiniteNumber(input.rms);
-		const rmsValue = hasRms ? clamp(input.rms, VOLUME_MIN_01, VOLUME_MAX_01) : 0;
+		const rmsValue = hasRms ? clamp$1(input.rms, VOLUME_MIN_01, VOLUME_MAX_01) : 0;
 		const prevEnv = nextRuntime.rmsEnvelope;
 		const envTauMs = rmsValue > prevEnv ? config.rmsAttackTauMs : config.rmsReleaseTauMs;
 		const envAlpha = envTauMs > 0 ? -Math.expm1(-dtMs / envTauMs) : 1;
-		nextRuntime.rmsEnvelope = clamp(prevEnv + (rmsValue - prevEnv) * envAlpha, VOLUME_MIN_01, VOLUME_MAX_01);
+		nextRuntime.rmsEnvelope = clamp$1(prevEnv + (rmsValue - prevEnv) * envAlpha, VOLUME_MIN_01, VOLUME_MAX_01);
 		const gateOpen = updateSpeechGate(input, nextRuntime, config, now, hasRms);
 		nextRuntime.speechGateOpen = gateOpen;
 		const currentVideoVolume = normalizeVolume01(input.currentVideoVolume);
@@ -46741,7 +46951,7 @@ var vot = (function(exports) {
 	}
 	function normalizeVolume01(value) {
 		if (!isFiniteNumber(value)) return void 0;
-		return clamp(value, VOLUME_MIN_01, VOLUME_MAX_01);
+		return clamp$1(value, VOLUME_MIN_01, VOLUME_MAX_01);
 	}
 	function isFiniteNumber(value) {
 		return typeof value === "number" && Number.isFinite(value);
@@ -46759,7 +46969,7 @@ var vot = (function(exports) {
 		return player?.audio ?? player?.audioElement;
 	}
 	function getAutoVolumeMode(handler) {
-		if (!handler.data?.enabledAutoVolume) return "off";
+		if (!handler.data?.enabledAutoVolume || handler.data.syncVolume === VolumeSyncMode.Proportional) return "off";
 		if (handler.data?.syncVolume) return "classic";
 		return handler.data?.enabledSmartDucking ?? true ? "smart" : "classic";
 	}
@@ -46889,13 +47099,15 @@ var vot = (function(exports) {
 	}
 	function stopSmartVolumeDucking(handler, options = {}) {
 		const { restoreVolume } = options;
+		const lastApplied = handler.smartVolumeLastApplied;
 		if (handler.smartVolumeDuckingInterval !== void 0) {
 			clearTimeout(handler.smartVolumeDuckingInterval);
 			handler.smartVolumeDuckingInterval = void 0;
 		}
 		const baseline = typeof restoreVolume === "number" ? restoreVolume : handler.smartVolumeDuckingBaseline ?? handler.volumeOnStart;
-		if (typeof baseline === "number" && (typeof restoreVolume === "number" || handler.smartVolumeIsDucked)) try {
-			handler.setVideoVolume(baseline);
+		if (typeof baseline === "number" && lastApplied !== void 0) try {
+			const current = handler.getVideoVolume();
+			if (current !== baseline && current === snapVolume01(lastApplied)) handler.setVideoVolume(baseline);
 		} catch {}
 		restoreAutoVolumeMute(handler);
 		releaseSmartDuckingAnalyser(handler);
@@ -46956,7 +47168,7 @@ var vot = (function(exports) {
 					sum += value * value;
 				}
 				const rms = Math.sqrt(sum / floatLength);
-				return Number.isNaN(rms) ? void 0 : clamp(rms, 0, 1);
+				return Number.isNaN(rms) ? void 0 : clamp$1(rms, 0, 1);
 			}
 			let data = state.analyserData;
 			if (data?.length !== analyser.fftSize) {
@@ -46970,15 +47182,16 @@ var vot = (function(exports) {
 				const centered = data[i] - 128;
 				sum += centered * centered;
 			}
-			return clamp(Math.sqrt(sum * BYTE_RMS_SCALE / byteLength), 0, 1);
+			return clamp$1(Math.sqrt(sum * BYTE_RMS_SCALE / byteLength), 0, 1);
 		} catch {
 			return;
 		}
 	}
 	function smartDuckingTick(handler) {
 		if (browserInfo.browser?.name === "Safari") {
-			const targetVolume = clamp(handler.data?.autoVolume ?? 15, 0, 100) / 100;
+			const targetVolume = clamp$1(handler.data?.autoVolume ?? 15, 0, 100) / 100;
 			handler.setVideoVolume(targetVolume, { preserveYoutubeVolumeStorage: true });
+			handler.smartVolumeLastApplied = targetVolume;
 			return;
 		}
 		if (getAutoVolumeMode(handler) !== "smart") {
@@ -46992,7 +47205,7 @@ var vot = (function(exports) {
 		const currentVideoVolume = handler.getVideoVolume();
 		const hostVideo = handler.video;
 		const hostVideoActive = !(hostVideo && (hostVideo.paused || hostVideo.ended));
-		const duckingStrength = clamp(handler.data?.smartDuckingStrength ?? 80, 0, 100) / 100;
+		const duckingStrength = clamp$1(handler.data?.smartDuckingStrength ?? 80, 0, 100) / 100;
 		const rms = audioIsPlaying && media ? getTranslatedAudioRms(handler, media) : 0;
 		const decision = computeSmartDuckingStep({
 			nowMs: now,
@@ -47021,47 +47234,44 @@ var vot = (function(exports) {
 		}
 	}
 	function setupAudioSettings() {
-		if (typeof this.data?.defaultVolume === "number") safeSetPlayerVolume(this.audioPlayer.player, this.data.defaultVolume / 100);
-		const autoVolumeMode = getAutoVolumeMode(this);
-		if (autoVolumeMode === "off") {
-			stopSmartVolumeDucking(this, { restoreVolume: this.smartVolumeDuckingBaseline ?? this.volumeOnStart });
+		if (!this.hasActiveSource()) {
+			stopSmartVolumeDucking(this);
 			return;
 		}
-		if (!this.hasActiveSource()) return;
+		applyAutoVolume.call(this);
+		this.refreshVolumeLink();
+	}
+	function applyAutoVolume() {
+		const autoVolumeMode = getAutoVolumeMode(this);
+		if (autoVolumeMode === "off") {
+			stopSmartVolumeDucking(this);
+			return;
+		}
 		if (autoVolumeMode === "smart") {
 			restoreAutoVolumeMute(this);
 			startSmartVolumeDucking(this);
 			return;
 		}
 		const autoVolume = this.data.autoVolume ?? 15;
-		const targetVolume = Number.isNaN(autoVolume) ? NaN : clamp(autoVolume, 0, 100) / 100;
-		if (targetVolume === 0) {
-			if (this.smartVolumeDuckingInterval !== void 0) {
-				clearTimeout(this.smartVolumeDuckingInterval);
-				this.smartVolumeDuckingInterval = void 0;
-			}
-			if (typeof this.smartVolumeDuckingBaseline !== "number") this.smartVolumeDuckingBaseline = this.getVideoVolume();
-			if (typeof this.autoVolumeMutedOnStart !== "boolean") this.autoVolumeMutedOnStart = Boolean(this.isMuted());
-			this.setVideoVolume(0, { preserveYoutubeVolumeStorage: true });
-			this.setVideoMuted(true);
-			writeSmartDuckingRuntime(this, initSmartDuckingRuntime(this.smartVolumeDuckingBaseline));
-			this.smartVolumeIsDucked = true;
-			return;
-		}
-		restoreAutoVolumeMute(this);
+		const targetVolume = Number.isNaN(autoVolume) ? NaN : clamp$1(autoVolume, 0, 100) / 100;
 		if (this.smartVolumeDuckingInterval !== void 0) {
 			clearTimeout(this.smartVolumeDuckingInterval);
 			this.smartVolumeDuckingInterval = void 0;
 		}
-		if (typeof this.smartVolumeDuckingBaseline !== "number") this.smartVolumeDuckingBaseline = this.getVideoVolume();
+		if (targetVolume === 0) this.autoVolumeMutedOnStart ??= Boolean(this.isMuted());
+		else restoreAutoVolumeMute(this);
 		const baseline = this.smartVolumeDuckingBaseline ?? this.getVideoVolume();
 		const nextVolume = Math.min(baseline, targetVolume);
 		this.setVideoVolume(nextVolume, { preserveYoutubeVolumeStorage: true });
-		writeSmartDuckingRuntime(this, initSmartDuckingRuntime(this.smartVolumeDuckingBaseline));
-		this.smartVolumeIsDucked = true;
+		if (targetVolume === 0) this.setVideoMuted(true);
+		writeSmartDuckingRuntime(this, {
+			...initSmartDuckingRuntime(baseline),
+			isDucked: true,
+			lastApplied: snapVolume01(nextVolume)
+		});
 	}
 	function applyManualVideoVolumeOverride(volume01) {
-		if (!this.data?.enabledAutoVolume || !this.hasActiveSource()) return;
+		if (getAutoVolumeMode(this) === "off" || !this.hasActiveSource()) return;
 		const nextVolume = snapVolume01(volume01);
 		this.smartVolumeDuckingBaseline = nextVolume;
 		this.smartVolumeLastApplied = nextVolume;
@@ -47476,7 +47686,7 @@ var vot = (function(exports) {
 			this.transformBtn("error", msg);
 			return;
 		}
-		this.clearVolumeLinkState();
+		rearmMediaVolumeGuard(this.audioPlayer?.player);
 		this.setupAudioSettings();
 		this.transformBtn("success", getTranslationActiveVoiceLabel(usedLivelyVoice));
 		this.afterUpdateTranslation(resolvedAudioUrl);
@@ -47484,7 +47694,9 @@ var vot = (function(exports) {
 	function syncTranslationPlaybackVolume() {
 		const player = this.audioPlayer?.player;
 		const nextVolume = (this.uiManager.votOverlayView?.overlayViewControls)?.getTranslationVolume();
-		applyTranslationPlaybackVolume(player, nextVolume, this.data?.defaultVolume);
+		const linkedMute = isLinkedPlaybackMuted(this.data?.syncVolume, this.isMuted(), this.video.volume);
+		if (this.data?.syncVolume === VolumeSyncMode.Proportional) this.volumeLinkState.lastMuted = linkedMute;
+		applyTranslationPlaybackVolume(player, linkedMute ? 0 : nextVolume, this.data?.defaultVolume, Boolean(this.data?.syncVolume));
 	}
 	async function applyTranslationWithDirectFallback(handler, audioUrl, actionContext) {
 		const nextAudioUrl = audioUrl;
@@ -47699,20 +47911,53 @@ var vot = (function(exports) {
 		addMany(target, ["pointermove"], handleInteraction, { passive: true });
 		addMany(target, ["focusout", "pointerleave"], scheduleHide);
 	}
-	function toPercentInt(value, fallback = 0) {
-		const numeric = typeof value === "number" ? value : Number(value);
-		return Number.isFinite(numeric) ? clampPercentInt(numeric) : fallback;
-	}
-	function syncAudioTranslationVolumeFromVideo(self, videoPercent, options = {}) {
+	function syncAudioTranslationVolumeFromVideo(self, options = {}) {
+		const videoPercent = self.syncVideoVolumeSlider();
+		if (videoPercent === void 0) return;
 		if (options.skipYouTubeLikeHosts && isYouTubeLikeHost(self.site.host)) return;
 		if (self.smartVolumeDuckingInterval !== void 0) return;
 		if (!self.data?.syncVolume || !self.audioPlayer?.player?.src) return;
-		if (self.isLikelyInternalVideoVolumeChange(videoPercent)) return;
+		if (self.data.syncVolume === VolumeSyncMode.Proportional) {
+			self.syncVolumeWrapper("video", videoPercent);
+			return;
+		}
+		if (isLinkedPlaybackMuted(self.data.syncVolume, self.isMuted(), self.video.volume)) {
+			self.syncTranslationPlaybackVolume();
+			return;
+		}
+		if (self.isLikelyInternalVideoVolumeChange(videoPercent)) {
+			self.syncTranslationPlaybackVolume();
+			return;
+		}
 		self.syncVolumeWrapper("video", videoPercent);
 	}
 	function bindOverlayMountEvents(ctx) {
 		const { self } = ctx;
 		self.refreshOverlayMount();
+	}
+	function bindVideoVolumeChangeEvents(ctx) {
+		const { self, add } = ctx;
+		let lastVolume = self.video.volume;
+		let lastMuted = self.video.muted;
+		add(self.video, "volumechange", () => {
+			const volume = self.video.volume;
+			const muted = self.video.muted;
+			const proportional = self.data?.syncVolume === VolumeSyncMode.Proportional;
+			if (!proportional && volume === lastVolume && muted === lastMuted) return;
+			const wasLinkedMuted = isLinkedPlaybackMuted(self.data?.syncVolume, lastMuted, lastVolume);
+			const volumeChanged = volume !== lastVolume;
+			lastVolume = volume;
+			lastMuted = muted;
+			if (volumeChanged) rearmMediaVolumeGuard(self.audioPlayer?.player);
+			if (proportional) {
+				syncAudioTranslationVolumeFromVideo(self);
+				return;
+			}
+			const isLinkedMuted = isLinkedPlaybackMuted(self.data?.syncVolume, muted, volume);
+			if (isLinkedMuted && volumeChanged && isMuteSyncDisabledHost(self.site.host)) self.onVideoVolumeSliderSynced(volume01ToPercent(volume));
+			if (isLinkedMuted === wasLinkedMuted) return;
+			if (self.data?.syncVolume && self.audioPlayer?.player?.src) self.syncTranslationPlaybackVolume();
+		});
 	}
 	function bindYouTubeVolumeSync(ctx) {
 		const { self } = ctx;
@@ -47725,11 +47970,7 @@ var vot = (function(exports) {
 				hasVolumeMutation = true;
 			}
 			if (!hasVolumeMutation) return;
-			self.syncVideoVolumeSlider();
-			const overlayViewControls = self.uiManager.votOverlayView?.overlayViewControls;
-			if (!overlayViewControls) return;
-			const videoPercent = toPercentInt(overlayViewControls.getVideoVolume());
-			syncAudioTranslationVolumeFromVideo(self, videoPercent);
+			syncAudioTranslationVolumeFromVideo(self);
 		});
 		const ytpVolumePanel = document.querySelector(".ytp-volume-panel");
 		if (!ytpVolumePanel) return;
@@ -47910,11 +48151,8 @@ var vot = (function(exports) {
 			});
 		});
 		if (!isMuteSyncDisabledHost(self.site.host)) add(self.video, "volumechange", () => {
-			self.syncVideoVolumeSlider();
-			const overlayViewControls = self.uiManager.votOverlayView?.overlayViewControls;
-			if (!overlayViewControls) return;
-			const videoPercent = toPercentInt(overlayViewControls.getVideoVolume());
-			syncAudioTranslationVolumeFromVideo(self, videoPercent, { skipYouTubeLikeHosts: true });
+			if (self.data?.syncVolume === VolumeSyncMode.Proportional) return;
+			syncAudioTranslationVolumeFromVideo(self, { skipYouTubeLikeHosts: true });
 		});
 		if (self.site.host === "youtube" && !self.site.additionalData) add(document, "yt-page-data-updated", () => {
 			debug.log("yt-page-data-updated");
@@ -47942,6 +48180,7 @@ var vot = (function(exports) {
 			addMany
 		};
 		bindPlaybackRefreshOnResume(ctx);
+		bindVideoVolumeChangeEvents(ctx);
 		bindOverlayMountEvents(ctx);
 		bindYouTubeVolumeSync(ctx);
 		bindAudioTrackLanguageSync(ctx);
@@ -47996,7 +48235,7 @@ var vot = (function(exports) {
 			localeUpdatedAt: 0,
 			updaterInfo: createDefaultUpdaterInfo()
 		});
-		if (this.data.compatVersion !== "2026-11-07") {
+		if (this.data.compatVersion !== "2026-12-26") {
 			this.data = await updateConfig(this.data);
 			await votStorage.set("compatVersion", ACTUAL_COMPAT_VERSION);
 		}
@@ -48397,9 +48636,9 @@ var vot = (function(exports) {
 			const segment = segs[j];
 			const rawText = typeof segment.utf8 === "string" ? segment.utf8 : "";
 			if (!rawText) continue;
-			const offset = clamp(segment.tOffsetMs ?? 0, 0, durationMs);
+			const offset = clamp$1(segment.tOffsetMs ?? 0, 0, durationMs);
 			const nextSegment = segs[j + 1];
-			const tokenDuration = (nextSegment ? clamp(nextSegment.tOffsetMs ?? offset, offset, durationMs) : durationMs) - offset;
+			const tokenDuration = (nextSegment ? clamp$1(nextSegment.tOffsetMs ?? offset, offset, durationMs) : durationMs) - offset;
 			if (text && shouldInsertSpaceBetweenTextFragments(previousRawText, rawText)) {
 				sourceTokens.push({
 					text: " ",
@@ -48972,42 +49211,6 @@ var vot = (function(exports) {
 		});
 		return countryCodeRequest;
 	}
-	// src/videoHandler/volumeLink.ts
-	function syncVideoLinkSnapshot(state, volumePercent) {
-		state.lastVideoPercent = clampPercentInt(volumePercent);
-	}
-	function syncTranslationLinkSnapshot(state, volumePercent) {
-		state.lastTranslationPercent = clampPercentInt(volumePercent);
-	}
-	function getSharedTranslationRange(translationMin, translationMax) {
-		const min = clampPercentInt(translationMin);
-		return {
-			min,
-			max: clampPercentInt(Math.min(100, translationMax), min, 100)
-		};
-	}
-	function applyVolumeLinkDelta({ state, fromType, newVolume, currentVideo, currentTranslation, translationMin, translationMax }) {
-		const sharedTranslationRange = getSharedTranslationRange(translationMin, translationMax);
-		if (!state.initialized) {
-			state.lastVideoPercent = clampPercentInt(currentVideo);
-			state.lastTranslationPercent = clampInt(Number(currentTranslation), sharedTranslationRange.min, sharedTranslationRange.max);
-			state.initialized = true;
-		}
-		if (fromType === "video") {
-			const normalizedVideo = clampPercentInt(newVolume);
-			const delta = normalizedVideo - clampPercentInt(state.lastVideoPercent);
-			state.lastVideoPercent = normalizedVideo;
-			const nextTranslation = clampInt(state.lastTranslationPercent + delta, sharedTranslationRange.min, sharedTranslationRange.max);
-			state.lastTranslationPercent = nextTranslation;
-			return { nextTranslation };
-		}
-		const normalizedTranslation = clampInt(Number.isFinite(newVolume) ? newVolume : currentTranslation, sharedTranslationRange.min, sharedTranslationRange.max);
-		const delta = normalizedTranslation - state.lastTranslationPercent;
-		state.lastTranslationPercent = normalizedTranslation;
-		const nextVideo = clampPercentInt(state.lastVideoPercent + delta);
-		state.lastVideoPercent = nextVideo;
-		return { nextVideo };
-	}
 	// src/VideoHandler.ts
 	var RESOLVED_VOID_PROMISE = Promise.resolve();
 	var TRANSLATION_LOADING_MESSAGES = new Set([
@@ -49276,8 +49479,8 @@ var vot = (function(exports) {
 			const webkitAudioContext = globalThis.webkitAudioContext;
 			return globalThis.AudioContext !== void 0 || webkitAudioContext !== void 0;
 		}
-		getPreferAudio() {
-			if (!this.getAudioContext()) return true;
+		getPreferAudio(hasAudioContext = !!this.getAudioContext()) {
+			if (!hasAudioContext) return true;
 			if (!this.data) return true;
 			if (!this.data.newAudioPlayer) return true;
 			if (this.videoData?.isStream) return true;
@@ -49285,15 +49488,17 @@ var vot = (function(exports) {
 			return !this.site.needBypassCSP;
 		}
 		createPlayer() {
-			const preferAudio = this.getPreferAudio();
-			const audioContext = this.getAudioContext();
+			const isSafariYT = isMacSafariYouTube(this.site.host);
+			const audioContext = isSafariYT ? void 0 : this.getAudioContext();
+			const preferAudio = this.getPreferAudio(isSafariYT ? this.isAudioContextSupported : !!audioContext);
 			debug.log("preferAudio:", preferAudio);
 			this.audioPlayer = new Chaimu({
 				video: this.video,
 				debug: Boolean(false),
 				fetchFn: GM_fetch,
 				fetchOpts: { timeout: 0 },
-				preferAudio
+				preferAudio,
+				nativeOutput: isSafariYT && preferAudio && !this.data?.audioBooster
 			});
 			if (preferAudio && audioContext) this.audioPlayer.audioContext = audioContext;
 			return this;
@@ -49478,26 +49683,56 @@ var vot = (function(exports) {
 			return this;
 		}
 		onVideoVolumeSliderSynced(volumePercent) {
-			const normalized = clampPercentInt(volumePercent);
-			if (!this.volumeLinkState.initialized) {
-				syncVideoLinkSnapshot(this.volumeLinkState, normalized);
+			if (this.data?.syncVolume === VolumeSyncMode.Proportional) return;
+			const displayed = clampPercentInt(volumePercent);
+			if (!this.data?.syncVolume || !this.hasActiveSource()) {
+				syncVideoLinkSnapshot(this.volumeLinkState, displayed);
 				return;
 			}
-			if (this.data?.syncVolume && this.hasActiveSource() && !this.isLikelyInternalVideoVolumeChange(normalized)) return;
-			syncVideoLinkSnapshot(this.volumeLinkState, normalized);
+			const volume = this.video.volume;
+			if (isLinkedPlaybackMuted(this.data.syncVolume, this.isMuted(), volume)) syncVideoLinkSnapshot(this.volumeLinkState, volume01ToPercent(volume));
+			else if (!this.volumeLinkState.initialized || this.isLikelyInternalVideoVolumeChange(displayed)) syncVideoLinkSnapshot(this.volumeLinkState, displayed);
 		}
 		onTranslationVolumeSliderSynced(volumePercent) {
 			syncTranslationLinkSnapshot(this.volumeLinkState, volumePercent);
-		}
-		resetVolumeLinkState(videoPercent, translationPercent) {
-			syncVideoLinkSnapshot(this.volumeLinkState, videoPercent);
-			syncTranslationLinkSnapshot(this.volumeLinkState, translationPercent);
-			this.volumeLinkState.initialized = true;
 		}
 		clearVolumeLinkState() {
 			this.volumeLinkState.initialized = false;
 			this.volumeLinkState.lastVideoPercent = 0;
 			this.volumeLinkState.lastTranslationPercent = 0;
+			this.volumeLinkState.lastMuted = void 0;
+		}
+		applyVolumeLinkSettings(mode, ratio) {
+			if (!this.data) return;
+			this.data.syncVolume = mode;
+			this.data.syncVolumeRatio = ratio;
+			if (mode) this.data.enabledSmartDucking = false;
+			if (!this.hasActiveSource()) return;
+			rearmMediaVolumeGuard(this.audioPlayer?.player);
+			if (mode === VolumeSyncMode.Proportional && this.smartVolumeIsDucked || this.smartVolumeDuckingInterval !== void 0) {
+				this.setupAudioSettings();
+				return;
+			}
+			this.refreshVolumeLink();
+		}
+		refreshVolumeLink() {
+			const controls = this.uiManager.votOverlayView?.overlayViewControls;
+			const videoPercent = this.syncVideoVolumeSlider();
+			if (!controls || videoPercent === void 0) return;
+			if (this.data?.syncVolume === VolumeSyncMode.Proportional) {
+				this.applyProportionalTranslation(videoPercent, controls);
+				return;
+			}
+			if (typeof this.data?.defaultVolume === "number") controls.setTranslationVolume(this.data.defaultVolume);
+			if (this.data?.syncVolume === VolumeSyncMode.Delta) resetVolumeLink(this.volumeLinkState, videoPercent, controls.getTranslationVolume());
+			else this.clearVolumeLinkState();
+			this.syncTranslationPlaybackVolume();
+		}
+		applyProportionalTranslation(videoPercent, controls) {
+			const next = applyProportionalVideoVolume(this.data?.syncVolumeRatio, videoPercent);
+			resetVolumeLink(this.volumeLinkState, videoPercent, next);
+			if (next !== controls.getTranslationVolume()) controls.setTranslationVolume(next);
+			this.syncTranslationPlaybackVolume();
 		}
 		isMuted = () => this.videoManager.isMuted();
 		syncVideoVolumeSlider = () => this.videoManager.syncVideoVolumeSlider();
@@ -49506,7 +49741,28 @@ var vot = (function(exports) {
 		};
 		syncVolumeWrapper(fromType, newVolume) {
 			const overlayViewControls = this.uiManager.votOverlayView?.overlayViewControls;
-			if (!overlayViewControls) return;
+			if (!overlayViewControls || !this.data?.syncVolume) return;
+			if (this.data.syncVolume === VolumeSyncMode.Proportional) {
+				const state = this.volumeLinkState;
+				const muted = this.isMuted();
+				if (fromType === "translation") {
+					const currentVideo = volume01ToPercent(this.getVideoVolume() ?? this.video.volume);
+					const nextVideo = muted ? currentVideo : resolveProportionalVideoVolume(this.data.syncVolumeRatio, newVolume, currentVideo);
+					this.applyProportionalTranslation(nextVideo, overlayViewControls);
+					if (nextVideo === currentVideo) return void 0;
+					overlayViewControls.setVideoVolume(nextVideo);
+					this.setVideoVolume(nextVideo / 100);
+					return { nextVideo };
+				}
+				if (state.initialized && state.lastVideoPercent === newVolume && state.lastMuted === muted && state.lastTranslationPercent === overlayViewControls.getTranslationVolume()) return;
+				this.applyProportionalTranslation(newVolume, overlayViewControls);
+				return;
+			}
+			if (fromType === "translation") this.syncTranslationPlaybackVolume();
+			if (fromType === "translation" && isLinkedPlaybackMuted(this.data?.syncVolume, this.isMuted(), this.video.volume)) {
+				this.onTranslationVolumeSliderSynced(newVolume);
+				return;
+			}
 			const result = applyVolumeLinkDelta({
 				state: this.volumeLinkState,
 				fromType,
@@ -49519,11 +49775,19 @@ var vot = (function(exports) {
 			const { nextVideo, nextTranslation } = result;
 			if (typeof nextTranslation === "number") {
 				overlayViewControls.setTranslationVolume(nextTranslation);
+				this.uiManager.votOverlayView.setDefaultVolume(nextTranslation);
+				this.syncTranslationPlaybackVolume();
 				return result;
 			}
 			if (typeof nextVideo === "number") {
 				overlayViewControls.setVideoVolume(nextVideo);
-				this.setVideoVolume(nextVideo / 100);
+				if (nextVideo === 0) {
+					this.setVideoVolume(0);
+					this.setVideoMuted(true);
+				} else {
+					if (this.isMuted()) this.setVideoMuted(false);
+					this.setVideoVolume(nextVideo / 100);
+				}
 			}
 			return result;
 		}
@@ -49550,9 +49814,8 @@ var vot = (function(exports) {
 				this.hadAsyncWait = false;
 				this.translationHandler?.stopTranslationEtaCountdown();
 				this.transformBtn("none", t$1("translateVideo"));
-				debug.log(`Volume on start: ${this.volumeOnStart}`);
-				const restoreVolume = typeof this.smartVolumeDuckingBaseline === "number" ? this.smartVolumeDuckingBaseline : this.volumeOnStart;
-				stopSmartVolumeDucking(this, { restoreVolume });
+				stopSmartVolumeDucking(this);
+				this.clearVolumeLinkState();
 				this.volumeOnStart = void 0;
 				this.autoVolumeMutedOnStart = void 0;
 				if (this.autoRetry !== void 0) {
@@ -49621,10 +49884,7 @@ var vot = (function(exports) {
 		afterUpdateTranslation(audioUrl) {
 			const overlayViewControls = this.uiManager.votOverlayView?.overlayViewControls;
 			const isSuccess = overlayViewControls?.getStatus() === "success";
-			if (overlayViewControls) {
-				overlayViewControls.setShowTranslationVolume(isSuccess);
-				this.resetVolumeLinkState(overlayViewControls.getVideoVolume(), overlayViewControls.getTranslationVolume());
-			} else this.volumeLinkState.initialized = false;
+			overlayViewControls?.setShowTranslationVolume(isSuccess);
 			if (this.videoData && !this.videoData.isStream) {
 				overlayViewControls?.setShowDownloadTranslation(true);
 				this.downloadTranslation = {
@@ -49633,7 +49893,6 @@ var vot = (function(exports) {
 				};
 			}
 			debug.log("afterUpdateTranslation downloadTranslation", this.downloadTranslation);
-			this.syncTranslationPlaybackVolume();
 			if (this.data?.sendNotifyOnComplete && this.hadAsyncWait && isSuccess) {
 				this.notifier.translationCompleted(globalThis.location.hostname);
 				this.hadAsyncWait = false;
@@ -49827,4 +50086,4 @@ var vot = (function(exports) {
 	exports.bootstrapContentScript = bootstrapContentScript;
 	return exports;
 })({});
-//# debugId=1aa41cd4-947d-4430-b0e3-d1f36e38be8b
+//# debugId=b2902b45-2692-47c3-8aee-212ec693faa7

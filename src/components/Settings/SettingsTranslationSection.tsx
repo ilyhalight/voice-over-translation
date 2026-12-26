@@ -1,5 +1,5 @@
 import { availableLangs } from "@vot.js/shared/consts";
-import { type JSX, mergeProps, Show } from "solid-js";
+import { createMemo, type JSX, mergeProps, Show } from "solid-js";
 import { Textfield } from "#components/Textfield/Textfield.tsx";
 import {
   DETECT_SERVICES,
@@ -15,7 +15,13 @@ import {
 } from "../../localization/localizationProvider";
 import { setSettings, settings } from "../../stores/settings";
 import type { LanguageSelectKey } from "../../types/components/select";
+import { VolumeSyncMode } from "../../types/storage";
 import { isSupportGMXhr } from "../../utils/gm";
+import {
+  getSyncVolumeRatio,
+  MAX_SYNC_VOLUME_RATIO,
+  MIN_SYNC_VOLUME_RATIO,
+} from "../../videoHandler/volumeLink";
 import {
   genSelectOptionsByLangs,
   Select,
@@ -41,10 +47,11 @@ export type SettingsTranslationSectionProps = {
   onEnabledAutoVolumeChange?: (checked: boolean) => void;
   onAutoVolumeInput?: (volume: number) => void;
   onSmartDuckingStrengthInput?: (volume: number) => void;
+  onSyncVolumeRatioInput?: (ratio: number) => void;
   onEnabledSmartDuckingChange?: (checked: boolean) => void;
   onShowVideoSliderChange?: (checked: boolean) => void;
   onAudioBoosterChange?: (checked: boolean) => void;
-  onSyncVolumeChange?: (checked: boolean) => void;
+  onSyncVolumeChange?: (mode: VolumeSyncMode) => void;
   onDownloadWithNameChange?: (checked: boolean) => void;
   onSendNotifyOnCompleteChange?: (checked: boolean) => void;
   onUseAudioDownloadChange?: (checked: boolean) => void;
@@ -76,8 +83,44 @@ export function SettingsTranslationSection(
     value: service,
   }));
 
-  const autoVolumeText = () =>
-    `${settings.enabledSmartDucking ? settings.smartDuckingStrength : settings.autoVolume}%`;
+  const volumeSyncOptions = [
+    { label: t("VOTSyncVolumeOff"), value: VolumeSyncMode.Disabled },
+    { label: t("VOTSyncVolumeDelta"), value: VolumeSyncMode.Delta },
+    { label: t("VOTSyncVolumeYandexLike"), value: VolumeSyncMode.Proportional },
+  ];
+
+  const isProportionalSync = () =>
+    settings.syncVolume === VolumeSyncMode.Proportional;
+  const volumeSlider = createMemo(() => {
+    if (isProportionalSync()) {
+      return {
+        key: "syncVolumeRatio",
+        label: t("VOTSyncVolumeRatio"),
+        onInput: finalProps.onSyncVolumeRatioInput,
+      } as const;
+    }
+    if (settings.enabledSmartDucking) {
+      return {
+        key: "smartDuckingStrength",
+        label: t("VOTSmartDuckingStrength"),
+        onInput: finalProps.onSmartDuckingStrengthInput,
+      } as const;
+    }
+    return {
+      key: "autoVolume",
+      label: t("VOTReducedVolumeLevel"),
+      onInput: finalProps.onAutoVolumeInput,
+    } as const;
+  });
+  const volumeValue = () => {
+    const value = settings[volumeSlider().key];
+    return isProportionalSync() ? getSyncVolumeRatio(value) : value;
+  };
+  const volumeText = () =>
+    isProportionalSync() ? `×${volumeValue().toFixed(1)}` : `${volumeValue()}%`;
+  const volumeDisabled = () =>
+    !isProportionalSync() && !settings.enabledAutoVolume;
+
   const useAudioDownloadDescription = () =>
     isSupportGMXhr
       ? t("VOTUseAudioDownloadWarning")
@@ -138,6 +181,7 @@ export function SettingsTranslationSection(
       />
       <Switch
         heading={t("VOTAutoReduceVolume")}
+        hidden={isProportionalSync()}
         checked={settings.enabledAutoVolume}
         onChange={(checked) => {
           setSettings("enabledAutoVolume", checked);
@@ -145,30 +189,19 @@ export function SettingsTranslationSection(
         }}
       />
       <SliderWrapper>
-        <SliderLabel
-          value={autoVolumeText()}
-          disabled={!settings.enabledAutoVolume}
-        >
-          {settings.enabledSmartDucking
-            ? t("VOTSmartDuckingStrength")
-            : t("VOTReducedVolumeLevel")}
+        <SliderLabel value={volumeText()} disabled={volumeDisabled()}>
+          {volumeSlider().label}
         </SliderLabel>
         <Slider
-          value={
-            settings.enabledSmartDucking
-              ? settings.smartDuckingStrength
-              : settings.autoVolume
-          }
-          disabled={!settings.enabledAutoVolume}
+          value={volumeValue()}
+          min={isProportionalSync() ? MIN_SYNC_VOLUME_RATIO : 0}
+          max={isProportionalSync() ? MAX_SYNC_VOLUME_RATIO : 100}
+          step={isProportionalSync() ? 0.1 : 1}
+          disabled={volumeDisabled()}
           onInput={(val) => {
-            if (settings.enabledSmartDucking) {
-              setSettings("smartDuckingStrength", val);
-              finalProps.onSmartDuckingStrengthInput?.(val);
-              return;
-            }
-
-            setSettings("autoVolume", val);
-            finalProps.onAutoVolumeInput?.(val);
+            const { key, onInput } = volumeSlider();
+            setSettings(key, val);
+            onInput?.(val);
           }}
         />
       </SliderWrapper>
@@ -177,7 +210,7 @@ export function SettingsTranslationSection(
         description={localizationProvider
           .get("VOTIncompatibleWith")
           .replace("{0}", t("VOTSyncVolume"))}
-        disabled={settings.syncVolume || !settings.enabledAutoVolume}
+        disabled={Boolean(settings.syncVolume) || !settings.enabledAutoVolume}
         checked={settings.enabledSmartDucking}
         onChange={(checked) => {
           setSettings("enabledSmartDucking", checked);
@@ -206,20 +239,27 @@ export function SettingsTranslationSection(
           finalProps.onAudioBoosterChange?.(checked);
         }}
       />
-      <Switch
-        heading={t("VOTSyncVolume")}
-        description={t("VOTIncompatibleWith").replace("{0}", t("smartDucking"))}
-        checked={settings.syncVolume}
-        onChange={(checked) => {
-          setSettings("syncVolume", checked);
-          if (checked) {
+      <Select
+        title={t("VOTSyncVolume")}
+        options={volumeSyncOptions}
+        selectedValue={settings.syncVolume}
+        onSelect={({ value }) => {
+          const mode = value as VolumeSyncMode;
+          if (mode === settings.syncVolume) return;
+          setSettings("syncVolume", mode);
+          if (mode && settings.enabledSmartDucking) {
             setSettings("enabledSmartDucking", false);
-            finalProps.onEnabledSmartDuckingChange?.(checked);
+            finalProps.onEnabledSmartDuckingChange?.(false);
           }
-
-          finalProps.onSyncVolumeChange?.(checked);
+          finalProps.onSyncVolumeChange?.(mode);
         }}
-      />
+      >
+        {t("VOTSyncVolume")}
+        <br />
+        <vot-block class="vot-select-label__description">
+          {t("VOTIncompatibleWith").replace("{0}", t("smartDucking"))}
+        </vot-block>
+      </Select>
       <Switch
         heading={t("VOTDownloadWithName")}
         description={isSupportGMXhr ? undefined : t("VOTNotSupportedByLoader")}

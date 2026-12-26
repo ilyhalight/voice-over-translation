@@ -282,5 +282,9 @@
   "QuickAction": "Brza akcija # {0}",
   "textTranslationFailed": "Neuspješno prevođenje teksta",
   "VOTDeeplApiKey": "DeepL API ključ (potreban)",
-  "VOTDeeplApiKeyPlaceholder": "Unesite svoj DeepL API ključ"
+  "VOTDeeplApiKeyPlaceholder": "Unesite svoj DeepL API ključ",
+  "VOTSyncVolumeOff": "Isključeno",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Kao u Yabrowseru",
+  "VOTSyncVolumeRatio": "Obim prevođenja u odnosu na video"
 }

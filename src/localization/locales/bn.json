@@ -282,5 +282,9 @@
   "QuickAction": "দ্রুত পদক্ষেপ # {0}",
   "textTranslationFailed": "টেক্সট অনুবাদ করতে ব্যর্থ",
   "VOTDeeplApiKey": "ডিপল এপিআই কী (প্রয়োজনীয়)",
-  "VOTDeeplApiKeyPlaceholder": "আপনার ডিপএল এপিআই কী লিখুন"
+  "VOTDeeplApiKeyPlaceholder": "আপনার ডিপএল এপিআই কী লিখুন",
+  "VOTSyncVolumeOff": "বন্ধ",
+  "VOTSyncVolumeDelta": "ডেল্টা",
+  "VOTSyncVolumeYandexLike": "ইয়াব্রোজারের মতো",
+  "VOTSyncVolumeRatio": "ভিডিওর সাথে সম্পর্কিত অনুবাদ ভলিউম"
 }

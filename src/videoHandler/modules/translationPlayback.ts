@@ -8,6 +8,7 @@ import {
   getAudioFailureTags,
   getTranslationTags,
 } from "../../modules/telemetry/context";
+import { VolumeSyncMode } from "../../types/storage";
 import type { VideoData } from "../../types/videoHandler";
 import debug from "../../utils/debug";
 import { toErrorMessage } from "../../utils/errors";
@@ -518,7 +519,6 @@ export async function updateTranslation(
     return;
   }
 
-  this.clearVolumeLinkState();
   // Reloading the same URL can reuse an element that exhausted its retries.
   rearmMediaVolumeGuard(this.audioPlayer?.player);
   this.setupAudioSettings();
@@ -536,10 +536,14 @@ export function syncTranslationPlaybackVolume(this: VideoHandler): void {
     this.isMuted(),
     this.video.volume,
   );
+  if (this.data?.syncVolume === VolumeSyncMode.Proportional) {
+    this.volumeLinkState.lastMuted = linkedMute;
+  }
   applyTranslationPlaybackVolume(
     player,
     linkedMute ? 0 : nextVolume,
     this.data?.defaultVolume,
+    Boolean(this.data?.syncVolume),
   );
 }
 

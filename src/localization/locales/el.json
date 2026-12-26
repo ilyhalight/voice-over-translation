@@ -282,5 +282,9 @@
   "QuickAction": "Γρήγορη δράση #{0}",
   "textTranslationFailed": "Αποτυχία μετάφρασης κειμένου",
   "VOTDeeplApiKey": "Κλειδί API DeepL (απαιτείται)",
-  "VOTDeeplApiKeyPlaceholder": "Εισαγάγετε το κλειδί API DeepL"
+  "VOTDeeplApiKeyPlaceholder": "Εισαγάγετε το κλειδί API DeepL",
+  "VOTSyncVolumeOff": "Από",
+  "VOTSyncVolumeDelta": "Δέλτα",
+  "VOTSyncVolumeYandexLike": "Όπως στο YaBrowser",
+  "VOTSyncVolumeRatio": "Όγκος μετάφρασης σε σχέση με το βίντεο"
 }

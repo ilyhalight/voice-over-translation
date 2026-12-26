@@ -282,5 +282,9 @@
   "QuickAction": "Sürətli hərəkət # {0}",
   "textTranslationFailed": "Mətni tərcümə edə bilmədi",
   "VOTDeeplApiKey": "DeepL API açarı (tələb olunur)",
-  "VOTDeeplApiKeyPlaceholder": "DeepL API açarınızı daxil edin"
+  "VOTDeeplApiKeyPlaceholder": "DeepL API açarınızı daxil edin",
+  "VOTSyncVolumeOff": "Uzaq",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Yabrovser - də olduğu kimi",
+  "VOTSyncVolumeRatio": "Video ilə əlaqəli tərcümə həcmi"
 }

@@ -9,6 +9,7 @@ export type SliderProps = {
   step?: number;
   disabled?: boolean;
   onInput?: (value: number) => void;
+  transformNativeInput?: (next: number, current: number) => number;
   ref?: (element: HTMLElement) => void;
 };
 
@@ -147,10 +148,13 @@ export function Slider(props: SliderProps): JSX.Element {
         type="range"
         min={finalProps.min}
         max={finalProps.max}
-        value={value()}
         step={finalProps.step}
+        value={value()}
         disabled={finalProps.disabled}
-        oninput={(e) => updateValue(e.currentTarget.valueAsNumber)}
+        oninput={(e) => {
+          const next = e.currentTarget.valueAsNumber;
+          updateValue(finalProps.transformNativeInput?.(next, value()) ?? next);
+        }}
       />
       <vot-block class="vot-slider__track" />
       <vot-block class="vot-slider__track vot-slider__track-progress" />

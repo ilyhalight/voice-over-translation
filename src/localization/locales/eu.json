@@ -282,5 +282,9 @@
   "QuickAction": "Ekintza azkarra #{0}",
   "textTranslationFailed": "Huts egin du testua itzultzean",
   "VOTDeeplApiKey": "DeepL api gakoa (beharrezkoa)",
-  "VOTDeeplApiKeyPlaceholder": "Sartu Zure DeepL api gakoa"
+  "VOTDeeplApiKeyPlaceholder": "Sartu Zure DeepL api gakoa",
+  "VOTSyncVolumeOff": "Itzali",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Nabigatzailean bezala",
+  "VOTSyncVolumeRatio": "Bideoaren itzulpen-bolumena"
 }

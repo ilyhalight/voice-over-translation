@@ -282,5 +282,9 @@
   "QuickAction": "Hành động nhanh #{0}",
   "textTranslationFailed": "Không thể dịch văn bản",
   "VOTDeeplApiKey": "Khóa api DeepL (bắt buộc)",
-  "VOTDeeplApiKeyPlaceholder": "Nhập Khóa Api DeepL của bạn"
+  "VOTDeeplApiKeyPlaceholder": "Nhập Khóa Api DeepL của bạn",
+  "VOTSyncVolumeOff": "Tắt",
+  "VOTSyncVolumeDelta": "Đồng bằng",
+  "VOTSyncVolumeYandexLike": "Giống Như Trong YaBrowser",
+  "VOTSyncVolumeRatio": "Khối lượng dịch liên quan đến video"
 }

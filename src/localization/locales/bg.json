@@ -282,5 +282,9 @@
   "QuickAction": "Бързо действие # {0}",
   "textTranslationFailed": "Неуспешен превод на текст",
   "VOTDeeplApiKey": "Дийпл АПИ ключ (задължително)",
-  "VOTDeeplApiKeyPlaceholder": "Въведете вашия ключ"
+  "VOTDeeplApiKeyPlaceholder": "Въведете вашия ключ",
+  "VOTSyncVolumeOff": "Изключено",
+  "VOTSyncVolumeDelta": "Делта",
+  "VOTSyncVolumeYandexLike": "Като в Ябровер.",
+  "VOTSyncVolumeRatio": "Обем на превода спрямо видео"
 }

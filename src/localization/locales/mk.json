@@ -282,5 +282,9 @@
   "QuickAction": "Брза акција #{0}",
   "textTranslationFailed": "Не успеа да преведе текст",
   "VOTDeeplApiKey": "Длабоко api клуч (задолжително)",
-  "VOTDeeplApiKeyPlaceholder": "Внесете Го вашиот длабок api клуч"
+  "VOTDeeplApiKeyPlaceholder": "Внесете Го вашиот длабок api клуч",
+  "VOTSyncVolumeOff": "Надвор",
+  "VOTSyncVolumeDelta": "Делта",
+  "VOTSyncVolumeYandexLike": "Како Во YaBrowser",
+  "VOTSyncVolumeRatio": "Волумен на превод во однос на видеото"
 }

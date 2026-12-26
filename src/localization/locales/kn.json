@@ -282,5 +282,9 @@
   "QuickAction": "ತ್ವರಿತ ಕ್ರಮ #{0}",
   "textTranslationFailed": "ಪಠ್ಯವನ್ನು ಭಾಷಾಂತರಿಸಲು ವಿಫಲಗೊಂಡಿದೆ",
   "VOTDeeplApiKey": "DeepL API ಕೀ (ಅಗತ್ಯವಿದೆ)",
-  "VOTDeeplApiKeyPlaceholder": "ನಿಮ್ಮ DeepL API ಕೀಲಿಯನ್ನು ನಮೂದಿಸಿ"
+  "VOTDeeplApiKeyPlaceholder": "ನಿಮ್ಮ DeepL API ಕೀಲಿಯನ್ನು ನಮೂದಿಸಿ",
+  "VOTSyncVolumeOff": "ಆಫ್",
+  "VOTSyncVolumeDelta": "ಡೆಲ್ಟಾ",
+  "VOTSyncVolumeYandexLike": "YaBrowser ನಲ್ಲಿ ಲೈಕ್",
+  "VOTSyncVolumeRatio": "ವೀಡಿಯೊಗೆ ಸಂಬಂಧಿಸಿದ ಅನುವಾದ ಸಂಪುಟ"
 }

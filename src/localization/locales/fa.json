@@ -282,5 +282,9 @@
   "QuickAction": "اقدام سریع #{0}",
   "textTranslationFailed": "نتوانست متن را ترجمه کند",
   "VOTDeeplApiKey": "DeepL api key (الزامی)",
-  "VOTDeeplApiKeyPlaceholder": "کلید DEEPL API خود را وارد کنید"
+  "VOTDeeplApiKeyPlaceholder": "کلید DEEPL API خود را وارد کنید",
+  "VOTSyncVolumeOff": "خاموش",
+  "VOTSyncVolumeDelta": "دلتا",
+  "VOTSyncVolumeYandexLike": "مانند در YaBrowser",
+  "VOTSyncVolumeRatio": "حجم ترجمه نسبت به ویدئو"
 }

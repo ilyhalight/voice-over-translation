@@ -282,5 +282,9 @@
   "QuickAction": "Gyors művelet # {0}",
   "textTranslationFailed": "Nem sikerült lefordítani a szöveget",
   "VOTDeeplApiKey": "DEEPL API kulcs (kötelező)",
-  "VOTDeeplApiKeyPlaceholder": "Adja meg a DEEPL API kulcsát"
+  "VOTDeeplApiKeyPlaceholder": "Adja meg a DEEPL API kulcsát",
+  "VOTSyncVolumeOff": "Ki",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Mint a YaBrowser-ben",
+  "VOTSyncVolumeRatio": "Fordítási mennyiség a videóhoz képest"
 }

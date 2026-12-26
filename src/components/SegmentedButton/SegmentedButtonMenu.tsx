@@ -1,18 +1,19 @@
-import { createSignal, type JSX, mergeProps, Show } from "solid-js";
-
 import { VideoService } from "@vot.js/ext/types/service";
 import { getVideoID } from "@vot.js/ext/utils/videoData";
 import { availableLangs, availableTTS } from "@vot.js/shared/consts";
 import type { RequestLang, ResponseLang } from "@vot.js/shared/types/data";
+import { createSignal, type JSX, mergeProps, Show } from "solid-js";
 import { effect } from "solid-js/web";
 import { clamp } from "#utils/number.ts";
 import { AudioDownloader } from "../../audioDownloader";
 import { t } from "../../localization/localizationProvider";
 import { setSettings, settings } from "../../stores/settings";
 import type { Status } from "../../types/components/votButton";
+import { VolumeSyncMode } from "../../types/storage";
 import debug from "../../utils/debug";
 import { GM_fetch } from "../../utils/gm";
 import { downloadBlob } from "../../utils/utils";
+import { resolveProportionalTranslationStep } from "../../videoHandler/volumeLink";
 import { IconButton } from "../Button/IconButton";
 import { ProgressIconButton } from "../Button/ProgressIconButton";
 import {
@@ -381,9 +382,17 @@ export function SegmentedButtonMenu(
           <Slider
             max={maxTranslationVolume()}
             value={translationVolume()}
+            transformNativeInput={(next, current) =>
+              settings.syncVolume === VolumeSyncMode.Proportional
+                ? resolveProportionalTranslationStep(
+                    settings.syncVolumeRatio,
+                    next,
+                    current,
+                  )
+                : next
+            }
             onInput={(value) => {
               setTranslationVolume(value);
-              setSettings("defaultVolume", value);
               finalProps.onTranslationVolumeInput?.(value);
             }}
           />

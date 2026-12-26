@@ -1,5 +1,6 @@
+import { VolumeSyncMode } from "../types/storage";
 import { clamp } from "../utils/number";
-import { volume01ToPercent } from "../utils/volume";
+import { clampPercentInt } from "../utils/volume";
 
 type MediaElementLike = {
   volume: number;
@@ -194,35 +195,25 @@ export function safeSetPlayerVolume(
 }
 
 /**
- * AutoVolume sets both muted and volume = 0 to silence only the original.
- * A native mute with a nonzero volume also silences the linked translation.
+ * Classic delta linking also sets muted for internal zeroes. Proportional
+ * linking reserves the mute flag for the site, independently of its volume.
  */
 export function isLinkedPlaybackMuted(
-  syncVolume: boolean | undefined,
+  syncVolume: VolumeSyncMode | undefined,
   muted: boolean | undefined,
   rawVideoVolume: number,
 ): boolean {
-  return Boolean(syncVolume && muted) && rawVideoVolume > 0;
-}
-
-/**
- * A zero baseline would turn unmuting into a volume increase.
- */
-export function resolveLinkedVideoPercent(
-  syncVolume: boolean | undefined,
-  muted: boolean | undefined,
-  rawVideoVolume: number,
-  displayedPercent: number,
-): number {
-  return isLinkedPlaybackMuted(syncVolume, muted, rawVideoVolume)
-    ? volume01ToPercent(rawVideoVolume)
-    : displayedPercent;
+  return (
+    Boolean(syncVolume && muted) &&
+    (syncVolume === VolumeSyncMode.Proportional || rawVideoVolume > 0)
+  );
 }
 
 export function applyTranslationPlaybackVolume(
   player: GainBackedPlayer | undefined,
   volumePercent: number | undefined,
   fallbackVolumePercent: number | undefined,
+  linked = false,
 ): void {
   const nextVolume =
     typeof volumePercent === "number" && Number.isFinite(volumePercent)
@@ -237,5 +228,8 @@ export function applyTranslationPlaybackVolume(
     return;
   }
 
-  safeSetPlayerVolume(player, nextVolume / 100);
+  safeSetPlayerVolume(
+    player,
+    (linked ? clampPercentInt(nextVolume) : nextVolume) / 100,
+  );
 }

@@ -282,5 +282,9 @@
   "QuickAction": "빠른 동작#{0}",
   "textTranslationFailed": "텍스트 번역 실패",
   "VOTDeeplApiKey": "(필수)",
-  "VOTDeeplApiKeyPlaceholder": "키 입력"
+  "VOTDeeplApiKeyPlaceholder": "키 입력",
+  "VOTSyncVolumeOff": "꺼짐",
+  "VOTSyncVolumeDelta": "델타",
+  "VOTSyncVolumeYandexLike": "야브라우저처럼",
+  "VOTSyncVolumeRatio": "비디오에 대한 번역 볼륨"
 }

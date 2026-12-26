@@ -282,5 +282,9 @@
   "QuickAction": "Hızlı hareket #{0}",
   "textTranslationFailed": "Metin çevrilemedi",
   "VOTDeeplApiKey": "DeepL API anahtarı (gerekli)",
-  "VOTDeeplApiKeyPlaceholder": "DeepL API anahtarınızı girin"
+  "VOTDeeplApiKeyPlaceholder": "DeepL API anahtarınızı girin",
+  "VOTSyncVolumeOff": "Kapalı",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Yabrowser'daki gibi",
+  "VOTSyncVolumeRatio": "Videoya göre çeviri hacmi"
 }

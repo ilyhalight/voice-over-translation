@@ -282,5 +282,9 @@
   "QuickAction": "Tindakan pantas #{0}",
   "textTranslationFailed": "Gagal menterjemah teks",
   "VOTDeeplApiKey": "Kekunci api DeepL (diperlukan)",
-  "VOTDeeplApiKeyPlaceholder": "Masukkan kunci API DeepL anda"
+  "VOTDeeplApiKeyPlaceholder": "Masukkan kunci API DeepL anda",
+  "VOTSyncVolumeOff": "Mati",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Seperti di YaBrowser",
+  "VOTSyncVolumeRatio": "Jumlah terjemahan berbanding dengan video"
 }

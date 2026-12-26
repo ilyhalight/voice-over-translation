@@ -282,5 +282,9 @@
   "QuickAction": "Acțiune rapidă # {0}",
   "textTranslationFailed": "Nu a reușit să traducă textul",
   "VOTDeeplApiKey": "Cheie API DeepL (obligatoriu)",
-  "VOTDeeplApiKeyPlaceholder": "Introduceți cheia API DEEPL"
+  "VOTDeeplApiKeyPlaceholder": "Introduceți cheia API DEEPL",
+  "VOTSyncVolumeOff": "Oprit",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Ca în YaBrowser",
+  "VOTSyncVolumeRatio": "Volumul traducerii în raport cu videoclipul"
 }

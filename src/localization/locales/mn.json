@@ -282,5 +282,9 @@
   "QuickAction": "Түргэн үйлдэл #{0}",
   "textTranslationFailed": "Текстийг орчуулж чадаагүй",
   "VOTDeeplApiKey": "DeepL API түлхүүр (шаардлагатай)",
-  "VOTDeeplApiKeyPlaceholder": "DeepL API түлхүүрээ оруулна уу"
+  "VOTDeeplApiKeyPlaceholder": "DeepL API түлхүүрээ оруулна уу",
+  "VOTSyncVolumeOff": "Унтраах",
+  "VOTSyncVolumeDelta": "Дельта",
+  "VOTSyncVolumeYandexLike": "Яброузер шиг",
+  "VOTSyncVolumeRatio": "Видео бичлэгийн орчуулгын хэмжээ харьцангуй"
 }

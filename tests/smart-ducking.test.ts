@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { VolumeSyncMode } from "../src/types/storage";
 import {
   computeSmartDuckingStep,
   initSmartDuckingRuntime,
@@ -72,10 +73,11 @@ function createAudioSettingsHandler(data: Record<string, unknown>) {
   const handler = {
     data: {
       enabledAutoVolume: true,
-      syncVolume: false,
+      syncVolume: VolumeSyncMode.Disabled,
       ...data,
     },
     audioPlayer: { player: { volume: 1 } },
+    refreshVolumeLink: () => {},
     hasActiveSource: () => true,
     getVideoVolume: () => currentVolume,
     isMuted: () => currentMuted,

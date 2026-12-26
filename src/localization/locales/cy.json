@@ -282,5 +282,9 @@
   "QuickAction": "Gweithred gyflym #{0}",
   "textTranslationFailed": "Methu cyfieithu testun",
   "VOTDeeplApiKey": "Allwedd API DeepL (angenrheidiol)",
-  "VOTDeeplApiKeyPlaceholder": "Rhowch eich Allwedd API DeepL"
+  "VOTDeeplApiKeyPlaceholder": "Rhowch eich Allwedd API DeepL",
+  "VOTSyncVolumeOff": "Off",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Fel I YaBrowser",
+  "VOTSyncVolumeRatio": "Cyfrol gyfieithu o'i gymharu â fideo"
 }

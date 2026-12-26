@@ -282,5 +282,9 @@
   "QuickAction": "Acció ràpida #{0}",
   "textTranslationFailed": "Ha fallat en traduir el text",
   "VOTDeeplApiKey": "Clau API DeepL (requerit)",
-  "VOTDeeplApiKeyPlaceholder": "Introduïu la vostra clau DEEPL API"
+  "VOTDeeplApiKeyPlaceholder": "Introduïu la vostra clau DEEPL API",
+  "VOTSyncVolumeOff": "Apagat",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Com En El Navegador",
+  "VOTSyncVolumeRatio": "Volum de traducció relatiu al vídeo"
 }

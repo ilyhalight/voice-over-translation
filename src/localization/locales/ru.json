@@ -282,5 +282,9 @@
   "QuickAction": "Быстрое действие #{0}",
   "textTranslationFailed": "Не удалось перевести текст",
   "VOTDeeplApiKey": "API-ключ DeepL (обязательно)",
-  "VOTDeeplApiKeyPlaceholder": "Введите свой API-ключ DeepL"
+  "VOTDeeplApiKeyPlaceholder": "Введите свой API-ключ DeepL",
+  "VOTSyncVolumeOff": "Выключено",
+  "VOTSyncVolumeDelta": "Дельта",
+  "VOTSyncVolumeYandexLike": "Как в YaBrowser",
+  "VOTSyncVolumeRatio": "Громкость перевода относительно видео"
 }

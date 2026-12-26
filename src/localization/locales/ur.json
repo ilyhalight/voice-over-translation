@@ -282,5 +282,9 @@
   "QuickAction": "فوری کارروائی #{0}",
   "textTranslationFailed": "متن کا ترجمہ کرنے میں ناکام",
   "VOTDeeplApiKey": "DeepL API کلید (ضروری)",
-  "VOTDeeplApiKeyPlaceholder": "اپنی DeepL API کلید درج کریں ۔ "
+  "VOTDeeplApiKeyPlaceholder": "اپنی DeepL API کلید درج کریں ۔ ",
+  "VOTSyncVolumeOff": "بند",
+  "VOTSyncVolumeDelta": "ڈیلٹا",
+  "VOTSyncVolumeYandexLike": "YaBrowser میں کی طرح",
+  "VOTSyncVolumeRatio": "ویڈیو سے متعلق ترجمہ کا حجم"
 }

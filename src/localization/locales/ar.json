@@ -282,5 +282,9 @@
   "QuickAction": "عمل سريع # {0}",
   "textTranslationFailed": "فشل في ترجمة النص",
   "VOTDeeplApiKey": "مفتاح أبي ديبل (مطلوب)",
-  "VOTDeeplApiKeyPlaceholder": "أدخل مفتاح أبي ديبل الخاص بك"
+  "VOTDeeplApiKeyPlaceholder": "أدخل مفتاح أبي ديبل الخاص بك",
+  "VOTSyncVolumeOff": "إيقاف",
+  "VOTSyncVolumeDelta": "دلتا",
+  "VOTSyncVolumeYandexLike": "كما هو الحال في يابروزر",
+  "VOTSyncVolumeRatio": "حجم الترجمة بالنسبة للفيديو"
 }

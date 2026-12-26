@@ -282,5 +282,9 @@
   "QuickAction": "クイックアクション#{0}",
   "textTranslationFailed": "テキストの翻訳に失敗しました",
   "VOTDeeplApiKey": "DeepL APIキー(必須)",
-  "VOTDeeplApiKeyPlaceholder": "DeepL APIキーを入力します。"
+  "VOTDeeplApiKeyPlaceholder": "DeepL APIキーを入力します。",
+  "VOTSyncVolumeOff": "オフ",
+  "VOTSyncVolumeDelta": "デルタ",
+  "VOTSyncVolumeYandexLike": "YaBrowserのように",
+  "VOTSyncVolumeRatio": "ビデオに関連する翻訳量"
 }

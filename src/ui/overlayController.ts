@@ -5,7 +5,7 @@ import {
 } from "../components/OverlayView/OverlayView";
 import { setSettings } from "../stores/settings";
 import type { LanguageSelectKey } from "../types/components/select";
-import type { StorageData } from "../types/storage";
+import { type StorageData, VolumeSyncMode } from "../types/storage";
 import type { OverlayMount } from "../types/uiManager";
 import { containsCrossShadow, getDeepActiveElement } from "../utils/dom";
 import { EventImpl } from "../utils/eventImpl";
@@ -166,27 +166,23 @@ export class OverlayController {
     return this;
   }
 
-  private scheduleDefaultVolumePersist(): void {
+  setDefaultVolume(volume: number): void {
+    if (this.data.defaultVolume === volume) return;
+    this.data.defaultVolume = volume;
     if (this.defaultVolumePersistTimer !== undefined) {
       globalThis.clearTimeout(this.defaultVolumePersistTimer);
     }
 
-    this.defaultVolumePersistTimer = globalThis.setTimeout(() => {
-      this.defaultVolumePersistTimer = undefined;
-      this.flushDefaultVolumePersist();
-    }, this.defaultVolumePersistDelayMs);
+    this.defaultVolumePersistTimer = globalThis.setTimeout(
+      () => this.flushDefaultVolumePersist(),
+      this.defaultVolumePersistDelayMs,
+    );
   }
 
   private flushDefaultVolumePersist(): void {
-    if (this.defaultVolumePersistTimer !== undefined) {
-      globalThis.clearTimeout(this.defaultVolumePersistTimer);
-      this.defaultVolumePersistTimer = undefined;
-    }
-
-    if (typeof this.data.defaultVolume !== "number") {
-      return;
-    }
-
+    if (this.defaultVolumePersistTimer === undefined) return;
+    globalThis.clearTimeout(this.defaultVolumePersistTimer);
+    this.defaultVolumePersistTimer = undefined;
     void votStorage.set("defaultVolume", this.data.defaultVolume);
   }
 
@@ -228,6 +224,7 @@ export class OverlayController {
           detectedLanguage: this.videoHandler?.videoData?.detectedLanguage,
           responseLanguage: this.data.responseLanguage,
           videoVolume,
+          translationVolume: this.data.defaultVolume,
           selectMount: this.globalPortal
             ? () =>
                 this.globalPortal?.isConnected ? this.globalPortal : undefined
@@ -260,9 +257,8 @@ export class OverlayController {
             this.events["input:videoVolume"].dispatch(volume);
           },
           onTranslationVolumeInput: (volume) => {
-            if (this.data.defaultVolume !== volume) {
-              this.data.defaultVolume = volume;
-              this.scheduleDefaultVolumePersist();
+            if (this.data.syncVolume !== VolumeSyncMode.Proportional) {
+              this.setDefaultVolume(volume);
             }
 
             this.events["input:translationVolume"].dispatch(volume);

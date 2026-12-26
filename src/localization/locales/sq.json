@@ -282,5 +282,9 @@
   "QuickAction": "Veprim i shpejtë # {0}",
   "textTranslationFailed": "Nuk arriti të përkthejë tekstin",
   "VOTDeeplApiKey": "Çelësi DEEPL API (kërkohet )",
-  "VOTDeeplApiKeyPlaceholder": "Futni çelësin TUAJ DEEPL API"
+  "VOTDeeplApiKeyPlaceholder": "Futni çelësin TUAJ DEEPL API",
+  "VOTSyncVolumeOff": "Jashtë.",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Si Në YaBrowser",
+  "VOTSyncVolumeRatio": "Vëllimi i përkthimit në lidhje me videon"
 }
