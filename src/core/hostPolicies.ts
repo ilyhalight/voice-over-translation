@@ -1,3 +1,5 @@
+import { VideoService } from "@vot.js/ext/types/service";
+
 const EXTERNAL_VOLUME_HOSTS = new Set(["youtube", "googledrive"]);
 const YOUTUBE_LIKE_HOSTS = EXTERNAL_VOLUME_HOSTS;
 
@@ -25,4 +27,18 @@ export function isDesktopYouTubeLikeSite(site: {
 
 export function isTranslationDownloadHost(host: string): boolean {
   return TRANSLATION_DOWNLOAD_HOSTS.has(host);
+}
+
+export function isSupportedVideoElement(
+  host: VideoService,
+  video: HTMLVideoElement,
+  container: HTMLElement,
+): boolean {
+  switch (host) {
+    case VideoService.rumble:
+      // ignore timeline previews
+      return video.parentElement === container;
+    default:
+      return true;
+  }
 }
