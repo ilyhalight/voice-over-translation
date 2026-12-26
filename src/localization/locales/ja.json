@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Yandexブラウザ",
     "msedge": "マイクロソフトエッジ",
-    "rust-server": "Rustサーバー"
+    "rust-server": "Rustサーバー",
+    "deeplapi": "DeepL(API)"
   },
   "aboutExtension": "延長について",
   "appearance": "外観",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "新しいバージョン{0}が利用可能です",
   "VOTUpdatedDate": "更新された{0}",
   "QuickAction": "クイックアクション#{0}",
-  "textTranslationFailed": "テキストの翻訳に失敗しました"
+  "textTranslationFailed": "テキストの翻訳に失敗しました",
+  "VOTDeeplApiKey": "DeepL APIキー(必須)",
+  "VOTDeeplApiKeyPlaceholder": "DeepL APIキーを入力します。"
 }

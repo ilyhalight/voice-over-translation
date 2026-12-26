@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Yandex براؤزر",
     "msedge": "مائیکروسافٹ ایج",
-    "rust-server": "زنگ سرور"
+    "rust-server": "زنگ سرور",
+    "deeplapi": "DeepL (API )"
   },
   "aboutExtension": "توسیع کے بارے میں",
   "appearance": "ظاہری شکل",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "نیا ورژن {0} دستیاب ہے",
   "VOTUpdatedDate": "اپ ڈیٹ {0}",
   "QuickAction": "فوری کارروائی #{0}",
-  "textTranslationFailed": "متن کا ترجمہ کرنے میں ناکام"
+  "textTranslationFailed": "متن کا ترجمہ کرنے میں ناکام",
+  "VOTDeeplApiKey": "DeepL API کلید (ضروری)",
+  "VOTDeeplApiKeyPlaceholder": "اپنی DeepL API کلید درج کریں ۔ "
 }

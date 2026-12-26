@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Jandeks Preglednik",
     "msedge": "Microsoft Rub",
-    "rust-server": "Server Rust"
+    "rust-server": "Server Rust",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "O proširenju",
   "appearance": "Izgled",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "Dostupna je nova verzija {0}",
   "VOTUpdatedDate": "Ažurirano {0}",
   "QuickAction": "Brza akcija #{0}",
-  "textTranslationFailed": "Prijevod teksta nije uspio"
+  "textTranslationFailed": "Prijevod teksta nije uspio",
+  "VOTDeeplApiKey": "A-B-ključ a-b (potreban)",
+  "VOTDeeplApiKeyPlaceholder": "Unesite svoj 's-tipka' s"
 }

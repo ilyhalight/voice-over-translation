@@ -1,4 +1,7 @@
+import DeeplAPIProvider from "@toil/translate/providers/deeplapi";
 import type { BaseProviderType } from "@toil/translate/types";
+import type { RequestMethod } from "@toil/translate/types/providers/base";
+import { settings } from "#stores/settings.ts";
 import { toErrorMessage } from "#utils/errors.ts";
 import { GM_fetch } from "#utils/gm.ts";
 import logger from "#utils/logger.ts";
@@ -11,7 +14,7 @@ import {
   FOSWLY_TRANSLATE_URL,
   TRANSLATE_TEXT_SERVICES,
 } from "./consts";
-import type { FOSWLYErrorResponse, TranslateTextService } from "./types";
+import type { FOSWLYErrorResponse, FOSWLYTranslateTextService } from "./types";
 
 /**
  * Short enough that a settings change applies almost immediately,
@@ -46,11 +49,18 @@ function createCachedSetting<T extends string>(
   };
 }
 
-const getTranslationService = createCachedSetting(
-  "translationService",
-  TRANSLATE_TEXT_SERVICES,
-  DEFAULT_TRANSLATION_SERVICE,
-);
+const getTranslationService = async () => {
+  const candidate = await createCachedSetting(
+    "translationService",
+    TRANSLATE_TEXT_SERVICES,
+    DEFAULT_TRANSLATION_SERVICE,
+  )();
+
+  // silently fallback to default if deeplapi is selected but no api key is set
+  return candidate === "deeplapi" && settings.deeplApiKey
+    ? candidate
+    : DEFAULT_TRANSLATION_SERVICE;
+};
 const getDetectService = createCachedSetting(
   "detectService",
   DETECT_SERVICES,
@@ -101,7 +111,7 @@ const FOSWLYTranslateAPI = new (class {
   async translateMultiple(
     text: string[],
     lang: string,
-    service: TranslateTextService,
+    service: FOSWLYTranslateTextService,
   ) {
     const result = await this.request<BaseProviderType.TranslationResponse>(
       "/translate",
@@ -121,7 +131,11 @@ const FOSWLYTranslateAPI = new (class {
     return result ? result.translations : text;
   }
 
-  async translate(text: string, lang: string, service: TranslateTextService) {
+  async translate(
+    text: string,
+    lang: string,
+    service: FOSWLYTranslateTextService,
+  ) {
     const result = await this.request<BaseProviderType.TranslationResponse>(
       `/translate?${new URLSearchParams({
         text,
@@ -133,7 +147,7 @@ const FOSWLYTranslateAPI = new (class {
     return result ? result.translations[0] : text;
   }
 
-  async detect(text: string, service: TranslateTextService) {
+  async detect(text: string, service: FOSWLYTranslateTextService) {
     const result = await this.request<BaseProviderType.DetectResponse>(
       `/detect?${new URLSearchParams({
         text,
@@ -169,6 +183,35 @@ const RustServerAPI = {
   },
 };
 
+const DeeplAPI = new (class extends DeeplAPIProvider {
+  override getOpts(
+    body: unknown,
+    headers?: Record<string, string>,
+    method?: RequestMethod,
+  ) {
+    return super.getOpts(
+      body,
+      { ...headers, Authorization: `DeepL-Auth-Key ${settings.deeplApiKey}` },
+      method,
+    );
+  }
+  override getKeyBasedApiUrl() {
+    this.apiKey = settings.deeplApiKey;
+    return super.getKeyBasedApiUrl();
+  }
+})({
+  fetchFn: GM_fetch,
+  fetchOpts: {
+    forceGmXhr: true,
+    timeout: 3000,
+    responseCache: {
+      ttlMs: IMMUTABLE_LOOKUP_CACHE_TTL_MS,
+      cacheName: "vot-deepl-api",
+      allowStaleOnError: true,
+    },
+  },
+});
+
 export async function translate(
   text: string | string[],
   fromLang = "",
@@ -179,13 +222,17 @@ export async function translate(
   }
 
   const service = await getTranslationService();
+  const langPair = fromLang && toLang ? `${fromLang}-${toLang}` : toLang;
   switch (service) {
     case "yandexbrowser":
     case "msedge": {
-      const langPair = fromLang && toLang ? `${fromLang}-${toLang}` : toLang;
       return Array.isArray(text)
         ? await FOSWLYTranslateAPI.translateMultiple(text, langPair, service)
         : await FOSWLYTranslateAPI.translate(text, langPair, service);
+    }
+    case "deeplapi": {
+      const { translations } = await DeeplAPI.translate(text, langPair);
+      return Array.isArray(text) ? translations : translations[0];
     }
     default:
       return text;

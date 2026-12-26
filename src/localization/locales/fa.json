@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "مرورگر Yandex",
     "msedge": "مایکروسافت اج",
-    "rust-server": "سرور زنگ"
+    "rust-server": "سرور زنگ",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "درباره تمدید",
   "appearance": "ظاهر",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "نسخه جدید {0} ",
   "VOTUpdatedDate": "به روز شده {0}",
   "QuickAction": "اقدام سریع #{0}",
-  "textTranslationFailed": "نتوانست متن را ترجمه کند"
+  "textTranslationFailed": "نتوانست متن را ترجمه کند",
+  "VOTDeeplApiKey": "DeepL api key (الزامی)",
+  "VOTDeeplApiKeyPlaceholder": "کلید DEEPL API خود را وارد کنید"
 }

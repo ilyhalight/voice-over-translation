@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Yandex Browser",
     "msedge": "Microsoft Edge",
-    "rust-server": "Rust Server"
+    "rust-server": "Rust Server",
+    "deeplapi": "DEEPL (API)"
   },
   "aboutExtension": "Despre extensie",
   "appearance": "Aspect",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "Noua versiune {0} este disponibilă",
   "VOTUpdatedDate": "Actualizat {0}",
   "QuickAction": "Acțiune rapidă # {0}",
-  "textTranslationFailed": "Nu a reușit să traducă textul"
+  "textTranslationFailed": "Nu a reușit să traducă textul",
+  "VOTDeeplApiKey": "Cheie API DeepL (obligatoriu)",
+  "VOTDeeplApiKeyPlaceholder": "Introduceți cheia API DEEPL"
 }

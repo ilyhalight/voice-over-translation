@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Иандек Претраживач",
     "msedge": "Мицрософт Ивица",
-    "rust-server": "Руст Сервер"
+    "rust-server": "Руст Сервер",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "О проширењу",
   "appearance": "Изглед",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "Доступна је нова верзија {0}",
   "VOTUpdatedDate": "Ажурирано {0}",
   "QuickAction": "Брза акција #{0}",
-  "textTranslationFailed": "Превод текста није успео"
+  "textTranslationFailed": "Превод текста није успео",
+  "VOTDeeplApiKey": "Деепл АПИ кључ (потребан)",
+  "VOTDeeplApiKeyPlaceholder": "Унесите свој ДЕЕПЛ АПИ кључ"
 }

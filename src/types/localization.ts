@@ -287,6 +287,7 @@ export type Phrase =
   | "services.yandexbrowser"
   | "services.msedge"
   | "services.rust-server"
+  | "services.deeplapi"
   | "aboutExtension"
   | "appearance"
   | "buttonPosition"
@@ -339,7 +340,10 @@ export type Phrase =
   | "VOTUpdateCheckFailed"
   | "VOTUpdateAvailable"
   | "VOTUpdatedDate"
-  | "QuickAction";
+  | "QuickAction"
+  | "textTranslationFailed"
+  | "VOTDeeplApiKey"
+  | "VOTDeeplApiKeyPlaceholder";
 
 export type Phrases = {
   recommended: string;
@@ -566,6 +570,7 @@ export type Phrases = {
     yandexbrowser: string;
     msedge: string;
     "rust-server": string;
+    deeplapi: string;
   };
   aboutExtension: string;
   appearance: string;
@@ -622,6 +627,9 @@ export type Phrases = {
   VOTUpdateAvailable: string;
   VOTUpdatedDate: string;
   QuickAction: string;
+  textTranslationFailed: string;
+  VOTDeeplApiKey: string;
+  VOTDeeplApiKeyPlaceholder: string;
 };
 
 export type FlatPhrases = Record<Phrase, string>;

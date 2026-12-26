@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Яндекс Браузер",
     "msedge": "Microsoft Edge",
-    "rust-server": "Сервер Rust"
+    "rust-server": "Сервер Rust",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "Про розширення",
   "appearance": "Зовнішність",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "Доступна нова версія {0}",
   "VOTUpdatedDate": "Оновлено {0}",
   "QuickAction": "Швидка дія #{0}",
-  "textTranslationFailed": "Не вдалося перекласти текст"
+  "textTranslationFailed": "Не вдалося перекласти текст",
+  "VOTDeeplApiKey": "Ключ API DeepL (необхідний)",
+  "VOTDeeplApiKeyPlaceholder": "Введіть свій ключ API DeepL"
 }

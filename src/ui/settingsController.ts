@@ -409,6 +409,9 @@ export class SettingsController {
             dispatch: (item) =>
               this.events["select:translationTextService"].dispatch(item),
           }),
+          onDeeplAPIKeyChange: this.createPersistedSettingHandler({
+            storageKey: "deeplApiKey",
+          }),
           onDetectServiceSelect: this.createPersistedSettingHandler({
             storageKey: "detectService",
           }),

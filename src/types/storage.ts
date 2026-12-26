@@ -62,6 +62,7 @@ export const storageKeys = [
   "translateAPIErrors",
   "sendErrorReports",
   "translationService",
+  "deeplApiKey",
   "detectService",
   "translationHotkey",
   "subtitlesHotkey",
@@ -157,6 +158,7 @@ export type StorageData = {
   translateAPIErrors: boolean;
   sendErrorReports: boolean;
   translationService: TranslateTextService;
+  deeplApiKey: string;
   detectService: DetectService;
   // hotkey block
   translationHotkey: RawHotkey;

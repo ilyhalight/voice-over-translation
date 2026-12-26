@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Yandex Arakatzailea",
     "msedge": "Microsoft Ertza",
-    "rust-server": "Herdoilketa Zerbitzaria"
+    "rust-server": "Herdoilketa Zerbitzaria",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "Luzapenari buruz",
   "appearance": "Itxura",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "{0} bertsio berria eskuragarri dago",
   "VOTUpdatedDate": "Eguneratua: {0}",
   "QuickAction": "Ekintza azkarra #{0}",
-  "textTranslationFailed": "Huts egin du testua itzultzean"
+  "textTranslationFailed": "Huts egin du testua itzultzean",
+  "VOTDeeplApiKey": "DeepL api gakoa (beharrezkoa)",
+  "VOTDeeplApiKeyPlaceholder": "Sartu Zure DeepL api gakoa"
 }

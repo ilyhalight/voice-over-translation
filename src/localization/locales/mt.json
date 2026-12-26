@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Browser Yandex",
     "msedge": "Microsoft Edge",
-    "rust-server": "Server Tas-Sadid"
+    "rust-server": "Server Tas-Sadid",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "Dwar l-estensjoni",
   "appearance": "Dehra",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "Verżjoni ġdida {0} hija disponibbli",
   "VOTUpdatedDate": "Aġġornat {0}",
   "QuickAction": "Azzjoni ta'malajr #{0}",
-  "textTranslationFailed": "Naqas milli jittraduċi test"
+  "textTranslationFailed": "Naqas milli jittraduċi test",
+  "VOTDeeplApiKey": "Ċavetta DeepL API (meħtieġa)",
+  "VOTDeeplApiKeyPlaceholder": "Daħħal iċ-ċavetta DeepL API tiegħek"
 }

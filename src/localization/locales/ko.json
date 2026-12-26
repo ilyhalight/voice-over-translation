@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "브라우저",
     "msedge": "마이크로소프트 엣지",
-    "rust-server": "녹 서버"
+    "rust-server": "녹 서버",
+    "deeplapi": "디플(아피)"
   },
   "aboutExtension": "확장 정보",
   "appearance": "외관",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "새 버전{0}을 사용할 수 있습니다",
   "VOTUpdatedDate": "업데이트{0}",
   "QuickAction": "빠른 동작#{0}",
-  "textTranslationFailed": "텍스트 번역 실패"
+  "textTranslationFailed": "텍스트 번역 실패",
+  "VOTDeeplApiKey": "(필수)",
+  "VOTDeeplApiKeyPlaceholder": "키 입력"
 }

@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "ਯਾਂਡੇਕਸ ਬਰਾਊਜ਼ਰ",
     "msedge": "ਮਾਈਕਰੋਸਾਫਟ ਐਜ",
-    "rust-server": "ਰਸਟ ਸਰਵਰ"
+    "rust-server": "ਰਸਟ ਸਰਵਰ",
+    "deeplapi": "ਦੀਪਲ (ਏਪੀਆਈ)"
   },
   "aboutExtension": "ਐਕਸਟੈਂਸ਼ਨ ਬਾਰੇ",
   "appearance": "ਦਿੱਖ",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "{0} ਨਵਾਂ ਵਰਜਨ ਉਪਲੱਬਧ ਹੈ",
   "VOTUpdatedDate": "{0}ਅੱਪਡੇਟ",
   "QuickAction": "ਤੇਜ਼ ਕਾਰਵਾਈ # {0}",
-  "textTranslationFailed": "ਪਾਠ ਅਨੁਵਾਦ ਕਰਨ ਲਈ ਫੇਲ੍ਹ"
+  "textTranslationFailed": "ਪਾਠ ਅਨੁਵਾਦ ਕਰਨ ਲਈ ਫੇਲ੍ਹ",
+  "VOTDeeplApiKey": "ਦੀਪਲ ਏਪੀਆਈ ਕੁੰਜੀ (ਲੋੜੀਂਦਾ)",
+  "VOTDeeplApiKeyPlaceholder": "ਆਪਣੀ ਡੀਪੀਐਲ ਏਪੀਆਈ ਕੁੰਜੀ ਦਿਓ"
 }

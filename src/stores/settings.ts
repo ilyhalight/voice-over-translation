@@ -51,6 +51,7 @@ export type SettingsStore = {
   sendNotifyOnComplete: boolean;
   useAudioDownload: boolean;
   translationService: TranslateTextService;
+  deeplApiKey: string;
   detectService: DetectService;
   // other
   translateAPIErrors: boolean;
@@ -108,6 +109,7 @@ export function createDefaultSettings(
     // Audio download uses direct network requests (GM_fetch/GM_xmlhttpRequest).
     useAudioDownload: isSupportGMXhr,
     translationService: DEFAULT_TRANSLATION_SERVICE,
+    deeplApiKey: "",
     detectService: DEFAULT_DETECT_SERVICE,
     // other
     translateAPIErrors: true,

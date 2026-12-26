@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "යාන්ඩෙක්ස් බ්රව්සරය",
     "msedge": "මයික් රොසොෆ්ට් එජ්",
-    "rust-server": "රස්ට් සේවාදායකය"
+    "rust-server": "රස්ට් සේවාදායකය",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "දිගුව ගැන",
   "appearance": "පෙනුම",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "{0} නව අනුවාදය ලබා ගත හැක",
   "VOTUpdatedDate": "{0}යාවත්කාලීන කර ඇත",
   "QuickAction": "ඉක්මන් පියවර #{0}",
-  "textTranslationFailed": "පෙළ පරිවර්තනය කිරීමට අසමත්"
+  "textTranslationFailed": "පෙළ පරිවර්තනය කිරීමට අසමත්",
+  "VOTDeeplApiKey": "DeepL API යතුර (අවශ්ය)",
+  "VOTDeeplApiKeyPlaceholder": "ඔබගේ DeepL API යතුර ඇතුලත් කරන්න"
 }

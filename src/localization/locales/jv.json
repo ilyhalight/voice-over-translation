@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Browser Yandex",
     "msedge": "Microsoft Pinggiran",
-    "rust-server": "Server Karat"
+    "rust-server": "Server Karat",
+    "deeplapi": "Ping (API)"
   },
   "aboutExtension": "Babagan ekstensi",
   "appearance": "Tampilan",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "Versi anyar {0} kasedhiya",
   "VOTUpdatedDate": "Dianyari {0}",
   "QuickAction": "Aksi cepet #{0}",
-  "textTranslationFailed": "Gagal kanggo nerjemahake teks"
+  "textTranslationFailed": "Gagal kanggo nerjemahake teks",
+  "VOTDeeplApiKey": "Tombol API DeepL (dibutuhake)",
+  "VOTDeeplApiKeyPlaceholder": "Ketik tombol API DeepL"
 }

@@ -222,7 +222,8 @@
   "services": {
     "yandexbrowser": "Yandex Browser",
     "msedge": "Microsoft Edge",
-    "rust-server": "Rust Server"
+    "rust-server": "Rust Server",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "About extension",
   "appearance": "Appearance",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "New version {0} is available",
   "VOTUpdatedDate": "Updated {0}",
   "QuickAction": "Quick action #{0}",
-  "textTranslationFailed": "Failed to translate text"
+  "textTranslationFailed": "Failed to translate text",
+  "VOTDeeplApiKey": "DeepL API key (required)",
+  "VOTDeeplApiKeyPlaceholder": "Enter your DeepL API key"
 }

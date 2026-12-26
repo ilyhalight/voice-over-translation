@@ -21,7 +21,7 @@
         "@storybook/addon-a11y": "^10.6.7",
         "@storybook/addon-docs": "^10.6.7",
         "@storybook/addon-vitest": "^10.6.7",
-        "@toil/translate": "^1.11.0",
+        "@toil/translate": "^1.12.1",
         "@types/bun": "^1.4.4",
         "@vitest/browser-playwright": "^5.1.0",
         "@vitest/coverage-v8": "^5.1.0",
@@ -437,7 +437,7 @@
 
     "@toil/gm-types": ["@toil/gm-types@1.0.6", "", { "peerDependencies": { "typescript": "^6.0.3" } }, "sha512-2kqCYSBiRluC43KLm+itDAm+x5ZhnXcAY9nJ38psBDu0ZdXxKVJxuJaaA1z8UsueG/lqIOEJEgwHWermUa0STQ=="],
 
-    "@toil/translate": ["@toil/translate@1.11.0", "", { "peerDependencies": { "typescript": "^6.0.3" } }, "sha512-smoQppuC3zSXeXOkTfzM4Hv7NtO6XXuE5bmZ25/cLcBIOvBX2sawCp87mJm+sWZ6XjEHR8HSF1yV3ryW8NdwtQ=="],
+    "@toil/translate": ["@toil/translate@1.12.1", "", { "peerDependencies": { "typescript": "^6.0.3" } }, "sha512-HXY2L4eaefNwKVqm/sXvRVKoXi/0WaWG4jexWGfxd9tW0y+uNelKvtM6tHWid6HhKJa8tjbVKpsUM2AZSqxJkw=="],
 
     "@topcli/prompts": ["@topcli/prompts@4.0.0", "", {}, "sha512-kkKYPb4k/6kRdnESt77B5vJrrYnYHIYczwv0P1c+tfN/IWEx3KZeKEHoUq7sImIyBEXWdA2uakIroD9pmRJziQ=="],
 

@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Yandexi Brauser",
     "msedge": "Microsoft Edge",
-    "rust-server": "Rust Server"
+    "rust-server": "Rust Server",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "Laienduse kohta",
   "appearance": "Välimus",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "Uus versioon {0} on saadaval",
   "VOTUpdatedDate": "Uuendatud {0}",
   "QuickAction": "Kiire tegevus # {0}",
-  "textTranslationFailed": "Teksti Tõlkimine nurjus"
+  "textTranslationFailed": "Teksti Tõlkimine nurjus",
+  "VOTDeeplApiKey": "DeepL API võti (nõutav)",
+  "VOTDeeplApiKeyPlaceholder": "Sisestage oma DeepL API võti"
 }

@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Yandex-Selain",
     "msedge": "Microsoft Edge",
-    "rust-server": "Rust-Palvelin"
+    "rust-server": "Rust-Palvelin",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "Tietoja laajennuksesta",
   "appearance": "Ulkonäkö",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "Uusi versio {0} on saatavilla",
   "VOTUpdatedDate": "Päivitetty {0}",
   "QuickAction": "Nopea toiminto #{0}",
-  "textTranslationFailed": "Tekstin kääntäminen epäonnistui"
+  "textTranslationFailed": "Tekstin kääntäminen epäonnistui",
+  "VOTDeeplApiKey": "DeepL API-avain (pakollinen)",
+  "VOTDeeplApiKeyPlaceholder": "Syötä DeepL API-avain"
 }

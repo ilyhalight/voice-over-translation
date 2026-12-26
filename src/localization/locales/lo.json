@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "ຕົວທ່ອງເວັບ Yandex",
     "msedge": "Microsoft Edge",
-    "rust-server": "ເຄື່ອງແມ່ຂ່າຍ Rust"
+    "rust-server": "ເຄື່ອງແມ່ຂ່າຍ Rust",
+    "deeplapi": "ເລິກ(API)"
   },
   "aboutExtension": "ກ່ຽວກັບການຂະຫຍາຍ",
   "appearance": "ຮູບລັກສະນະ",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "ສະບັບໃຫມ່{0}ສາມາດໃຊ້ໄດ້",
   "VOTUpdatedDate": "ອັບເດດ{0}",
   "QuickAction": "ການປະຕິບັດດ່ວນ#{0}",
-  "textTranslationFailed": "ລົ້ມເຫລວໃນການແປຂໍ້ຄວາມ"
+  "textTranslationFailed": "ລົ້ມເຫລວໃນການແປຂໍ້ຄວາມ",
+  "VOTDeeplApiKey": "ທີ່ສໍາຄັນ API DeepL(ຕ້ອງການ)",
+  "VOTDeeplApiKeyPlaceholder": "ກະລຸນາໃສ່ທີ່ສໍາຄັນ API ຂອງທ່ານ DeepL"
 }

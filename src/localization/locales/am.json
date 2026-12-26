@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Yandex መቃኛ",
     "msedge": "የማይክሮሶፍት ጠርዝ",
-    "rust-server": "_የሰርቨር ስም ፦ "
+    "rust-server": "_የሰርቨር ስም ፦ ",
+    "deeplapi": "ጥልቅ (ኤፒአይ)"
   },
   "aboutExtension": "ስለ ቅጥያ",
   "appearance": "መልክ",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "አዲስ ስሪት {0} ይገኛል",
   "VOTUpdatedDate": "የዘመነ {0}",
   "QuickAction": "ፈጣን እርምጃ #{0}",
-  "textTranslationFailed": "ጽሑፍ መተርጎም አልተሳካም"
+  "textTranslationFailed": "ጽሑፍ መተርጎም አልተሳካም",
+  "VOTDeeplApiKey": "ጥልቅ ኤፒአይ ቁልፍ (ያስፈልጋል)",
+  "VOTDeeplApiKeyPlaceholder": "ጥልቅ የኤፒአይ ቁልፍዎን ያስገቡ"
 }

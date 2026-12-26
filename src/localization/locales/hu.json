@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Yandex Browser",
     "msedge": "Microsoft Edge",
-    "rust-server": "Rust Server"
+    "rust-server": "Rust Server",
+    "deeplapi": "DEEPL (API)"
   },
   "aboutExtension": "A kiterjesztésről",
   "appearance": "Megjelenés",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "Új verzió {0} elérhető",
   "VOTUpdatedDate": "Frissítve {0}",
   "QuickAction": "Gyors művelet # {0}",
-  "textTranslationFailed": "Nem sikerült lefordítani a szöveget"
+  "textTranslationFailed": "Nem sikerült lefordítani a szöveget",
+  "VOTDeeplApiKey": "DEEPL API kulcs (kötelező)",
+  "VOTDeeplApiKeyPlaceholder": "Adja meg a DEEPL API kulcsát"
 }

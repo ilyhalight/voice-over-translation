@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Yandex Tarayıcı",
     "msedge": "Microsoft Edge'in",
-    "rust-server": "Pas Sunucusu"
+    "rust-server": "Pas Sunucusu",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "Uzantı hakkında",
   "appearance": "Görünüm",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "Yeni sürüm {0} kullanılabilir",
   "VOTUpdatedDate": "Güncellendi {0}",
   "QuickAction": "Hızlı hareket #{0}",
-  "textTranslationFailed": "Metin çevrilemedi"
+  "textTranslationFailed": "Metin çevrilemedi",
+  "VOTDeeplApiKey": "DeepL API anahtarı (gerekli)",
+  "VOTDeeplApiKeyPlaceholder": "DeepL API anahtarınızı girin"
 }

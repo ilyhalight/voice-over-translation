@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Яндекс Браузері",
     "msedge": "Microsoft Edge",
-    "rust-server": "Тот Сервері"
+    "rust-server": "Тот Сервері",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "Ұзарту туралы",
   "appearance": "Сыртқы түрі",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "Жаңа нұсқасы {0} қол жетімді",
   "VOTUpdatedDate": "Жаңартылған {0}",
   "QuickAction": "Жылдам әрекет #{0}",
-  "textTranslationFailed": "Мәтінді аудару сәтсіз аяқталды"
+  "textTranslationFailed": "Мәтінді аудару сәтсіз аяқталды",
+  "VOTDeeplApiKey": "DeepL API кілті (міндетті)",
+  "VOTDeeplApiKeyPlaceholder": "DeepL API кілтін енгізіңіз"
 }

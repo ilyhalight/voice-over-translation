@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Porwr Yandex",
     "msedge": "Microsoft Edge",
-    "rust-server": "Gweinydd Rust"
+    "rust-server": "Gweinydd Rust",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "Ynghylch estyniad",
   "appearance": "Ymddangosiad",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "Fersiwn newydd {0} ar gael",
   "VOTUpdatedDate": "Diweddarwyd {0}",
   "QuickAction": "Gweithred gyflym #{0}",
-  "textTranslationFailed": "Methu cyfieithu testun"
+  "textTranslationFailed": "Methu cyfieithu testun",
+  "VOTDeeplApiKey": "Allwedd API DeepL (angenrheidiol)",
+  "VOTDeeplApiKeyPlaceholder": "Rhowch eich Allwedd API DeepL"
 }

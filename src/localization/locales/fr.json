@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Navigateur Yandex",
     "msedge": "Microsoft Bord",
-    "rust-server": "Serveur Rust"
+    "rust-server": "Serveur Rust",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "À propos de l'extension",
   "appearance": "Apparence",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "La nouvelle version {0} est disponible",
   "VOTUpdatedDate": "Mise à jour {0}",
   "QuickAction": "Action rapide #{0}",
-  "textTranslationFailed": "Impossible de traduire le texte"
+  "textTranslationFailed": "Impossible de traduire le texte",
+  "VOTDeeplApiKey": "Clé API DeepL (obligatoire)",
+  "VOTDeeplApiKeyPlaceholder": "Entrez votre clé API DeepL"
 }

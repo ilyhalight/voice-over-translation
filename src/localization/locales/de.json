@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Yandex Browser",
     "msedge": "Microsoft Rand",
-    "rust-server": "Rust-Server"
+    "rust-server": "Rust-Server",
+    "deeplapi": "TiefL (API)"
   },
   "aboutExtension": "Über die Erweiterung",
   "appearance": "Aussehen",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "Neue Version {0} ist verfügbar",
   "VOTUpdatedDate": "Aktualisiert {0}",
   "QuickAction": "Schnelle Aktion #{0}",
-  "textTranslationFailed": "Text konnte nicht übersetzt werden"
+  "textTranslationFailed": "Text konnte nicht übersetzt werden",
+  "VOTDeeplApiKey": "DeepL API-Schlüssel (erforderlich)",
+  "VOTDeeplApiKeyPlaceholder": "Geben Sie Ihren DeepL API-Schlüssel ein"
 }

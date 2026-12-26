@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Shfletuesi Yandex",
     "msedge": "Microsoft Edge",
-    "rust-server": "Server Rust"
+    "rust-server": "Server Rust",
+    "deeplapi": "DeepL (API )"
   },
   "aboutExtension": "Rreth zgjerimit",
   "appearance": "Pamje",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "Versioni i ri {0} është në dispozicion",
   "VOTUpdatedDate": "Përditësuar {0}",
   "QuickAction": "Veprim i shpejtë # {0}",
-  "textTranslationFailed": "Nuk arriti të përkthejë tekstin"
+  "textTranslationFailed": "Nuk arriti të përkthejë tekstin",
+  "VOTDeeplApiKey": "Çelësi DEEPL API (kërkohet )",
+  "VOTDeeplApiKeyPlaceholder": "Futni çelësin TUAJ DEEPL API"
 }

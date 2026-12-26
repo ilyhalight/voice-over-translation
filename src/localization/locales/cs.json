@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Prohlížeč Yandex",
     "msedge": "Microsoft Edge",
-    "rust-server": "Rust Server"
+    "rust-server": "Rust Server",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "O rozšíření",
   "appearance": "Vzhled",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "Nová verze {0} je k dispozici",
   "VOTUpdatedDate": "Aktualizováno {0}",
   "QuickAction": "Rychlá akce # {0}",
-  "textTranslationFailed": "Nepodařilo se přeložit text"
+  "textTranslationFailed": "Nepodařilo se přeložit text",
+  "VOTDeeplApiKey": "Klíč DEEPL API (vyžadováno)",
+  "VOTDeeplApiKeyPlaceholder": "Zadejte svůj klíč DEEPL API"
 }

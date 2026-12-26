@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Yandex Brauzeri",
     "msedge": "Microsoft Edge",
-    "rust-server": "Server Rust"
+    "rust-server": "Server Rust",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "Genişləndirmə haqqında",
   "appearance": "Görünüş",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "Yeni versiya {0}mövcuddur",
   "VOTUpdatedDate": "Yenilənib {0}",
   "QuickAction": "Sürətli hərəkət # {0}",
-  "textTranslationFailed": "Mətni tərcümə edə bilmədi"
+  "textTranslationFailed": "Mətni tərcümə edə bilmədi",
+  "VOTDeeplApiKey": "DeepL API açarı (tələb olunur)",
+  "VOTDeeplApiKeyPlaceholder": "DeepL API açarınızı daxil edin"
 }

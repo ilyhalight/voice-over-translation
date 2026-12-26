@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Yandex ಬ್ರೌಸರ್",
     "msedge": "ಮೈಕ್ರೋಸಾಫ್ಟ್ ಎಡ್ಜ್",
-    "rust-server": "ರಸ್ಟ್ ಸರ್ವರ್"
+    "rust-server": "ರಸ್ಟ್ ಸರ್ವರ್",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "ವಿಸ್ತರಣೆ ಬಗ್ಗೆ",
   "appearance": "ಗೋಚರತೆ",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "ಹೊಸ ಆವೃತ್ತಿ {0} ಲಭ್ಯವಿದೆ",
   "VOTUpdatedDate": "ಅಪ್ಡೇಟ್ಗೊಳಿಸಲಾಗಿದೆ {0}",
   "QuickAction": "ತ್ವರಿತ ಕ್ರಮ #{0}",
-  "textTranslationFailed": "ಪಠ್ಯವನ್ನು ಭಾಷಾಂತರಿಸಲು ವಿಫಲಗೊಂಡಿದೆ"
+  "textTranslationFailed": "ಪಠ್ಯವನ್ನು ಭಾಷಾಂತರಿಸಲು ವಿಫಲಗೊಂಡಿದೆ",
+  "VOTDeeplApiKey": "DeepL API ಕೀ (ಅಗತ್ಯವಿದೆ)",
+  "VOTDeeplApiKeyPlaceholder": "ನಿಮ್ಮ DeepL API ಕೀಲಿಯನ್ನು ನಮೂದಿಸಿ"
 }

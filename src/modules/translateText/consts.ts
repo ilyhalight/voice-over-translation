@@ -1,13 +1,19 @@
 import type { DetectService, TranslateTextService } from "./types";
 
-// Services supported by our FOSWLY Translate API wrapper
-export const TRANSLATE_TEXT_SERVICES = ["yandexbrowser", "msedge"] as const;
+// services supported by our FOSWLY Translate API wrapper
+export const FOSWLY_TRANSLATE_SERVICES = ["yandexbrowser", "msedge"] as const;
+
+export const TRANSLATE_TEXT_SERVICES = [
+  ...FOSWLY_TRANSLATE_SERVICES,
+  // official api
+  "deeplapi",
+] as const;
 
 export const DEFAULT_TRANSLATION_SERVICE: TranslateTextService =
   "yandexbrowser";
 
 export const DETECT_SERVICES = [
-  ...TRANSLATE_TEXT_SERVICES,
+  ...FOSWLY_TRANSLATE_SERVICES,
   "rust-server",
 ] as const;
 export const DEFAULT_DETECT_SERVICE: DetectService = "yandexbrowser";

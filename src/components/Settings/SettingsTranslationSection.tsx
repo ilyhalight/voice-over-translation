@@ -1,6 +1,6 @@
 import { availableLangs } from "@vot.js/shared/consts";
-import { type JSX, mergeProps } from "solid-js";
-
+import { type JSX, mergeProps, Show } from "solid-js";
+import { Textfield } from "#components/Textfield/Textfield.tsx";
 import {
   DETECT_SERVICES,
   TRANSLATE_TEXT_SERVICES,
@@ -49,6 +49,7 @@ export type SettingsTranslationSectionProps = {
   onSendNotifyOnCompleteChange?: (checked: boolean) => void;
   onUseAudioDownloadChange?: (checked: boolean) => void;
   onTranslationServiceSelect?: (service: TranslateTextService) => void;
+  onDeeplAPIKeyChange?: (apiKey: string) => void;
   onDetectServiceSelect?: (service: DetectService) => void;
 };
 
@@ -263,6 +264,18 @@ export function SettingsTranslationSection(
           {t("VOTNotAffectToVoice")}
         </vot-block>
       </Select>
+      <Show when={settings.translationService === "deeplapi"}>
+        <Textfield
+          labelText={t("VOTDeeplApiKey")}
+          placeholder={t("VOTDeeplApiKeyPlaceholder")}
+          type="password"
+          value={settings.deeplApiKey}
+          onChange={(value) => {
+            setSettings("deeplApiKey", value);
+            finalProps.onDeeplAPIKeyChange?.(value);
+          }}
+        />
+      </Show>
       <Select
         title={t("VOTDetectService")}
         options={detectServiceOptions}

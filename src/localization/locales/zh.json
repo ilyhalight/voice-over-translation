@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Yandex浏览器",
     "msedge": "微软优势",
-    "rust-server": "Rust服务器"
+    "rust-server": "Rust服务器",
+    "deeplapi": "深水(API)"
   },
   "aboutExtension": "关于延期",
   "appearance": "外观",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "新版本{0}可用",
   "VOTUpdatedDate": "更新{0}",
   "QuickAction": "快速行动#{0}",
-  "textTranslationFailed": "未能翻译文本"
+  "textTranslationFailed": "未能翻译文本",
+  "VOTDeeplApiKey": "DeepL API密钥（必需）",
+  "VOTDeeplApiKeyPlaceholder": "输入您的Deeplapi密钥"
 }

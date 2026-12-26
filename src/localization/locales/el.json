@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Yandex Browser",
     "msedge": "Microsoft Edge",
-    "rust-server": "Διακομιστής Σκουριάς"
+    "rust-server": "Διακομιστής Σκουριάς",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "Σχετικά με την επέκταση",
   "appearance": "Εμφάνιση",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "Η νέα έκδοση {0} είναι διαθέσιμη",
   "VOTUpdatedDate": "Ενημερώθηκε {0}",
   "QuickAction": "Γρήγορη δράση #{0}",
-  "textTranslationFailed": "Αποτυχία μετάφρασης κειμένου"
+  "textTranslationFailed": "Αποτυχία μετάφρασης κειμένου",
+  "VOTDeeplApiKey": "Κλειδί API DeepL (απαιτείται)",
+  "VOTDeeplApiKeyPlaceholder": "Εισαγάγετε το κλειδί API DeepL"
 }

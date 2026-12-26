@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Yandex Хөтөч",
     "msedge": "Microsoft Edge",
-    "rust-server": "Зэв Сервер"
+    "rust-server": "Зэв Сервер",
+    "deeplapi": "Гүнл (API)"
   },
   "aboutExtension": "Сунгах тухай",
   "appearance": "Гадаад төрх",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "Шинэ хувилбар {0} байгаа",
   "VOTUpdatedDate": "Шинэчлэгдсэн {0}",
   "QuickAction": "Түргэн үйлдэл #{0}",
-  "textTranslationFailed": "Текстийг орчуулж чадаагүй"
+  "textTranslationFailed": "Текстийг орчуулж чадаагүй",
+  "VOTDeeplApiKey": "DeepL API түлхүүр (шаардлагатай)",
+  "VOTDeeplApiKeyPlaceholder": "DeepL API түлхүүрээ оруулна уу"
 }

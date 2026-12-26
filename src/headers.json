@@ -223,6 +223,8 @@
     "ingest.nirel.cc",
     "kinopoisk.ru",
     "api.bilibili.com",
-    "ted.com"
+    "ted.com",
+    "api.deepl.com",
+    "api-free.deepl.com"
   ]
 }

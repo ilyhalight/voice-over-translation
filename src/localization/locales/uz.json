@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Yandex Brauzeri",
     "msedge": "Microsoft Edge",
-    "rust-server": "Zang Serveri"
+    "rust-server": "Zang Serveri",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "Kengaytma haqida",
   "appearance": "Ko'rinishi",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "Yangi versiya {0} mavjud",
   "VOTUpdatedDate": "Yangilangan {0}",
   "QuickAction": "Tezkor harakat # {0}",
-  "textTranslationFailed": "Matnni tarjima qilib bo'lmadi"
+  "textTranslationFailed": "Matnni tarjima qilib bo'lmadi",
+  "VOTDeeplApiKey": "DeepL API kaliti (talab qilinadi)",
+  "VOTDeeplApiKeyPlaceholder": "DeepL API kalitingizni kiriting"
 }

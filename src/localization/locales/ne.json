@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "यान्डेक्स ब्राउजर",
     "msedge": "माइक्रोसफ्ट एज",
-    "rust-server": "रस्ट सर्भर"
+    "rust-server": "रस्ट सर्भर",
+    "deeplapi": "डीपीएल (एपीआई)"
   },
   "aboutExtension": "विस्तारको बारेमा",
   "appearance": "उपस्थिति",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "नयाँ संस्करण {0} उपलब्ध छ",
   "VOTUpdatedDate": "{0}अद्यावधिक गरियो",
   "QuickAction": "द्रुत कार्य # {0}",
-  "textTranslationFailed": "पाठ अनुवाद गर्न असफल भयो"
+  "textTranslationFailed": "पाठ अनुवाद गर्न असफल भयो",
+  "VOTDeeplApiKey": "डीपीएल एपीआई कुञ्जी (आवश्यक)",
+  "VOTDeeplApiKeyPlaceholder": "आफ्नो डीपएल एपीआई कुञ्जी प्रविष्ट गर्नुहोस्"
 }

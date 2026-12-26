@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Yandex ဘရောက်ဇာ",
     "msedge": "Microsoft Edge ကို",
-    "rust-server": "Rust ဆာဗာ"
+    "rust-server": "Rust ဆာဗာ",
+    "deeplapi": "DeepL(API)"
   },
   "aboutExtension": "Extension အကြောင်း",
   "appearance": "အသွင်အပြင်",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "{0}ဗားရှင်းအသစ်ရရှိနိုင်သည်",
   "VOTUpdatedDate": "{0}ကိုအပ်ဒိတ်လုပ်ထားသည်",
   "QuickAction": "မြန်ဆန်သောလုပ်ဆောင်ချက်#{0}",
-  "textTranslationFailed": "စာသားကိုဘာသာပြန်ရန်ပျက်ကွက်"
+  "textTranslationFailed": "စာသားကိုဘာသာပြန်ရန်ပျက်ကွက်",
+  "VOTDeeplApiKey": "DeepL API ကီး(လိုအပ်သည်)",
+  "VOTDeeplApiKeyPlaceholder": "သင်၏DeepL API ကီးကိုရိုက်ထည့်ပါ"
 }

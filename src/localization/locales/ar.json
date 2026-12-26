@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "متصفح ياندكس",
     "msedge": "مايكروسوفت إيدج",
-    "rust-server": "خادم الصدأ"
+    "rust-server": "خادم الصدأ",
+    "deeplapi": "ديبل (أبي)"
   },
   "aboutExtension": "حول التمديد",
   "appearance": "المظهر",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "الإصدار الجديد {0} متاح",
   "VOTUpdatedDate": "تحديث {0}",
   "QuickAction": "عمل سريع # {0}",
-  "textTranslationFailed": "فشل في ترجمة النص"
+  "textTranslationFailed": "فشل في ترجمة النص",
+  "VOTDeeplApiKey": "مفتاح أبي ديبل (مطلوب)",
+  "VOTDeeplApiKeyPlaceholder": "أدخل مفتاح أبي ديبل الخاص بك"
 }

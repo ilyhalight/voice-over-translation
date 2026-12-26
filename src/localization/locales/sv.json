@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Yandex Browser",
     "msedge": "Microsoft Edge",
-    "rust-server": "Rust Server"
+    "rust-server": "Rust Server",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "Om förlängning",
   "appearance": "Utseende",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "Ny version {0} är tillgänglig",
   "VOTUpdatedDate": "Uppdaterad {0}",
   "QuickAction": "Snabb åtgärd # {0}",
-  "textTranslationFailed": "Misslyckades med att översätta text"
+  "textTranslationFailed": "Misslyckades med att översätta text",
+  "VOTDeeplApiKey": "DeepL API-nyckel (krävs)",
+  "VOTDeeplApiKeyPlaceholder": "Ange din DeepL API-nyckel"
 }

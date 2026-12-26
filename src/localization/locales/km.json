@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "កម្មវិធីរុករក Yandex",
     "msedge": "ក្រុមហ៊ុន Microsoft គែម",
-    "rust-server": "ម៉ាស៊ីនបម្រើច្រែះ"
+    "rust-server": "ម៉ាស៊ីនបម្រើច្រែះ",
+    "deeplapi": "ជ្រៅ(API)"
   },
   "aboutExtension": "អំពីផ្នែកបន្ថែម",
   "appearance": "រូបរាង",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "កំណែថ្មី{0}គឺអាចរកបាន",
   "VOTUpdatedDate": "បន្ទាន់សម័យ{0}",
   "QuickAction": "សកម្មភាពរហ័ស#{0}",
-  "textTranslationFailed": "បរាជ័យក្នុងការបកប្រែអត្ថបទ"
+  "textTranslationFailed": "បរាជ័យក្នុងការបកប្រែអត្ថបទ",
+  "VOTDeeplApiKey": "គន្លឹះ API ជ្រៅ(បានទាមទារ)",
+  "VOTDeeplApiKeyPlaceholder": "បញ្ចូលសោ API ជ្រៅរបស់អ្នក"
 }

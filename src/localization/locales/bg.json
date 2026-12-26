@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Яндекс Браузър",
     "msedge": "Майкрософт Едж",
-    "rust-server": "Ръжда Сървър"
+    "rust-server": "Ръжда Сървър",
+    "deeplapi": "Дийпл (АПИ)"
   },
   "aboutExtension": "За разширението",
   "appearance": "Външен вид",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "Нова версия {0} е налична",
   "VOTUpdatedDate": "Обновено {0}",
   "QuickAction": "Бързо действие # {0}",
-  "textTranslationFailed": "Неуспешен превод на текст"
+  "textTranslationFailed": "Неуспешен превод на текст",
+  "VOTDeeplApiKey": "Дийпл АПИ ключ (задължително)",
+  "VOTDeeplApiKeyPlaceholder": "Въведете вашия ключ"
 }

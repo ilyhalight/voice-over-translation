@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Pelayar Yandex",
     "msedge": "Microsoft Edge",
-    "rust-server": "Pelayan Rust"
+    "rust-server": "Pelayan Rust",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "Mengenai sambungan",
   "appearance": "Penampilan",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "Versi baru {0} Boleh didapati",
   "VOTUpdatedDate": "Dikemaskini {0}",
   "QuickAction": "Tindakan pantas #{0}",
-  "textTranslationFailed": "Gagal menterjemah teks"
+  "textTranslationFailed": "Gagal menterjemah teks",
+  "VOTDeeplApiKey": "Kekunci api DeepL (diperlukan)",
+  "VOTDeeplApiKeyPlaceholder": "Masukkan kunci API DeepL anda"
 }

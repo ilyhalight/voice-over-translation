@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Yandex Browser",
     "msedge": "Microsoft Edge (Afrikaans)",
-    "rust-server": "Rust Bediener"
+    "rust-server": "Rust Bediener",
+    "deeplapi": "Diep (API)"
   },
   "aboutExtension": "Oor uitbreiding",
   "appearance": "Voorkoms",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "Nuwe weergawe {0} is beskikbaar",
   "VOTUpdatedDate": "Opgedateer {0}",
   "QuickAction": "Vinnige aksie #{0}",
-  "textTranslationFailed": "Kon nie teks vertaal nie"
+  "textTranslationFailed": "Kon nie teks vertaal nie",
+  "VOTDeeplApiKey": "DeepL API sleutel (vereis)",
+  "VOTDeeplApiKeyPlaceholder": "Tik Jou DeepL API sleutel"
 }

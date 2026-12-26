@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Isiphequluli Se-Yandex",
     "msedge": "Umngcele Wemicrosoft",
-    "rust-server": "Iseva Yokugqwala"
+    "rust-server": "Iseva Yokugqwala",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "Mayelana nokwandiswa",
   "appearance": "Ukubukeka",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "Inguqulo entsha {0} iyatholakala",
   "VOTUpdatedDate": "Kubuyekeziwe {0}",
   "QuickAction": "Isenzo esisheshayo #{0}",
-  "textTranslationFailed": "Yehlulekile ukuhumusha umbhalo"
+  "textTranslationFailed": "Yehlulekile ukuhumusha umbhalo",
+  "VOTDeeplApiKey": "Deepl API key (edingekayo)",
+  "VOTDeeplApiKeyPlaceholder": "Faka Ukhiye Wakho DeepL API"
 }

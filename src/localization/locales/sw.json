@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Kivinjari Cha Yandex",
     "msedge": "Microsoft Edge",
-    "rust-server": "Seva Ya Kutu"
+    "rust-server": "Seva Ya Kutu",
+    "deeplapi": "Kina (API)"
   },
   "aboutExtension": "Kuhusu ugani",
   "appearance": "Kuonekana",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "Toleo jipya {0} inapatikana",
   "VOTUpdatedDate": "Imesasishwa {0}",
   "QuickAction": "Hatua ya haraka #{0}",
-  "textTranslationFailed": "Imeshindwa kutafsiri maandishi"
+  "textTranslationFailed": "Imeshindwa kutafsiri maandishi",
+  "VOTDeeplApiKey": "DeepL API muhimu (required)",
+  "VOTDeeplApiKeyPlaceholder": "Ingiza ufunguo wako Wa DeepL API"
 }

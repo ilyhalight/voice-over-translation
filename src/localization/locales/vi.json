@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Trình Duyệt Yandex",
     "msedge": "Microsoft Cạnh",
-    "rust-server": "Máy Chủ Rust"
+    "rust-server": "Máy Chủ Rust",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "Về phần mở rộng",
   "appearance": "Ngoại hình",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "Phiên bản mới {0} có sẵn",
   "VOTUpdatedDate": "Cập nhật {0}",
   "QuickAction": "Hành động nhanh #{0}",
-  "textTranslationFailed": "Không thể dịch văn bản"
+  "textTranslationFailed": "Không thể dịch văn bản",
+  "VOTDeeplApiKey": "Khóa api DeepL (bắt buộc)",
+  "VOTDeeplApiKeyPlaceholder": "Nhập Khóa Api DeepL của bạn"
 }

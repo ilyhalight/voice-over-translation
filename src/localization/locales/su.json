@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Browser Yandex",
     "msedge": "Microsoft Tepi",
-    "rust-server": "Karat Server"
+    "rust-server": "Karat Server",
+    "deeplapi": "JERO (API)"
   },
   "aboutExtension": "Ngeunaan extension",
   "appearance": "Penampilan",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "Versi anyar {0} geus sadia",
   "VOTUpdatedDate": "Diropéa {0}",
   "QuickAction": "Aksi gancang #{0}",
-  "textTranslationFailed": "Teu bisa narjamahkeun téks"
+  "textTranslationFailed": "Teu bisa narjamahkeun téks",
+  "VOTDeeplApiKey": "DEEPL API konci (diperlukeun)",
+  "VOTDeeplApiKeyPlaceholder": "Tuliskeun KONCI API deepl anjeun"
 }

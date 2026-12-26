@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Јандекс Прелистувач",
     "msedge": "Мајкрософт Еџ",
-    "rust-server": "Рѓа Сервер"
+    "rust-server": "Рѓа Сервер",
+    "deeplapi": "Длабоко (АПИ)"
   },
   "aboutExtension": "За продолжување",
   "appearance": "Изглед",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "Нова верзија {0} е достапна",
   "VOTUpdatedDate": "Ажурирано {0}",
   "QuickAction": "Брза акција #{0}",
-  "textTranslationFailed": "Не успеа да преведе текст"
+  "textTranslationFailed": "Не успеа да преведе текст",
+  "VOTDeeplApiKey": "Длабоко api клуч (задолжително)",
+  "VOTDeeplApiKeyPlaceholder": "Внесете Го вашиот длабок api клуч"
 }

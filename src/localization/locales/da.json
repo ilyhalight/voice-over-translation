@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Danish Krone (DKK)",
     "msedge": "Microsoft Edge",
-    "rust-server": "Rust Server"
+    "rust-server": "Rust Server",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "Om udvidelse",
   "appearance": "Udseende",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "Ny version {0} er tilgængelig",
   "VOTUpdatedDate": "Opdateret {0}",
   "QuickAction": "Hurtig handling # {0}",
-  "textTranslationFailed": "Kunne ikke oversætte tekst"
+  "textTranslationFailed": "Kunne ikke oversætte tekst",
+  "VOTDeeplApiKey": "DEEPL API-nøgle (påkrævet)",
+  "VOTDeeplApiKeyPlaceholder": "Indtast din DEEPL API-nøgle"
 }

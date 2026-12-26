@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Yandex Preglednik",
     "msedge": "Microsoft Edge",
-    "rust-server": "Rust Server"
+    "rust-server": "Rust Server",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "O produženju",
   "appearance": "Izgled",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "Dostupna je nova verzija {0} ",
   "VOTUpdatedDate": "Ažurirano {0}",
   "QuickAction": "Brza akcija # {0}",
-  "textTranslationFailed": "Neuspješno prevođenje teksta"
+  "textTranslationFailed": "Neuspješno prevođenje teksta",
+  "VOTDeeplApiKey": "DeepL API ključ (potreban)",
+  "VOTDeeplApiKeyPlaceholder": "Unesite svoj DeepL API ključ"
 }

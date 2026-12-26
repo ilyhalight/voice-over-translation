@@ -29,7 +29,7 @@
     "@storybook/addon-a11y": "^10.6.7",
     "@storybook/addon-docs": "^10.6.7",
     "@storybook/addon-vitest": "^10.6.7",
-    "@toil/translate": "^1.11.0",
+    "@toil/translate": "^1.12.1",
     "@types/bun": "^1.4.4",
     "@vitest/browser-playwright": "^5.1.0",
     "@vitest/coverage-v8": "^5.1.0",

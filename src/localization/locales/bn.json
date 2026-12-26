@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "ইয়ানডেক্স ব্রাউজার",
     "msedge": "মাইক্রোসফট এজ",
-    "rust-server": "মরিচা সার্ভার"
+    "rust-server": "মরিচা সার্ভার",
+    "deeplapi": "ডিপল (এপিআই)"
   },
   "aboutExtension": "এক্সটেনশন সম্পর্কে",
   "appearance": "চেহারা",
@@ -279,5 +280,7 @@
   "VOTUpdateAvailable": "নতুন সংস্করণ {0} উপলব্ধ",
   "VOTUpdatedDate": "{0}আপডেট করা হয়েছে",
   "QuickAction": "দ্রুত পদক্ষেপ # {0}",
-  "textTranslationFailed": "টেক্সট অনুবাদ করতে ব্যর্থ"
+  "textTranslationFailed": "টেক্সট অনুবাদ করতে ব্যর্থ",
+  "VOTDeeplApiKey": "ডিপল এপিআই কী (প্রয়োজনীয়)",
+  "VOTDeeplApiKeyPlaceholder": "আপনার ডিপএল এপিআই কী লিখুন"
 }
