@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "ਅੱਪਡੇਟ ਲਈ ਚੈੱਕ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਿਆ",
   "VOTUpdateAvailable": "{0} ਨਵਾਂ ਵਰਜਨ ਉਪਲੱਬਧ ਹੈ",
   "VOTUpdatedDate": "{0}ਅੱਪਡੇਟ",
-  "QuickAction": "ਤੇਜ਼ ਕਾਰਵਾਈ # {0}"
+  "QuickAction": "ਤੇਜ਼ ਕਾਰਵਾਈ # {0}",
+  "textTranslationFailed": "ਪਾਠ ਅਨੁਵਾਦ ਕਰਨ ਲਈ ਫੇਲ੍ਹ"
 }

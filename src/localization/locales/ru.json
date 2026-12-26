@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "Не удалось проверить наличие обновлений",
   "VOTUpdateAvailable": "Доступна новая версия {0}",
   "VOTUpdatedDate": "Обновлено {0}",
-  "QuickAction": "Быстрое действие #{0}"
+  "QuickAction": "Быстрое действие #{0}",
+  "textTranslationFailed": "Не удалось перевести текст"
 }

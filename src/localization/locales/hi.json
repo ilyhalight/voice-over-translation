@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "अपडेट के लिए जाँच नहीं कर सका",
   "VOTUpdateAvailable": "नया संस्करण {0} उपलब्ध है",
   "VOTUpdatedDate": "अद्यतन {0}",
-  "QuickAction": "त्वरित कार्रवाई #{0}"
+  "QuickAction": "त्वरित कार्रवाई #{0}",
+  "textTranslationFailed": "पाठ का अनुवाद करने में विफल"
 }

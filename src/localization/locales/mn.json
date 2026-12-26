@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "Шинэчлэлтүүдийг шалгаж чадахгүй байна",
   "VOTUpdateAvailable": "Шинэ хувилбар {0} байгаа",
   "VOTUpdatedDate": "Шинэчлэгдсэн {0}",
-  "QuickAction": "Түргэн үйлдэл #{0}"
+  "QuickAction": "Түргэн үйлдэл #{0}",
+  "textTranslationFailed": "Текстийг орчуулж чадаагүй"
 }

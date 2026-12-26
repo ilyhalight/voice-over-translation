@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "无法检查更新",
   "VOTUpdateAvailable": "新版本{0}可用",
   "VOTUpdatedDate": "更新{0}",
-  "QuickAction": "快速行动#{0}"
+  "QuickAction": "快速行动#{0}",
+  "textTranslationFailed": "未能翻译文本"
 }

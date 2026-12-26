@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "Kunne ikke tjekke for opdateringer",
   "VOTUpdateAvailable": "Ny version {0} er tilgængelig",
   "VOTUpdatedDate": "Opdateret {0}",
-  "QuickAction": "Hurtig handling # {0}"
+  "QuickAction": "Hurtig handling # {0}",
+  "textTranslationFailed": "Kunne ikke oversætte tekst"
 }

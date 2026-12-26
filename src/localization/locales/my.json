@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "အပ်ဒိတ်များကိုစစ်ဆေး၍မရပါ။",
   "VOTUpdateAvailable": "{0}ဗားရှင်းအသစ်ရရှိနိုင်သည်",
   "VOTUpdatedDate": "{0}ကိုအပ်ဒိတ်လုပ်ထားသည်",
-  "QuickAction": "မြန်ဆန်သောလုပ်ဆောင်ချက်#{0}"
+  "QuickAction": "မြန်ဆန်သောလုပ်ဆောင်ချက်#{0}",
+  "textTranslationFailed": "စာသားကိုဘာသာပြန်ရန်ပျက်ကွက်"
 }

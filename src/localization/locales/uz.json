@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "Yangilanishlarni tekshirib bo'lmadi",
   "VOTUpdateAvailable": "Yangi versiya {0} mavjud",
   "VOTUpdatedDate": "Yangilangan {0}",
-  "QuickAction": "Tezkor harakat # {0}"
+  "QuickAction": "Tezkor harakat # {0}",
+  "textTranslationFailed": "Matnni tarjima qilib bo'lmadi"
 }

@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "មិនអាចពិនិត្យមើលភាពទាន់សម័យ",
   "VOTUpdateAvailable": "កំណែថ្មី{0}គឺអាចរកបាន",
   "VOTUpdatedDate": "បន្ទាន់សម័យ{0}",
-  "QuickAction": "សកម្មភាពរហ័ស#{0}"
+  "QuickAction": "សកម្មភាពរហ័ស#{0}",
+  "textTranslationFailed": "បរាជ័យក្នុងការបកប្រែអត្ថបទ"
 }

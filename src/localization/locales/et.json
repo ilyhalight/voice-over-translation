@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "Värskendusi ei õnnestunud kontrollida",
   "VOTUpdateAvailable": "Uus versioon {0} on saadaval",
   "VOTUpdatedDate": "Uuendatud {0}",
-  "QuickAction": "Kiire tegevus # {0}"
+  "QuickAction": "Kiire tegevus # {0}",
+  "textTranslationFailed": "Teksti Tõlkimine nurjus"
 }

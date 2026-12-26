@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "Հնարավոր չէ ստուգել թարմացումները",
   "VOTUpdateAvailable": "Նոր տարբերակը հասանելի է {0}",
   "VOTUpdatedDate": "Թարմացվել է {0}",
-  "QuickAction": "Արագ գործողություն #{0}"
+  "QuickAction": "Արագ գործողություն #{0}",
+  "textTranslationFailed": "Չհաջողվեց թարգմանել տեքստը"
 }

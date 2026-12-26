@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "Nie można sprawdzić aktualizacji",
   "VOTUpdateAvailable": "Nowa wersja {0} jest dostępna",
   "VOTUpdatedDate": "Aktualizacja {0}",
-  "QuickAction": "Szybkie działanie # {0}"
+  "QuickAction": "Szybkie działanie # {0}",
+  "textTranslationFailed": "Nie udało się przetłumaczyć tekstu"
 }

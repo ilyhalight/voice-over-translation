@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "Provjera ažuriranja nije uspjela",
   "VOTUpdateAvailable": "Dostupna je nova verzija {0}",
   "VOTUpdatedDate": "Ažurirano {0}",
-  "QuickAction": "Brza akcija #{0}"
+  "QuickAction": "Brza akcija #{0}",
+  "textTranslationFailed": "Prijevod teksta nije uspio"
 }

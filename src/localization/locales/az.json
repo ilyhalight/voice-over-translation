@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "Yeniləmələri yoxlamaq mümkün olmadı",
   "VOTUpdateAvailable": "Yeni versiya {0}mövcuddur",
   "VOTUpdatedDate": "Yenilənib {0}",
-  "QuickAction": "Sürətli hərəkət # {0}"
+  "QuickAction": "Sürətli hərəkət # {0}",
+  "textTranslationFailed": "Mətni tərcümə edə bilmədi"
 }

@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "Ayikwazanga ukuhlola izibuyekezo",
   "VOTUpdateAvailable": "Inguqulo entsha {0} iyatholakala",
   "VOTUpdatedDate": "Kubuyekeziwe {0}",
-  "QuickAction": "Isenzo esisheshayo #{0}"
+  "QuickAction": "Isenzo esisheshayo #{0}",
+  "textTranslationFailed": "Yehlulekile ukuhumusha umbhalo"
 }

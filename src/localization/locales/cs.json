@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "Nelze zkontrolovat aktualizace",
   "VOTUpdateAvailable": "Nová verze {0} je k dispozici",
   "VOTUpdatedDate": "Aktualizováno {0}",
-  "QuickAction": "Rychlá akce # {0}"
+  "QuickAction": "Rychlá akce # {0}",
+  "textTranslationFailed": "Nepodařilo se přeložit text"
 }

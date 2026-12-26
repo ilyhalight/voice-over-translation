@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "Güncellemeler kontrol edilemedi",
   "VOTUpdateAvailable": "Yeni sürüm {0} kullanılabilir",
   "VOTUpdatedDate": "Güncellendi {0}",
-  "QuickAction": "Hızlı hareket #{0}"
+  "QuickAction": "Hızlı hareket #{0}",
+  "textTranslationFailed": "Metin çevrilemedi"
 }

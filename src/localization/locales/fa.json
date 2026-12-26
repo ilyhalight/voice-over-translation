@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "نتونستم به روز رساني ها رو چک کنم",
   "VOTUpdateAvailable": "نسخه جدید {0} ",
   "VOTUpdatedDate": "به روز شده {0}",
-  "QuickAction": "اقدام سریع #{0}"
+  "QuickAction": "اقدام سریع #{0}",
+  "textTranslationFailed": "نتوانست متن را ترجمه کند"
 }

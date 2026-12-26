@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "Päivityksiä ei voitu tarkistaa",
   "VOTUpdateAvailable": "Uusi versio {0} on saatavilla",
   "VOTUpdatedDate": "Päivitetty {0}",
-  "QuickAction": "Nopea toiminto #{0}"
+  "QuickAction": "Nopea toiminto #{0}",
+  "textTranslationFailed": "Tekstin kääntäminen epäonnistui"
 }

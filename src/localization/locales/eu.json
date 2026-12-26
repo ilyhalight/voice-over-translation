@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "Ezin izan da eguneraketarik begiratu",
   "VOTUpdateAvailable": "{0} bertsio berria eskuragarri dago",
   "VOTUpdatedDate": "Eguneratua: {0}",
-  "QuickAction": "Ekintza azkarra #{0}"
+  "QuickAction": "Ekintza azkarra #{0}",
+  "textTranslationFailed": "Huts egin du testua itzultzean"
 }

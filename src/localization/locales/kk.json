@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "Жаңартуларды тексеру мүмкін болмады",
   "VOTUpdateAvailable": "Жаңа нұсқасы {0} қол жетімді",
   "VOTUpdatedDate": "Жаңартылған {0}",
-  "QuickAction": "Жылдам әрекет #{0}"
+  "QuickAction": "Жылдам әрекет #{0}",
+  "textTranslationFailed": "Мәтінді аудару сәтсіз аяқталды"
 }

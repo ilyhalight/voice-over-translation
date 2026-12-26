@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "Không thể kiểm tra các bản cập nhật",
   "VOTUpdateAvailable": "Phiên bản mới {0} có sẵn",
   "VOTUpdatedDate": "Cập nhật {0}",
-  "QuickAction": "Hành động nhanh #{0}"
+  "QuickAction": "Hành động nhanh #{0}",
+  "textTranslationFailed": "Không thể dịch văn bản"
 }

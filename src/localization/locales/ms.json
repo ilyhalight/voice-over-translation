@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "Tidak dapat menyemak kemas kini",
   "VOTUpdateAvailable": "Versi baru {0} Boleh didapati",
   "VOTUpdatedDate": "Dikemaskini {0}",
-  "QuickAction": "Tindakan pantas #{0}"
+  "QuickAction": "Tindakan pantas #{0}",
+  "textTranslationFailed": "Gagal menterjemah teks"
 }

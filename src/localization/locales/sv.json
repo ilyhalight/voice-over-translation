@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "Kunde inte söka efter uppdateringar",
   "VOTUpdateAvailable": "Ny version {0} är tillgänglig",
   "VOTUpdatedDate": "Uppdaterad {0}",
-  "QuickAction": "Snabb åtgärd # {0}"
+  "QuickAction": "Snabb åtgärd # {0}",
+  "textTranslationFailed": "Misslyckades med att översätta text"
 }

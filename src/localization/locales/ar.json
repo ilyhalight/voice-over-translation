@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "تعذر التحقق من وجود تحديثات",
   "VOTUpdateAvailable": "الإصدار الجديد {0} متاح",
   "VOTUpdatedDate": "تحديث {0}",
-  "QuickAction": "عمل سريع # {0}"
+  "QuickAction": "عمل سريع # {0}",
+  "textTranslationFailed": "فشل في ترجمة النص"
 }

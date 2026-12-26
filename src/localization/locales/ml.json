@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "അപ്ഡേറ്റുകള്ക്കായി പരിശോധിക്കാന് കഴിഞ്ഞില്ല",
   "VOTUpdateAvailable": "പുതിയ പതിപ്പ് {0} ലഭ്യമാണ്",
   "VOTUpdatedDate": "അപ്ഡേറ്റ് {0}",
-  "QuickAction": "ദ്രുത പ്രവർത്തനം # {0}"
+  "QuickAction": "ദ്രുത പ്രവർത്തനം # {0}",
+  "textTranslationFailed": "വാചകം പരിഭാഷപ്പെടുത്തുന്നതില് പരാജയം"
 }

@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "Nu s-a putut verifica actualizările",
   "VOTUpdateAvailable": "Noua versiune {0} este disponibilă",
   "VOTUpdatedDate": "Actualizat {0}",
-  "QuickAction": "Acțiune rapidă # {0}"
+  "QuickAction": "Acțiune rapidă # {0}",
+  "textTranslationFailed": "Nu a reușit să traducă textul"
 }

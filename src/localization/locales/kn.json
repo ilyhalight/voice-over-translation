@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "ನವೀಕರಣಗಳಿಗಾಗಿ ಪರಿಶೀಲಿಸಲಾಗಿಲ್ಲ",
   "VOTUpdateAvailable": "ಹೊಸ ಆವೃತ್ತಿ {0} ಲಭ್ಯವಿದೆ",
   "VOTUpdatedDate": "ಅಪ್ಡೇಟ್ಗೊಳಿಸಲಾಗಿದೆ {0}",
-  "QuickAction": "ತ್ವರಿತ ಕ್ರಮ #{0}"
+  "QuickAction": "ತ್ವರಿತ ಕ್ರಮ #{0}",
+  "textTranslationFailed": "ಪಠ್ಯವನ್ನು ಭಾಷಾಂತರಿಸಲು ವಿಫಲಗೊಂಡಿದೆ"
 }

@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "Couldn't check for updates",
   "VOTUpdateAvailable": "New version {0} is available",
   "VOTUpdatedDate": "Updated {0}",
-  "QuickAction": "Quick action #{0}"
+  "QuickAction": "Quick action #{0}",
+  "textTranslationFailed": "Failed to translate text"
 }

@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "No se pudieron buscar actualizaciones",
   "VOTUpdateAvailable": "Nueva versión {0} disponible",
   "VOTUpdatedDate": "Actualizado {0}",
-  "QuickAction": "Acción rápida # {0}"
+  "QuickAction": "Acción rápida # {0}",
+  "textTranslationFailed": "No se pudo traducir el texto"
 }

@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "යාවත්කාලීන කිරීම් සඳහා පරීක්ෂා කළ නොහැකි විය",
   "VOTUpdateAvailable": "{0} නව අනුවාදය ලබා ගත හැක",
   "VOTUpdatedDate": "{0}යාවත්කාලීන කර ඇත",
-  "QuickAction": "ඉක්මන් පියවර #{0}"
+  "QuickAction": "ඉක්මන් පියවර #{0}",
+  "textTranslationFailed": "පෙළ පරිවර්තනය කිරීමට අසමත්"
 }

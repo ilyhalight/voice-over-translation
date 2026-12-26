@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "ዝማኔዎችን ማረጋገጥ አልተቻለም ። ",
   "VOTUpdateAvailable": "አዲስ ስሪት {0} ይገኛል",
   "VOTUpdatedDate": "የዘመነ {0}",
-  "QuickAction": "ፈጣን እርምጃ #{0}"
+  "QuickAction": "ፈጣን እርምጃ #{0}",
+  "textTranslationFailed": "ጽሑፍ መተርጎም አልተሳካም"
 }

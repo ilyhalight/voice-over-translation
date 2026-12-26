@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "更新をチェックできませんでした",
   "VOTUpdateAvailable": "新しいバージョン{0}が利用可能です",
   "VOTUpdatedDate": "更新された{0}",
-  "QuickAction": "クイックアクション#{0}"
+  "QuickAction": "クイックアクション#{0}",
+  "textTranslationFailed": "テキストの翻訳に失敗しました"
 }

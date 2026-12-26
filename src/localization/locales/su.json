@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "Tak sabar nak update",
   "VOTUpdateAvailable": "Versi anyar {0} geus sadia",
   "VOTUpdatedDate": "Diropéa {0}",
-  "QuickAction": "Aksi gancang #{0}"
+  "QuickAction": "Aksi gancang #{0}",
+  "textTranslationFailed": "Teu bisa narjamahkeun téks"
 }

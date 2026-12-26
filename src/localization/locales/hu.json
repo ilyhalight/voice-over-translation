@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "Nem sikerült ellenőrizni a frissítéseket",
   "VOTUpdateAvailable": "Új verzió {0} elérhető",
   "VOTUpdatedDate": "Frissítve {0}",
-  "QuickAction": "Gyors művelet # {0}"
+  "QuickAction": "Gyors művelet # {0}",
+  "textTranslationFailed": "Nem sikerült lefordítani a szöveget"
 }

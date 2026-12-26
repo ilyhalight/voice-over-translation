@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "Δεν ήταν δυνατός ο έλεγχος για ενημερώσεις",
   "VOTUpdateAvailable": "Η νέα έκδοση {0} είναι διαθέσιμη",
   "VOTUpdatedDate": "Ενημερώθηκε {0}",
-  "QuickAction": "Γρήγορη δράση #{0}"
+  "QuickAction": "Γρήγορη δράση #{0}",
+  "textTranslationFailed": "Αποτυχία μετάφρασης κειμένου"
 }

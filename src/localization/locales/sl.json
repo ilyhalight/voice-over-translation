@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "Ni bilo mogoče preveriti posodobitev",
   "VOTUpdateAvailable": "Na voljo je nova različica {0} ",
   "VOTUpdatedDate": "Posodobljeno {0}",
-  "QuickAction": "Hitro ukrepanje # {0}"
+  "QuickAction": "Hitro ukrepanje # {0}",
+  "textTranslationFailed": "Ni uspelo prevesti besedila"
 }

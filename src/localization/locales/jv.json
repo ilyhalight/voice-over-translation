@@ -278,5 +278,6 @@
   "VOTUpdateCheckFailed": "Ora bisa mriksa nganyari",
   "VOTUpdateAvailable": "Versi anyar {0} kasedhiya",
   "VOTUpdatedDate": "Dianyari {0}",
-  "QuickAction": "Aksi cepet #{0}"
+  "QuickAction": "Aksi cepet #{0}",
+  "textTranslationFailed": "Gagal kanggo nerjemahake teks"
 }
