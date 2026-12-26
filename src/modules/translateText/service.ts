@@ -56,10 +56,12 @@ const getTranslationService = async () => {
     DEFAULT_TRANSLATION_SERVICE,
   )();
 
+  if (candidate !== "deeplapi") {
+    return candidate;
+  }
+
   // silently fallback to default if deeplapi is selected but no api key is set
-  return candidate === "deeplapi" && settings.deeplApiKey
-    ? candidate
-    : DEFAULT_TRANSLATION_SERVICE;
+  return settings.deeplApiKey ? candidate : DEFAULT_TRANSLATION_SERVICE;
 };
 const getDetectService = createCachedSetting(
   "detectService",
