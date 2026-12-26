@@ -121,6 +121,17 @@ export function SettingsTranslationSection(
   const volumeDisabled = () =>
     !isProportionalSync() && !settings.enabledAutoVolume;
 
+  const audioBoosterDescription = () => {
+    const messages = [];
+    if (isProportionalSync()) {
+      const mode = `${t("VOTSyncVolume")}: ${t("VOTSyncVolumeYandexLike")}`;
+      messages.push(t("VOTIncompatibleWith").replace("{0}", mode));
+    }
+    if (!finalProps.isAudioContextSupported)
+      messages.push(t("VOTNeedWebAudioAPI"));
+    return messages.join(" ");
+  };
+
   const useAudioDownloadDescription = () =>
     isSupportGMXhr
       ? t("VOTUseAudioDownloadWarning")
@@ -227,11 +238,7 @@ export function SettingsTranslationSection(
       />
       <Switch
         heading={t("VOTAudioBooster")}
-        description={
-          finalProps.isAudioContextSupported
-            ? undefined
-            : t("VOTNeedWebAudioAPI")
-        }
+        description={audioBoosterDescription()}
         checked={settings.audioBooster}
         disabled={!finalProps.isAudioContextSupported}
         onChange={(checked) => {

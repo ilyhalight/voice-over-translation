@@ -1198,17 +1198,18 @@ describe("proportional volume math", () => {
       [4, 40, 100],
       [4, 10, 40],
       [4, 0, 0],
+      [5, 10, 50],
     ] as const) {
       expect(applyProportionalVideoVolume(ratio, video)).toBe(expected);
     }
   });
 
-  test("defaults missing ratios and clamps the multiplier to 0.1–4", () => {
+  test("defaults missing ratios and clamps the multiplier to 0.1–5", () => {
     expect(getSyncVolumeRatio(undefined)).toBe(DEFAULT_SYNC_VOLUME_RATIO);
     expect(getSyncVolumeRatio(Number.NaN)).toBe(DEFAULT_SYNC_VOLUME_RATIO);
-    expect(getSyncVolumeRatio(9)).toBe(4);
+    expect(getSyncVolumeRatio(9)).toBe(5);
     expect(getSyncVolumeRatio(-1)).toBe(0.1);
-    expect(applyProportionalVideoVolume(undefined, 25)).toBe(25);
+    expect(applyProportionalVideoVolume(undefined, 25)).toBe(75);
   });
 
   test("larger native range changes keep their requested targets", () => {

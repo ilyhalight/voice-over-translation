@@ -1,9 +1,9 @@
 import { clamp } from "../utils/number";
 import { clampInt, clampPercentInt } from "../utils/volume";
 
-export const DEFAULT_SYNC_VOLUME_RATIO = 2.5;
+export const DEFAULT_SYNC_VOLUME_RATIO = 3;
 export const MIN_SYNC_VOLUME_RATIO = 0.1;
-export const MAX_SYNC_VOLUME_RATIO = 4;
+export const MAX_SYNC_VOLUME_RATIO = 5;
 
 /**
  * Resolves the stored proportional-mode multiplier, falling back to the
