@@ -282,7 +282,7 @@
 // @grant          GM.xmlHttpRequest
 // @grant          window.focus
 // ==/UserScript==
-(function(){try{var g=globalThis,k=Symbol.for("vot.debugIds"),s=(new Error().stack||"").replace(/(extension:\/\/)[^\/\s]+/g,"$1extension");if(s){g[k]||Object.defineProperty(g,k,{value:{}});g[k][s]={d:"b2902b45-2692-47c3-8aee-212ec693faa7",l:285}}}catch(e){}})();
+(function(){try{var g=globalThis,k=Symbol.for("vot.debugIds"),s=(new Error().stack||"").replace(/(extension:\/\/)[^\/\s]+/g,"$1extension");if(s){g[k]||Object.defineProperty(g,k,{value:{}});g[k][s]={d:"72005638-3e74-4b66-a28c-bf8e5b5b678f",l:285}}}catch(e){}})();
 
 var vot = (function(exports) {
 	Object.defineProperty(exports, Symbol.toStringTag, { value: "Module" });
@@ -16230,12 +16230,10 @@ var vot = (function(exports) {
 		}
 		return snapVolume01(next, "nearest", step);
 	}
-	// src/videoHandler/volumeLink.ts
-	var DEFAULT_SYNC_VOLUME_RATIO = 2.5;
 	var MIN_SYNC_VOLUME_RATIO = .1;
 	function getSyncVolumeRatio(ratio) {
-		if (typeof ratio !== "number" || !Number.isFinite(ratio)) return DEFAULT_SYNC_VOLUME_RATIO;
-		return clamp$1(ratio, MIN_SYNC_VOLUME_RATIO, 4);
+		if (typeof ratio !== "number" || !Number.isFinite(ratio)) return 3;
+		return clamp$1(ratio, MIN_SYNC_VOLUME_RATIO, 5);
 	}
 	function applyProportionalVideoVolume(ratio, videoPercent) {
 		return clampPercentInt(videoPercent * getSyncVolumeRatio(ratio));
@@ -16247,14 +16245,6 @@ var vot = (function(exports) {
 		const video = clampPercentInt(requested / multiplier);
 		if (requested === 100 && video < 100 && applyProportionalVideoVolume(multiplier, video) < 100) return video + 1;
 		return video;
-	}
-	function resolveProportionalTranslationStep(ratio, next, current) {
-		const multiplier = getSyncVolumeRatio(ratio);
-		const step = next - current;
-		if (multiplier <= 1 || Math.abs(step) !== 1) return next;
-		const video = clampPercentInt(next / multiplier);
-		const translation = applyProportionalVideoVolume(multiplier, video);
-		return translation === current ? applyProportionalVideoVolume(multiplier, video + step) : translation;
 	}
 	function syncVideoLinkSnapshot(state, volumePercent) {
 		state.lastVideoPercent = clampPercentInt(volumePercent);
@@ -16314,7 +16304,7 @@ var vot = (function(exports) {
 			showVideoSlider: true,
 			audioBooster: false,
 			syncVolume: VolumeSyncMode.Disabled,
-			syncVolumeRatio: DEFAULT_SYNC_VOLUME_RATIO,
+			syncVolumeRatio: 3,
 			downloadWithName: isSupportGMXhr,
 			sendNotifyOnComplete: false,
 			useAudioDownload: isSupportGMXhr,
@@ -42597,10 +42587,7 @@ var vot = (function(exports) {
 			typeof _ref$2 === "function" ? use(_ref$2, _el$2) : input = _el$2;
 			setProp(_el$2, "class", "vot-slider__control");
 			setProp(_el$2, "type", "range");
-			setProp(_el$2, "oninput", (e) => {
-				const next = e.currentTarget.valueAsNumber;
-				updateValue(finalProps.transformNativeInput?.(next, value()) ?? next);
-			});
+			setProp(_el$2, "oninput", (e) => updateValue(e.currentTarget.valueAsNumber));
 			setProp(_el$3, "class", "vot-slider__track");
 			setProp(_el$4, "class", "vot-slider__track vot-slider__track-progress");
 			insertNode(_el$5, _el$6);
@@ -43036,7 +43023,6 @@ var vot = (function(exports) {
 									get value() {
 										return translationVolume();
 									},
-									transformNativeInput: (next, current) => settings.syncVolume === VolumeSyncMode.Proportional ? resolveProportionalTranslationStep(settings.syncVolumeRatio, next, current) : next,
 									onInput: (value) => {
 										setTranslationVolume(value);
 										finalProps.onTranslationVolumeInput?.(value);
@@ -45372,6 +45358,15 @@ var vot = (function(exports) {
 		};
 		const volumeText = () => isProportionalSync() ? `×${volumeValue().toFixed(1)}` : `${volumeValue()}%`;
 		const volumeDisabled = () => !isProportionalSync() && !settings.enabledAutoVolume;
+		const audioBoosterDescription = () => {
+			const messages = [];
+			if (isProportionalSync()) {
+				const mode = `${t$1("VOTSyncVolume")}: ${t$1("VOTSyncVolumeYandexLike")}`;
+				messages.push(t$1("VOTIncompatibleWith").replace("{0}", mode));
+			}
+			if (!finalProps.isAudioContextSupported) messages.push(t$1("VOTNeedWebAudioAPI"));
+			return messages.join(" ");
+		};
 		const useAudioDownloadDescription = () => isSupportGMXhr ? t$1("VOTUseAudioDownloadWarning") : `${t$1("VOTUseAudioDownloadWarning")}. ${t$1("VOTNotSupportedByLoader")}`;
 		return createComponent(SettingsSection, {
 			isOpen: true,
@@ -45487,7 +45482,7 @@ var vot = (function(exports) {
 								return isProportionalSync() ? MIN_SYNC_VOLUME_RATIO : 0;
 							},
 							get max() {
-								return isProportionalSync() ? 4 : 100;
+								return isProportionalSync() ? 5 : 100;
 							},
 							get step() {
 								return isProportionalSync() ? .1 : 1;
@@ -45537,7 +45532,7 @@ var vot = (function(exports) {
 							return t$1("VOTAudioBooster");
 						},
 						get description() {
-							return memo(() => !!finalProps.isAudioContextSupported)() ? void 0 : t$1("VOTNeedWebAudioAPI");
+							return audioBoosterDescription();
 						},
 						get checked() {
 							return settings.audioBooster;
@@ -49745,17 +49740,22 @@ var vot = (function(exports) {
 			if (this.data.syncVolume === VolumeSyncMode.Proportional) {
 				const state = this.volumeLinkState;
 				const muted = this.isMuted();
-				if (fromType === "translation") {
-					const currentVideo = volume01ToPercent(this.getVideoVolume() ?? this.video.volume);
-					const nextVideo = muted ? currentVideo : resolveProportionalVideoVolume(this.data.syncVolumeRatio, newVolume, currentVideo);
-					this.applyProportionalTranslation(nextVideo, overlayViewControls);
-					if (nextVideo === currentVideo) return void 0;
+				const videoPercent = fromType === "video" ? newVolume : volume01ToPercent(this.getVideoVolume() ?? this.video.volume);
+				if (fromType === "translation" && !muted) {
+					const nextVideo = resolveProportionalVideoVolume(this.data.syncVolumeRatio, newVolume, videoPercent);
+					resetVolumeLink(state, nextVideo, newVolume);
+					this.syncTranslationPlaybackVolume();
+					if (nextVideo === videoPercent) return void 0;
 					overlayViewControls.setVideoVolume(nextVideo);
 					this.setVideoVolume(nextVideo / 100);
 					return { nextVideo };
 				}
-				if (state.initialized && state.lastVideoPercent === newVolume && state.lastMuted === muted && state.lastTranslationPercent === overlayViewControls.getTranslationVolume()) return;
-				this.applyProportionalTranslation(newVolume, overlayViewControls);
+				if (state.initialized && state.lastVideoPercent === videoPercent) {
+					if (fromType === "translation") overlayViewControls.setTranslationVolume(state.lastTranslationPercent);
+					if (state.lastMuted !== muted) this.syncTranslationPlaybackVolume();
+					return;
+				}
+				this.applyProportionalTranslation(videoPercent, overlayViewControls);
 				return;
 			}
 			if (fromType === "translation") this.syncTranslationPlaybackVolume();
@@ -50086,4 +50086,4 @@ var vot = (function(exports) {
 	exports.bootstrapContentScript = bootstrapContentScript;
 	return exports;
 })({});
-//# debugId=b2902b45-2692-47c3-8aee-212ec693faa7
+//# debugId=72005638-3e74-4b66-a28c-bf8e5b5b678f

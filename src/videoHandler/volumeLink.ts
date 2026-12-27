@@ -53,23 +53,6 @@ export function resolveProportionalVideoVolume(
   return video;
 }
 
-export function resolveProportionalTranslationStep(
-  ratio: number | undefined,
-  next: number,
-  current: number,
-): number {
-  const multiplier = getSyncVolumeRatio(ratio);
-  const step = next - current;
-  if (multiplier <= 1 || Math.abs(step) !== 1) return next;
-
-  // A one-percent arrow step can round straight back to the current level.
-  const video = clampPercentInt(next / multiplier);
-  const translation = applyProportionalVideoVolume(multiplier, video);
-  return translation === current
-    ? applyProportionalVideoVolume(multiplier, video + step)
-    : translation;
-}
-
 export type VolumeLinkState = {
   initialized: boolean;
   lastVideoPercent: number;

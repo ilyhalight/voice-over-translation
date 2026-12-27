@@ -1204,37 +1204,37 @@ export class VideoHandler {
     if (this.data.syncVolume === VolumeSyncMode.Proportional) {
       const state = this.volumeLinkState;
       const muted = this.isMuted();
-      if (fromType === "translation") {
-        const currentVideo = volume01ToPercent(
-          this.getVideoVolume() ?? this.video.volume,
+      const videoPercent =
+        fromType === "video"
+          ? newVolume
+          : volume01ToPercent(this.getVideoVolume() ?? this.video.volume);
+
+      // Writing an external player's volume can cancel native mute.
+      if (fromType === "translation" && !muted) {
+        const nextVideo = resolveProportionalVideoVolume(
+          this.data.syncVolumeRatio,
+          newVolume,
+          videoPercent,
         );
-        // Changing an external player's volume can also cancel native mute.
-        const nextVideo = muted
-          ? currentVideo
-          : resolveProportionalVideoVolume(
-              this.data.syncVolumeRatio,
-              newVolume,
-              currentVideo,
-            );
-        // Always reflect the attainable level, even if rounding kept the video
-        // unchanged and there won't be a volumechange event.
-        this.applyProportionalTranslation(nextVideo, overlayViewControls);
-        if (nextVideo === currentVideo) return undefined;
+        // Only the video needs rounding or clamping. Keep the exact slider input.
+        resetVolumeLink(state, nextVideo, newVolume);
+        this.syncTranslationPlaybackVolume();
+        if (nextVideo === videoPercent) return undefined;
         overlayViewControls.setVideoVolume(nextVideo);
         this.setVideoVolume(nextVideo / 100);
         return { nextVideo };
       }
-      // YouTube can send both volumechange and aria-valuenow for one write.
-      if (
-        state.initialized &&
-        state.lastVideoPercent === newVolume &&
-        state.lastMuted === muted &&
-        state.lastTranslationPercent ===
-          overlayViewControls.getTranslationVolume()
-      ) {
+      // Mute changes and echoes of our own write must preserve the manual level.
+      if (state.initialized && state.lastVideoPercent === videoPercent) {
+        if (fromType === "translation") {
+          overlayViewControls.setTranslationVolume(
+            state.lastTranslationPercent,
+          );
+        }
+        if (state.lastMuted !== muted) this.syncTranslationPlaybackVolume();
         return undefined;
       }
-      this.applyProportionalTranslation(newVolume, overlayViewControls);
+      this.applyProportionalTranslation(videoPercent, overlayViewControls);
       return undefined;
     }
 

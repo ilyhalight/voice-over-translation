@@ -40,7 +40,6 @@ import {
   applyVolumeLinkDelta,
   DEFAULT_SYNC_VOLUME_RATIO,
   getSyncVolumeRatio,
-  resolveProportionalTranslationStep,
   syncTranslationLinkSnapshot,
   syncVideoLinkSnapshot,
   type VolumeLinkState,
@@ -1211,12 +1210,6 @@ describe("proportional volume math", () => {
     expect(getSyncVolumeRatio(-1)).toBe(0.1);
     expect(applyProportionalVideoVolume(undefined, 25)).toBe(75);
   });
-
-  test("larger native range changes keep their requested targets", () => {
-    for (const next of [0, 50, 70, 100]) {
-      expect(resolveProportionalTranslationStep(3, next, 60)).toBe(next);
-    }
-  });
 });
 
 describe("proportional playback", () => {
@@ -1307,8 +1300,8 @@ describe("proportional playback", () => {
     observe();
     expect(setVolume).toHaveBeenCalledExactlyOnceWith(13);
     expect(h.overlayViewControls.getVideoVolume()).toBe(13);
-    expect(h.overlayViewControls.getTranslationVolume()).toBe(52);
-    expect(h.gain.value).toBe(0.52);
+    expect(h.overlayViewControls.getTranslationVolume()).toBe(51);
+    expect(h.gain.value).toBe(0.51);
     expect(playback).toHaveBeenCalledTimes(1);
   });
 
@@ -1345,23 +1338,24 @@ describe("proportional playback", () => {
   });
 
   test.each([
-    [0.1, 30, 8, 80, 8],
-    [0.1, 30, 80, 100, 10],
-    [0.5, 30, 80, 100, 50],
-    [0.5, 30, 18, 36, 18],
-    [1.5, 30, 20, 13, 20],
-    [2, 30, 41, 21, 42],
-    [4, 20, 63, 16, 64],
-    [4, 16, 63, 16, 64],
-    [2, 85, 100, 85, 100],
-    [2, 30, 100, 50, 100],
+    [0.1, 30, 8, 80],
+    [0.1, 30, 80, 100],
+    [0.5, 30, 80, 100],
+    [0.5, 30, 18, 36],
+    [1.5, 30, 20, 13],
+    [2, 30, 41, 21],
+    [2.5, 20, 51, 20],
+    [4, 20, 63, 16],
+    [4, 16, 63, 16],
+    [2, 85, 100, 85],
+    [2, 30, 100, 50],
   ])(
-    "×%s at %i: requesting %i gives video %i and translation %i even after echoes",
-    (ratio, start, requested, video, translation) => {
+    "×%s at %i: keeps translation %i when video rounds or clamps to %i",
+    (ratio, start, translation, video) => {
       const h = createHarness(start, 70, ratio);
       const write = vi.spyOn(h.self, "setVideoVolume");
       const playback = vi.spyOn(h.self, "syncTranslationPlaybackVolume");
-      h.setTranslationSlider(requested);
+      h.setTranslationSlider(translation);
       expect(h.self.video.volume).toBe(video / 100);
       expect(h.overlayViewControls.getVideoVolume()).toBe(video);
       expect(h.overlayViewControls.getTranslationVolume()).toBe(translation);
@@ -1378,31 +1372,37 @@ describe("proportional playback", () => {
     },
   );
 
-  test.each([
-    [2, 30, [60, 58, 56, 54, 56, 58, 60]],
-    [3, 30, [90, 87, 84, 87, 90, 93]],
-    [1.5, 30, [45, 44, 42, 41, 42, 44, 45, 47]],
-    [2, 70, [100, 98, 96, 98, 100]],
-    [3, 50, [100, 99, 96, 93, 96, 99, 100]],
-    [4, 30, [100, 96, 92, 96, 100]],
-    [0.5, 100, [50, 49, 48, 49, 50]],
-    [1, 0, [0, 1, 2, 1, 0]],
-  ] as const)(
-    "native steps at ×%s from video %i traverse adjacent reachable levels",
-    (ratio, video, levels) => {
-      const h = createHarness(video, 75, ratio);
-      expect(h.overlayViewControls.getTranslationVolume()).toBe(levels[0]);
-      for (const expected of levels.slice(1)) {
-        const current = h.overlayViewControls.getTranslationVolume();
-        const next = current + Math.sign(expected - current);
-        h.setTranslationSlider(
-          resolveProportionalTranslationStep(ratio, next, current),
-        );
+  test.each([0.1, 0.5, 1, 2, 2.5, 3, 5])(
+    "accepts every translation percentage at ×%s",
+    (ratio) => {
+      const h = createHarness(0, 75, ratio);
+      for (let percent = 0; percent <= 100; percent++) {
+        h.setTranslationSlider(percent);
         h.emitVideoVolumeChange();
-        expect(h.overlayViewControls.getTranslationVolume()).toBe(expected);
-        expect(h.gain.value).toBe(expected / 100);
-        expect(h.self.data.syncVolumeRatio).toBe(ratio);
+        expect(h.overlayViewControls.getTranslationVolume()).toBe(percent);
+        expect(h.gain.value).toBe(percent / 100);
       }
+      expect(h.self.data.syncVolumeRatio).toBe(ratio);
+      expect(h.self.data.defaultVolume).toBe(75);
+    },
+  );
+
+  test.each([0.1, 2.5])(
+    "×%s preserves manual translation through mute and resumes scaling on video changes",
+    (ratio) => {
+      const h = createHarness(30, 75, ratio);
+      h.setTranslationSlider(61);
+      h.setNativeMuted(true);
+      h.setTranslationSlider(10);
+      expect(h.gain.value).toBe(0);
+      h.setNativeMuted(false);
+      expect(h.overlayViewControls.getTranslationVolume()).toBe(61);
+      expect(h.gain.value).toBe(0.61);
+      h.setNativeVolume(20);
+      expect(h.gain.value).toBe((20 * ratio) / 100);
+      h.setTranslationSlider(61);
+      h.setVideoSlider(10);
+      expect(h.gain.value).toBe((10 * ratio) / 100);
     },
   );
 

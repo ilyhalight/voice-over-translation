@@ -9,11 +9,9 @@ import { AudioDownloader } from "../../audioDownloader";
 import { t } from "../../localization/localizationProvider";
 import { setSettings, settings } from "../../stores/settings";
 import type { Status } from "../../types/components/votButton";
-import { VolumeSyncMode } from "../../types/storage";
 import debug from "../../utils/debug";
 import { GM_fetch } from "../../utils/gm";
 import { downloadBlob } from "../../utils/utils";
-import { resolveProportionalTranslationStep } from "../../videoHandler/volumeLink";
 import { IconButton } from "../Button/IconButton";
 import { ProgressIconButton } from "../Button/ProgressIconButton";
 import {
@@ -382,15 +380,6 @@ export function SegmentedButtonMenu(
           <Slider
             max={maxTranslationVolume()}
             value={translationVolume()}
-            transformNativeInput={(next, current) =>
-              settings.syncVolume === VolumeSyncMode.Proportional
-                ? resolveProportionalTranslationStep(
-                    settings.syncVolumeRatio,
-                    next,
-                    current,
-                  )
-                : next
-            }
             onInput={(value) => {
               setTranslationVolume(value);
               finalProps.onTranslationVolumeInput?.(value);
