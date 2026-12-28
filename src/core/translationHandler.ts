@@ -5,6 +5,7 @@ import {
   VideoTranslationStatus,
 } from "@vot.js/core/types/providers/yandex";
 import type { RequestLang, ResponseLang } from "@vot.js/shared/types/data";
+import { isSupportGMXhr } from "#utils/gm.ts";
 import logger from "#utils/logger.ts";
 import { AudioDownloader } from "../audioDownloader";
 import { STREAM_TIMEOUT_MS } from "../audioDownloader/strategies/webAudioBridge";
@@ -341,10 +342,9 @@ export class VOTTranslationHandler {
     const videoUrl = this.getCanonicalUrl(videoId);
 
     // The fail-audio-js endpoint is a rare fallback. Keep its usage minimal and
-    // only call it for YouTube when the audio downloader is enabled.
+    // only call it for YouTube when extension support GM XHR.
     const shouldUseFallback =
-      this.videoHandler.site.host === "youtube" &&
-      Boolean(this.videoHandler.data?.useAudioDownload);
+      this.videoHandler.site.host === "youtube" && isSupportGMXhr;
 
     if (signInSuggested || !shouldUseFallback) {
       this.finishDownloadFailure(

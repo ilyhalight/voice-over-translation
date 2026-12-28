@@ -54,7 +54,6 @@ export type SettingsTranslationSectionProps = {
   onSyncVolumeChange?: (mode: VolumeSyncMode) => void;
   onDownloadWithNameChange?: (checked: boolean) => void;
   onSendNotifyOnCompleteChange?: (checked: boolean) => void;
-  onUseAudioDownloadChange?: (checked: boolean) => void;
   onTranslationServiceSelect?: (service: TranslateTextService) => void;
   onDeeplAPIKeyChange?: (apiKey: string) => void;
   onDetectServiceSelect?: (service: DetectService) => void;
@@ -131,11 +130,6 @@ export function SettingsTranslationSection(
       messages.push(t("VOTNeedWebAudioAPI"));
     return messages.join(" ");
   };
-
-  const useAudioDownloadDescription = () =>
-    isSupportGMXhr
-      ? t("VOTUseAudioDownloadWarning")
-      : `${t("VOTUseAudioDownloadWarning")}. ${t("VOTNotSupportedByLoader")}`;
 
   return (
     <SettingsSection isOpen={true} title={t("translationSettings")}>
@@ -283,16 +277,6 @@ export function SettingsTranslationSection(
         onChange={(checked) => {
           setSettings("sendNotifyOnComplete", checked);
           finalProps.onSendNotifyOnCompleteChange?.(checked);
-        }}
-      />
-      <Switch
-        heading={t("VOTUseAudioDownload")}
-        description={useAudioDownloadDescription()}
-        disabled={!isSupportGMXhr}
-        checked={settings.useAudioDownload}
-        onChange={(checked) => {
-          setSettings("useAudioDownload", checked);
-          finalProps.onUseAudioDownloadChange?.(checked);
         }}
       />
       <Select

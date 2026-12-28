@@ -420,9 +420,6 @@ export class SettingsController {
           onSendNotifyOnCompleteChange: this.createPersistedSettingHandler({
             storageKey: "sendNotifyOnComplete",
           }),
-          onUseAudioDownloadChange: this.createPersistedSettingHandler({
-            storageKey: "useAudioDownload",
-          }),
           onTranslationServiceSelect: this.createPersistedSettingHandler({
             storageKey: "translationService",
             dispatch: (item) =>

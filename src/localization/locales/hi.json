@@ -230,8 +230,6 @@
   "minButtonPositionContainer": "बटन की स्थिति केवल 600 पिक्सेल से बड़े खिलाड़ियों में बदलती है । ",
   "VOTTranslateProxyStatusDefault": "अपने देश में प्रॉक्सी को पूरी तरह से अक्षम करने से एक्सटेंशन टूट सकता है",
   "PressTheKeyCombination": "कुंजी संयोजन दबाएं।..",
-  "VOTUseAudioDownload": "ऑडियो डाउनलोड का उपयोग करें",
-  "VOTUseAudioDownloadWarning": "ऑडियो डाउनलोड अक्षम करने से एक्सटेंशन की कार्यक्षमता प्रभावित हो सकती है",
   "VOTAccountRequired": "इस सुविधा का उपयोग करने के लिए आपको लॉग इन करना होगा",
   "VOTMyAccount": "मेरा खाता",
   "VOTLogout": "लॉगआउट",

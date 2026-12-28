@@ -230,8 +230,6 @@
   "minButtonPositionContainer": "Die Tastenposition ändert sich nur bei Playern, die größer als 600 Pixel sind.",
   "VOTTranslateProxyStatusDefault": "Das vollständige Deaktivieren des Proxy in Ihrem Land kann die Erweiterung beschädigen",
   "PressTheKeyCombination": "Drücken Sie die Tastenkombination...",
-  "VOTUseAudioDownload": "Audio-Download verwenden",
-  "VOTUseAudioDownloadWarning": "Das Deaktivieren von Audio-Downloads kann die Funktionalität der Erweiterung beeinträchtigen",
   "VOTAccountRequired": "Sie müssen sich anmelden, um diese Funktion nutzen zu können",
   "VOTMyAccount": "Mein Konto",
   "VOTLogout": "Abmelden",

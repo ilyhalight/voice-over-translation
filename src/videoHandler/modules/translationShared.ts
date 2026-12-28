@@ -1,6 +1,7 @@
 ﻿import type { RequestLang, ResponseLang } from "@vot.js/shared/types/data";
 
 import type { CacheTranslationSuccess } from "#modules/cache/types.ts";
+import { isSupportGMXhr } from "#utils/gm.ts";
 import type { VideoData } from "../../types/videoHandler";
 import type { ActionContext } from "./translationTypes";
 
@@ -34,7 +35,6 @@ export async function requestTranslationAudio(
     requestLang: RequestLang;
     responseLang: ResponseLang;
     translationHelp: VideoData["translationHelp"] | undefined;
-    useAudioDownload?: boolean;
     signal: AbortSignal;
     onTranslationWaiting?: () => void;
   },
@@ -53,7 +53,7 @@ export async function requestTranslationAudio(
     options.requestLang,
     options.responseLang,
     normalizeTranslationHelp(options.translationHelp),
-    !options.useAudioDownload,
+    !isSupportGMXhr,
     options.signal,
     { onTranslationWaiting },
   );

@@ -230,8 +230,6 @@
   "minButtonPositionContainer": "বোতাম অবস্থান শুধুমাত্র খেলোয়াড়দের চেয়ে বড় পরিবর্তন 600 পিক্সেল.",
   "VOTTranslateProxyStatusDefault": "আপনার দেশে প্রক্সিংকে সম্পূর্ণরূপে অক্ষম করা এক্সটেনশনটি ভেঙে দিতে পারে",
   "PressTheKeyCombination": "কী সমন্বয় টিপুন...",
-  "VOTUseAudioDownload": "অডিও ডাউনলোড ব্যবহার করুন",
-  "VOTUseAudioDownloadWarning": "অডিও ডাউনলোডগুলি অক্ষম করা এক্সটেনশনের কার্যকারিতাকে প্রভাবিত করতে পারে",
   "VOTAccountRequired": "এই বৈশিষ্ট্যটি ব্যবহার করতে আপনাকে লগ ইন করতে হবে",
   "VOTMyAccount": "আমার অ্যাকাউন্ট",
   "VOTLogout": "লগআউট",

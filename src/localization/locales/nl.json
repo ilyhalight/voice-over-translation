@@ -230,8 +230,6 @@
   "minButtonPositionContainer": "De positie van de knop verandert alleen bij spelers groter dan 600 pixels.",
   "VOTTranslateProxyStatusDefault": "Het volledig uitschakelen van proxy ' s in uw land kan de extensie breken",
   "PressTheKeyCombination": "Druk op de toetsencombinatie...",
-  "VOTUseAudioDownload": "Audio downloaden gebruiken",
-  "VOTUseAudioDownloadWarning": "Het uitschakelen van audiodownloads kan de functionaliteit van de extensie beïnvloeden",
   "VOTAccountRequired": "U moet inloggen om deze functie te gebruiken",
   "VOTMyAccount": "Mijn account",
   "VOTLogout": "Afmelden",

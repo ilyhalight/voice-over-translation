@@ -230,8 +230,6 @@
   "minButtonPositionContainer": "Botoiaren posizioa 600 pixel baino handiagoak diren jokalarietan bakarrik aldatzen da.",
   "VOTTranslateProxyStatusDefault": "Zure herrialdean ordezkaritza erabat desgaitzeak luzapena hautsi dezake",
   "PressTheKeyCombination": "Sakatu tekla konbinazioa...",
-  "VOTUseAudioDownload": "Erabili audio deskarga",
-  "VOTUseAudioDownloadWarning": "Audio deskargak desgaitzeak luzapenaren funtzionaltasunean eragina izan dezake",
   "VOTAccountRequired": "Saioa hasi behar duzu ezaugarri hau erabiltzeko",
   "VOTMyAccount": "Nire kontua",
   "VOTLogout": "Saioa amaitzea",

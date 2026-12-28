@@ -52,7 +52,6 @@ export type SettingsStore = {
   syncVolumeRatio: number;
   downloadWithName: boolean;
   sendNotifyOnComplete: boolean;
-  useAudioDownload: boolean;
   translationService: TranslateTextService;
   deeplApiKey: string;
   detectService: DetectService;
@@ -110,8 +109,6 @@ export function createDefaultSettings(
     syncVolumeRatio: DEFAULT_SYNC_VOLUME_RATIO,
     downloadWithName: isSupportGMXhr,
     sendNotifyOnComplete: false,
-    // Audio download uses direct network requests (GM_fetch/GM_xmlhttpRequest).
-    useAudioDownload: isSupportGMXhr,
     translationService: DEFAULT_TRANSLATION_SERVICE,
     deeplApiKey: "",
     detectService: DEFAULT_DETECT_SERVICE,

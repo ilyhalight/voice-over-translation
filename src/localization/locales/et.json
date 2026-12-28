@@ -230,8 +230,6 @@
   "minButtonPositionContainer": "Nupu asend muutub ainult mängijates, mis on suuremad kui 600 pikslit.",
   "VOTTranslateProxyStatusDefault": "Puhverserveri täielik keelamine teie riigis võib laienduse katkestada",
   "PressTheKeyCombination": "Vajutage klahvikombinatsiooni...",
-  "VOTUseAudioDownload": "Kasutage heli allalaadimist",
-  "VOTUseAudioDownloadWarning": "Heli allalaadimise keelamine võib mõjutada laienduse funktsionaalsust",
   "VOTAccountRequired": "Selle funktsiooni kasutamiseks peate sisse logima",
   "VOTMyAccount": "Minu konto",
   "VOTLogout": "Logout",

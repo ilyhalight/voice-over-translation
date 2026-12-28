@@ -267,7 +267,6 @@ async function requestApplyAndCacheTranslation(
     requestLang: options.requestLang,
     responseLang: options.responseLang,
     translationHelp: options.translationHelp,
-    useAudioDownload: Boolean(self.data?.useAudioDownload),
     signal: self.actionsAbortController.signal,
     onTranslationWaiting: options.onTranslationWaiting,
   });

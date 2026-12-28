@@ -303,8 +303,6 @@ export type Phrase =
   | "minButtonPositionContainer"
   | "VOTTranslateProxyStatusDefault"
   | "PressTheKeyCombination"
-  | "VOTUseAudioDownload"
-  | "VOTUseAudioDownloadWarning"
   | "VOTAccountRequired"
   | "VOTMyAccount"
   | "VOTLogout"
@@ -593,8 +591,6 @@ export type Phrases = {
   minButtonPositionContainer: string;
   VOTTranslateProxyStatusDefault: string;
   PressTheKeyCombination: string;
-  VOTUseAudioDownload: string;
-  VOTUseAudioDownloadWarning: string;
   VOTAccountRequired: string;
   VOTMyAccount: string;
   VOTLogout: string;

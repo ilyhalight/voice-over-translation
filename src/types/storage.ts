@@ -76,7 +76,6 @@ export const storageKeys = [
   "audioBooster",
   "useLivelyVoice",
   "autoHideButtonDelay",
-  "useAudioDownload",
   "compatVersion",
   "localePhrases",
   "localeLang",
@@ -187,7 +186,6 @@ export type StorageData = {
   audioBooster: boolean;
   useLivelyVoice: boolean;
   autoHideButtonDelay: number;
-  useAudioDownload: boolean;
   compatVersion: CompatibilityVersion;
   // for have empty object if info isn't provided
   account: Partial<Account>;

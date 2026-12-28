@@ -230,8 +230,6 @@
   "minButtonPositionContainer": "ຕໍາແຫນ່ງປຸ່ມພຽງແຕ່ປ່ຽນແປງໃນເຄື່ອງຫຼີ້ນທີ່ໃຫຍ່ກວ່າ 600 ພິກະເຊນ.",
   "VOTTranslateProxyStatusDefault": "ການປິດການ proxying ຢ່າງສົມບູນໃນປະເທດຂອງທ່ານອາດຈະທໍາລາຍການຂະຫຍາຍ",
   "PressTheKeyCombination": "ກົດປຸ່ມການປະສົມປະສານ...",
-  "VOTUseAudioDownload": "ໃຊ້ການດາວໂຫລດສຽງ",
-  "VOTUseAudioDownloadWarning": "ການປິດການດາວໂຫຼດສຽງອາດຈະມີຜົນກະທົບການທໍາງານຂອງການຂະຫຍາຍ",
   "VOTAccountRequired": "ທ່ານຈໍາເປັນຕ້ອງເຂົ້າໃນການນໍາໃຊ້ຄຸນນະສົມບັດນີ້",
   "VOTMyAccount": "ບັນຊີຂອງຂ້ອຍ",
   "VOTLogout": "ເຂົ້າສູ່ລະບົບ",

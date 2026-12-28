@@ -1674,10 +1674,10 @@ export class VideoHandler {
 <ul>
   <li>OS: ${info.os}</li>
   <li>Browser: ${info.browser}</li>
-  <li>Loader: ${info.loader}</li>
+  <li>Loader: ${info.loader} (GM Xhr: ${isSupportGMXhr})</li>
   <li>Script version: ${info.scriptVersion}</li>
   <li>URL: <code>${info.url}</code></li>
-  <li>Lang: <code>${detectedLanguage}</code> -> <code>${responseLanguage}</code> (Lively voice: ${this.data?.useLivelyVoice ?? false} | Audio download: ${this.data?.useAudioDownload ?? false})</li>
+  <li>Lang: <code>${detectedLanguage}</code> -> <code>${responseLanguage}</code> (Lively voice: ${this.data?.useLivelyVoice ?? false})</li>
   <li>Player: ${this.data?.newAudioPlayer ? "New" : "Old"} (CSP only: ${this.data?.onlyBypassMediaCSP ?? false})</li>
   <li>Proxying mode: ${this.data?.translateProxyEnabled ?? 0}</li>
 </ul>

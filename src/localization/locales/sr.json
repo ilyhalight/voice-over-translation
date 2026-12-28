@@ -230,8 +230,6 @@
   "minButtonPositionContainer": "Положај дугмета се мења само на плејерима већим од 600 пиксела.",
   "VOTTranslateProxyStatusDefault": "Потпуно онемогућавање проки сервера у вашој земљи може проузроковати квар проширења",
   "PressTheKeyCombination": "Притисните комбинацију тастера...",
-  "VOTUseAudioDownload": "Користите аудио Довнлоад",
-  "VOTUseAudioDownloadWarning": "Онемогућавање преузимања звука може утицати на функционалност проширења",
   "VOTAccountRequired": "Морате се пријавити да бисте користили ову функцију",
   "VOTMyAccount": "Мој рачун",
   "VOTLogout": "Одјава",

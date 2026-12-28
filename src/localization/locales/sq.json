@@ -230,8 +230,6 @@
   "minButtonPositionContainer": "Pozicioni i butonit ndryshon vetëm në lojtarët më të mëdhenj se 600 piksele.",
   "VOTTranslateProxyStatusDefault": "Çaktivizimi i plotë i proxying në vendin tuaj mund të prishë zgjatjen",
   "PressTheKeyCombination": "Shtypni kombinimin e tastit...",
-  "VOTUseAudioDownload": "Përdorni shkarkimin audio",
-  "VOTUseAudioDownloadWarning": "Çaktivizimi i shkarkimeve audio mund të ndikojë në funksionalitetin e shtesës",
   "VOTAccountRequired": "Ju duhet të identifikoheni për të përdorur këtë veçori",
   "VOTMyAccount": "Llogaria ime",
   "VOTLogout": "Dalja",
