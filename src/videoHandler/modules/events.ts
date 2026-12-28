@@ -10,12 +10,17 @@ import {
 } from "../../core/hostPolicies";
 import { resetAndHideLifecycle } from "../../core/lifecycleShared";
 import { getPlatformEventConfig } from "../../core/platformEvents";
+import { VolumeSyncMode } from "../../types/storage";
 import debug from "../../utils/debug";
 import { containsCrossShadow } from "../../utils/dom";
 import { GM_fetch } from "../../utils/gm";
 import { isIframe } from "../../utils/iframeConnector";
-import { clampPercentInt } from "../../utils/volume";
+import { volume01ToPercent } from "../../utils/volume";
 import type { VideoHandler } from "../../VideoHandler";
+import {
+  isLinkedPlaybackMuted,
+  rearmMediaVolumeGuard,
+} from "../translationVolume";
 import { handlePlaybackResumedTranslationRefresh } from "./translation";
 
 type ScopedAddListener = (
@@ -98,17 +103,14 @@ function bindOverlayHoverFocusEvents(
   addMany(target, ["focusout", "pointerleave"], scheduleHide);
 }
 
-function toPercentInt(value: unknown, fallback = 0): number {
-  const numeric = typeof value === "number" ? value : Number(value);
-  return Number.isFinite(numeric) ? clampPercentInt(numeric) : fallback;
-}
-function syncAudioTranslationVolumeFromVideo(
+export function syncAudioTranslationVolumeFromVideo(
   self: VideoHandler,
-  videoPercent: number,
   options: {
     skipYouTubeLikeHosts?: boolean;
   } = {},
 ): void {
+  const videoPercent = self.syncVideoVolumeSlider();
+  if (videoPercent === undefined) return;
   if (options.skipYouTubeLikeHosts && isYouTubeLikeHost(self.site.host)) {
     return;
   }
@@ -116,7 +118,26 @@ function syncAudioTranslationVolumeFromVideo(
   // Ignore observer-driven sync to avoid feedback loops/jitter.
   if (self.smartVolumeDuckingInterval !== undefined) return;
   if (!self.data?.syncVolume || !self.audioPlayer?.player?.src) return;
-  if (self.isLikelyInternalVideoVolumeChange(videoPercent)) return;
+  if (self.data.syncVolume === VolumeSyncMode.Proportional) {
+    self.syncVolumeWrapper("video", videoPercent);
+    return;
+  }
+  if (
+    isLinkedPlaybackMuted(
+      self.data.syncVolume,
+      self.isMuted(),
+      self.video.volume,
+    )
+  ) {
+    // The muted slider's zero would distort the offset between sliders.
+    self.syncTranslationPlaybackVolume();
+    return;
+  }
+  if (self.isLikelyInternalVideoVolumeChange(videoPercent)) {
+    // The same event can report both our volume change and a site unmute.
+    self.syncTranslationPlaybackVolume();
+    return;
+  }
   self.syncVolumeWrapper("video", videoPercent);
 }
 
@@ -124,6 +145,53 @@ function bindOverlayMountEvents(ctx: ExtraEventsContext): void {
   const { self } = ctx;
   self.refreshOverlayMount();
 }
+export function bindVideoVolumeChangeEvents(ctx: ExtraEventsContext): void {
+  const { self, add } = ctx;
+  let lastVolume = self.video.volume;
+  let lastMuted = self.video.muted;
+  add(self.video, "volumechange", () => {
+    const volume = self.video.volume;
+    const muted = self.video.muted;
+    const proportional = self.data?.syncVolume === VolumeSyncMode.Proportional;
+    if (!proportional && volume === lastVolume && muted === lastMuted) return;
+
+    // AutoVolume can cross zero while the native mute flag stays set.
+    const wasLinkedMuted = isLinkedPlaybackMuted(
+      self.data?.syncVolume,
+      lastMuted,
+      lastVolume,
+    );
+    const volumeChanged = volume !== lastVolume;
+    lastVolume = volume;
+    lastMuted = muted;
+    // Toggling mute must not reset the retry limit.
+    if (volumeChanged) rearmMediaVolumeGuard(self.audioPlayer?.player);
+
+    if (proportional) {
+      syncAudioTranslationVolumeFromVideo(self);
+      return;
+    }
+
+    const isLinkedMuted = isLinkedPlaybackMuted(
+      self.data?.syncVolume,
+      muted,
+      volume,
+    );
+    if (
+      isLinkedMuted &&
+      volumeChanged &&
+      isMuteSyncDisabledHost(self.site.host)
+    ) {
+      // These hosts skip the slider listener that normally updates the baseline.
+      self.onVideoVolumeSliderSynced(volume01ToPercent(volume));
+    }
+    if (isLinkedMuted === wasLinkedMuted) return;
+    if (self.data?.syncVolume && self.audioPlayer?.player?.src) {
+      self.syncTranslationPlaybackVolume();
+    }
+  });
+}
+
 function bindYouTubeVolumeSync(ctx: ExtraEventsContext): void {
   const { self } = ctx;
   if (!isDesktopYouTubeLikeSite(self.site)) return;
@@ -140,14 +208,7 @@ function bindYouTubeVolumeSync(ctx: ExtraEventsContext): void {
       hasVolumeMutation = true;
     }
     if (!hasVolumeMutation) return;
-    self.syncVideoVolumeSlider();
-    const overlayViewControls =
-      self.uiManager.votOverlayView?.overlayViewControls;
-    if (!overlayViewControls) {
-      return;
-    }
-    const videoPercent = toPercentInt(overlayViewControls.getVideoVolume());
-    syncAudioTranslationVolumeFromVideo(self, videoPercent);
+    syncAudioTranslationVolumeFromVideo(self);
   });
   const ytpVolumePanel = document.querySelector(".ytp-volume-panel");
   if (!ytpVolumePanel) return;
@@ -413,16 +474,8 @@ function bindVideoLifecycleEvents(ctx: ExtraEventsContext): void {
   });
   if (!isMuteSyncDisabledHost(self.site.host)) {
     add(self.video, "volumechange", () => {
-      self.syncVideoVolumeSlider();
-      const overlayViewControls =
-        self.uiManager.votOverlayView?.overlayViewControls;
-      if (!overlayViewControls) {
-        return;
-      }
-      const videoPercent = toPercentInt(overlayViewControls.getVideoVolume());
-      syncAudioTranslationVolumeFromVideo(self, videoPercent, {
-        skipYouTubeLikeHosts: true,
-      });
+      if (self.data?.syncVolume === VolumeSyncMode.Proportional) return;
+      syncAudioTranslationVolumeFromVideo(self, { skipYouTubeLikeHosts: true });
     });
   }
   if (self.site.host === "youtube" && !self.site.additionalData) {
@@ -465,6 +518,7 @@ export function initExtraEvents(this: VideoHandler) {
     addMany,
   };
   bindPlaybackRefreshOnResume(ctx);
+  bindVideoVolumeChangeEvents(ctx);
   bindOverlayMountEvents(ctx);
   bindYouTubeVolumeSync(ctx);
   bindAudioTrackLanguageSync(ctx);

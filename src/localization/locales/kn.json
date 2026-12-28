@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Yandex ಬ್ರೌಸರ್",
     "msedge": "ಮೈಕ್ರೋಸಾಫ್ಟ್ ಎಡ್ಜ್",
-    "rust-server": "ರಸ್ಟ್ ಸರ್ವರ್"
+    "rust-server": "ರಸ್ಟ್ ಸರ್ವರ್",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "ವಿಸ್ತರಣೆ ಬಗ್ಗೆ",
   "appearance": "ಗೋಚರತೆ",
@@ -229,8 +230,6 @@
   "minButtonPositionContainer": "ಬಟನ್ ಸ್ಥಾನವು 600 ಪಿಕ್ಸೆಲ್ಗಳಿಗಿಂತ ದೊಡ್ಡದಾದ ಆಟಗಾರರಲ್ಲಿ ಮಾತ್ರ ಬದಲಾಗುತ್ತದೆ.",
   "VOTTranslateProxyStatusDefault": "ನಿಮ್ಮ ದೇಶದಲ್ಲಿ ಪ್ರಾಕ್ಸಿಂಗ್ ಅನ್ನು ಸಂಪೂರ್ಣವಾಗಿ ನಿಷ್ಕ್ರಿಯಗೊಳಿಸುವುದರಿಂದ ವಿಸ್ತರಣೆಯನ್ನು ಮುರಿಯಬಹುದು",
   "PressTheKeyCombination": "ಕೀ ಸಂಯೋಜನೆಯನ್ನು ಒತ್ತಿರಿ...",
-  "VOTUseAudioDownload": "ಆಡಿಯೋ ಡೌನ್ಲೋಡ್ ಬಳಸಿ",
-  "VOTUseAudioDownloadWarning": "ಆಡಿಯೊ ಡೌನ್ಲೋಡ್ಗಳನ್ನು ನಿಷ್ಕ್ರಿಯಗೊಳಿಸುವುದರಿಂದ ವಿಸ್ತರಣೆಯ ಕಾರ್ಯಚಟುವಟಿಕೆಯ ಮೇಲೆ ಪರಿಣಾಮ ಬೀರಬಹುದು",
   "VOTAccountRequired": "ಈ ವೈಶಿಷ್ಟ್ಯವನ್ನು ಬಳಸಲು ನೀವು ಲಾಗ್ ಇನ್ ಮಾಡಬೇಕಾಗುತ್ತದೆ",
   "VOTMyAccount": "ನನ್ನ ಖಾತೆ",
   "VOTLogout": "ಲಾಗ್ಔಟ್",
@@ -278,5 +277,12 @@
   "VOTUpdateCheckFailed": "ನವೀಕರಣಗಳಿಗಾಗಿ ಪರಿಶೀಲಿಸಲಾಗಿಲ್ಲ",
   "VOTUpdateAvailable": "ಹೊಸ ಆವೃತ್ತಿ {0} ಲಭ್ಯವಿದೆ",
   "VOTUpdatedDate": "ಅಪ್ಡೇಟ್ಗೊಳಿಸಲಾಗಿದೆ {0}",
-  "QuickAction": "ತ್ವರಿತ ಕ್ರಮ #{0}"
+  "QuickAction": "ತ್ವರಿತ ಕ್ರಮ #{0}",
+  "textTranslationFailed": "ಪಠ್ಯವನ್ನು ಭಾಷಾಂತರಿಸಲು ವಿಫಲಗೊಂಡಿದೆ",
+  "VOTDeeplApiKey": "DeepL API ಕೀ (ಅಗತ್ಯವಿದೆ)",
+  "VOTDeeplApiKeyPlaceholder": "ನಿಮ್ಮ DeepL API ಕೀಲಿಯನ್ನು ನಮೂದಿಸಿ",
+  "VOTSyncVolumeOff": "ಆಫ್",
+  "VOTSyncVolumeDelta": "ಡೆಲ್ಟಾ",
+  "VOTSyncVolumeYandexLike": "YaBrowser ನಲ್ಲಿ ಲೈಕ್",
+  "VOTSyncVolumeRatio": "ವೀಡಿಯೊಗೆ ಸಂಬಂಧಿಸಿದ ಅನುವಾದ ಸಂಪುಟ"
 }

@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "مرورگر Yandex",
     "msedge": "مایکروسافت اج",
-    "rust-server": "سرور زنگ"
+    "rust-server": "سرور زنگ",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "درباره تمدید",
   "appearance": "ظاهر",
@@ -229,8 +230,6 @@
   "minButtonPositionContainer": "موقعیت دکمه فقط در بازیکنان بزرگتر از 600 پیکسل تغییر می کند.",
   "VOTTranslateProxyStatusDefault": "غیرفعال کردن کامل پروکسی در کشور شما ممکن است تمدید را بشکند",
   "PressTheKeyCombination": "کلید ترکیبی را فشار دهید...",
-  "VOTUseAudioDownload": "استفاده از دانلود صوتی",
-  "VOTUseAudioDownloadWarning": "غیرفعال کردن دانلود های صوتی ممکن است بر عملکرد افزونه تأثیر بگذارد",
   "VOTAccountRequired": "برای استفاده از این ویژگی باید وارد سیستم شوید",
   "VOTMyAccount": "حساب کاربری من",
   "VOTLogout": "خروج از سیستم",
@@ -278,5 +277,12 @@
   "VOTUpdateCheckFailed": "نتونستم به روز رساني ها رو چک کنم",
   "VOTUpdateAvailable": "نسخه جدید {0} ",
   "VOTUpdatedDate": "به روز شده {0}",
-  "QuickAction": "اقدام سریع #{0}"
+  "QuickAction": "اقدام سریع #{0}",
+  "textTranslationFailed": "نتوانست متن را ترجمه کند",
+  "VOTDeeplApiKey": "DeepL api key (الزامی)",
+  "VOTDeeplApiKeyPlaceholder": "کلید DEEPL API خود را وارد کنید",
+  "VOTSyncVolumeOff": "خاموش",
+  "VOTSyncVolumeDelta": "دلتا",
+  "VOTSyncVolumeYandexLike": "مانند در YaBrowser",
+  "VOTSyncVolumeRatio": "حجم ترجمه نسبت به ویدئو"
 }

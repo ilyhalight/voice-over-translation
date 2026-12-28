@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Jandeks Preglednik",
     "msedge": "Microsoft Rub",
-    "rust-server": "Server Rust"
+    "rust-server": "Server Rust",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "O proširenju",
   "appearance": "Izgled",
@@ -229,8 +230,6 @@
   "minButtonPositionContainer": "Položaj gumba mijenja se samo na igračima većim od 600 piksela.",
   "VOTTranslateProxyStatusDefault": "Potpuno onemogućavanje opunomoćenika u vašoj zemlji može dovesti do kvara proširenja",
   "PressTheKeyCombination": "Pritisnite kombinaciju tipki...",
-  "VOTUseAudioDownload": "Koristite preuzimanje zvuka",
-  "VOTUseAudioDownloadWarning": "Onemogućavanje preuzimanja zvuka može utjecati na funkcionalnost proširenja",
   "VOTAccountRequired": "Morate se prijaviti da biste koristili ovu značajku",
   "VOTMyAccount": "Moj račun",
   "VOTLogout": "Odjava",
@@ -278,5 +277,12 @@
   "VOTUpdateCheckFailed": "Provjera ažuriranja nije uspjela",
   "VOTUpdateAvailable": "Dostupna je nova verzija {0}",
   "VOTUpdatedDate": "Ažurirano {0}",
-  "QuickAction": "Brza akcija #{0}"
+  "QuickAction": "Brza akcija #{0}",
+  "textTranslationFailed": "Prijevod teksta nije uspio",
+  "VOTDeeplApiKey": "A-B-ključ a-b (potreban)",
+  "VOTDeeplApiKeyPlaceholder": "Unesite svoj 's-tipka' s",
+  "VOTSyncVolumeOff": "Daleko",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Kao u",
+  "VOTSyncVolumeRatio": "Opseg prijevoda u odnosu na video"
 }

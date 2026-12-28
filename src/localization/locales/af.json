@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Yandex Browser",
     "msedge": "Microsoft Edge (Afrikaans)",
-    "rust-server": "Rust Bediener"
+    "rust-server": "Rust Bediener",
+    "deeplapi": "Diep (API)"
   },
   "aboutExtension": "Oor uitbreiding",
   "appearance": "Voorkoms",
@@ -229,8 +230,6 @@
   "minButtonPositionContainer": "Die knoppie posisie verander slegs in spelers groter as 600 pixels.",
   "VOTTranslateProxyStatusDefault": "As u die volmag in u land heeltemal deaktiveer, kan dit die uitbreiding verbreek",
   "PressTheKeyCombination": "Druk die sleutelkombinasie...",
-  "VOTUseAudioDownload": "Gebruik klank aflaai",
-  "VOTUseAudioDownloadWarning": "As u klank aflaai deaktiveer, kan dit die funksionaliteit van die uitbreiding beïnvloed",
   "VOTAccountRequired": "U moet aanmeld om hierdie funksie te gebruik",
   "VOTMyAccount": "My rekening",
   "VOTLogout": "Afmeld",
@@ -278,5 +277,12 @@
   "VOTUpdateCheckFailed": "Kon nie vir opdaterings nagaan nie",
   "VOTUpdateAvailable": "Nuwe weergawe {0} is beskikbaar",
   "VOTUpdatedDate": "Opgedateer {0}",
-  "QuickAction": "Vinnige aksie #{0}"
+  "QuickAction": "Vinnige aksie #{0}",
+  "textTranslationFailed": "Kon nie teks vertaal nie",
+  "VOTDeeplApiKey": "DeepL API sleutel (vereis)",
+  "VOTDeeplApiKeyPlaceholder": "Tik Jou DeepL API sleutel",
+  "VOTSyncVolumeOff": "Af",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Soos In YaBrowser",
+  "VOTSyncVolumeRatio": "Vertaalvolume relatief tot video"
 }

@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "ਯਾਂਡੇਕਸ ਬਰਾਊਜ਼ਰ",
     "msedge": "ਮਾਈਕਰੋਸਾਫਟ ਐਜ",
-    "rust-server": "ਰਸਟ ਸਰਵਰ"
+    "rust-server": "ਰਸਟ ਸਰਵਰ",
+    "deeplapi": "ਦੀਪਲ (ਏਪੀਆਈ)"
   },
   "aboutExtension": "ਐਕਸਟੈਂਸ਼ਨ ਬਾਰੇ",
   "appearance": "ਦਿੱਖ",
@@ -229,8 +230,6 @@
   "minButtonPositionContainer": "ਬਟਨ ਦੀ ਸਥਿਤੀ ਸਿਰਫ 600 ਪਿਕਸਲ ਤੋਂ ਵੱਡੇ ਖਿਡਾਰੀਆਂ ਵਿੱਚ ਬਦਲਦੀ ਹੈ.",
   "VOTTranslateProxyStatusDefault": "ਤੁਹਾਡੇ ਦੇਸ਼ ਵਿੱਚ ਪ੍ਰੌਕਸੀ ਨੂੰ ਪੂਰੀ ਤਰ੍ਹਾਂ ਅਯੋਗ ਕਰਨਾ ਐਕਸਟੈਂਸ਼ਨ ਨੂੰ ਤੋੜ ਸਕਦਾ ਹੈ",
   "PressTheKeyCombination": "ਕੁੰਜੀ ਸੰਜੋਗ ਦਬਾਓ...",
-  "VOTUseAudioDownload": "ਆਡੀਓ ਡਾਊਨਲੋਡ ਵਰਤੋਂ",
-  "VOTUseAudioDownloadWarning": "ਆਡੀਓ ਡਾਉਨਲੋਡਸ ਨੂੰ ਅਯੋਗ ਕਰਨਾ ਐਕਸਟੈਂਸ਼ਨ ਦੀ ਕਾਰਜਸ਼ੀਲਤਾ ਨੂੰ ਪ੍ਰਭਾਵਤ ਕਰ ਸਕਦਾ ਹੈ",
   "VOTAccountRequired": "ਇਸ ਫੀਚਰ ਨੂੰ ਵਰਤਣ ਲਈ ਤੁਹਾਨੂੰ ਲਾਗਇਨ ਕਰਨ ਦੀ ਲੋੜ ਹੈ",
   "VOTMyAccount": "ਮੇਰਾ ਖਾਤਾ",
   "VOTLogout": "ਲਾਗਆਉਟ",
@@ -278,5 +277,12 @@
   "VOTUpdateCheckFailed": "ਅੱਪਡੇਟ ਲਈ ਚੈੱਕ ਨਹੀਂ ਕੀਤਾ ਜਾ ਸਕਿਆ",
   "VOTUpdateAvailable": "{0} ਨਵਾਂ ਵਰਜਨ ਉਪਲੱਬਧ ਹੈ",
   "VOTUpdatedDate": "{0}ਅੱਪਡੇਟ",
-  "QuickAction": "ਤੇਜ਼ ਕਾਰਵਾਈ # {0}"
+  "QuickAction": "ਤੇਜ਼ ਕਾਰਵਾਈ # {0}",
+  "textTranslationFailed": "ਪਾਠ ਅਨੁਵਾਦ ਕਰਨ ਲਈ ਫੇਲ੍ਹ",
+  "VOTDeeplApiKey": "ਦੀਪਲ ਏਪੀਆਈ ਕੁੰਜੀ (ਲੋੜੀਂਦਾ)",
+  "VOTDeeplApiKeyPlaceholder": "ਆਪਣੀ ਡੀਪੀਐਲ ਏਪੀਆਈ ਕੁੰਜੀ ਦਿਓ",
+  "VOTSyncVolumeOff": "ਬੰਦ",
+  "VOTSyncVolumeDelta": "ਡੈਲਟਾ",
+  "VOTSyncVolumeYandexLike": "ਜਿਵੇਂ ਕਿ ਯਾਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ",
+  "VOTSyncVolumeRatio": "ਵੀਡੀਓ ਦੇ ਅਨੁਸਾਰੀ ਅਨੁਵਾਦ ਵਾਲੀਅਮ"
 }

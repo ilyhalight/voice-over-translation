@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Yandex ဘရောက်ဇာ",
     "msedge": "Microsoft Edge ကို",
-    "rust-server": "Rust ဆာဗာ"
+    "rust-server": "Rust ဆာဗာ",
+    "deeplapi": "DeepL(API)"
   },
   "aboutExtension": "Extension အကြောင်း",
   "appearance": "အသွင်အပြင်",
@@ -229,8 +230,6 @@
   "minButtonPositionContainer": "ခလုတ်အနေအထားက 600 pixel ထက်ကြီးတဲ့ကစားသမားတွေမှာပဲပြောင်းလဲတယ်။",
   "VOTTranslateProxyStatusDefault": "သင့်နိုင်ငံတွင် proxying ကိုလုံးဝပိတ်ပင်ခြင်းသည်သက်တမ်းတိုးခြင်းကိုချိုးဖောက်နိုင်သည်။",
   "PressTheKeyCombination": "ခလုတ်ပေါင်းစပ်မှုကိုနှိပ်ပါ။..",
-  "VOTUseAudioDownload": "အသံ download ကိုသုံးပါ",
-  "VOTUseAudioDownloadWarning": "အသံဒေါင်းလုပ်များကိုပိတ်ထားခြင်းသည် extension၏လုပ်ဆောင်ချက်များကိုသက်ရောက်နိုင်သည်။",
   "VOTAccountRequired": "ဤလုပ်ဆောင်ချက်ကိုအသုံးပြုရန်သင်ဝင်ရောက်ရန်လိုအပ်သည်။",
   "VOTMyAccount": "ငါ့အကောင့်",
   "VOTLogout": "Logout",
@@ -278,5 +277,12 @@
   "VOTUpdateCheckFailed": "အပ်ဒိတ်များကိုစစ်ဆေး၍မရပါ။",
   "VOTUpdateAvailable": "{0}ဗားရှင်းအသစ်ရရှိနိုင်သည်",
   "VOTUpdatedDate": "{0}ကိုအပ်ဒိတ်လုပ်ထားသည်",
-  "QuickAction": "မြန်ဆန်သောလုပ်ဆောင်ချက်#{0}"
+  "QuickAction": "မြန်ဆန်သောလုပ်ဆောင်ချက်#{0}",
+  "textTranslationFailed": "စာသားကိုဘာသာပြန်ရန်ပျက်ကွက်",
+  "VOTDeeplApiKey": "DeepL API ကီး(လိုအပ်သည်)",
+  "VOTDeeplApiKeyPlaceholder": "သင်၏DeepL API ကီးကိုရိုက်ထည့်ပါ",
+  "VOTSyncVolumeOff": "ထွက်သွား",
+  "VOTSyncVolumeDelta": "ဒယ်လ်တာ",
+  "VOTSyncVolumeYandexLike": "YaBrowser မှာလိုပေါ့။",
+  "VOTSyncVolumeRatio": "ဗီဒီယိုနှင့်စပ်လျဉ်း၍ဘာသာပြန်မှုပမာဏ"
 }

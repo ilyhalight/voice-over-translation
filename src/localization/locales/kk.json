@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Яндекс Браузері",
     "msedge": "Microsoft Edge",
-    "rust-server": "Тот Сервері"
+    "rust-server": "Тот Сервері",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "Ұзарту туралы",
   "appearance": "Сыртқы түрі",
@@ -229,8 +230,6 @@
   "minButtonPositionContainer": "Түйменің орны тек 600 пиксельден асатын ойнатқыштарда өзгереді.",
   "VOTTranslateProxyStatusDefault": "Сіздің елде прокси-серверді толығымен өшіру кеңейтімді бұзуы мүмкін",
   "PressTheKeyCombination": "Пернелер тіркесімін басыңыз...",
-  "VOTUseAudioDownload": "Аудио жүктеуді пайдаланыңыз",
-  "VOTUseAudioDownloadWarning": "Аудио жүктеулерді өшіру кеңейтімнің жұмысына әсер етуі мүмкін",
   "VOTAccountRequired": "Бұл мүмкіндікті пайдалану үшін жүйеге кіру керек",
   "VOTMyAccount": "Менің аккаунтым",
   "VOTLogout": "Шығу",
@@ -278,5 +277,12 @@
   "VOTUpdateCheckFailed": "Жаңартуларды тексеру мүмкін болмады",
   "VOTUpdateAvailable": "Жаңа нұсқасы {0} қол жетімді",
   "VOTUpdatedDate": "Жаңартылған {0}",
-  "QuickAction": "Жылдам әрекет #{0}"
+  "QuickAction": "Жылдам әрекет #{0}",
+  "textTranslationFailed": "Мәтінді аудару сәтсіз аяқталды",
+  "VOTDeeplApiKey": "DeepL API кілті (міндетті)",
+  "VOTDeeplApiKeyPlaceholder": "DeepL API кілтін енгізіңіз",
+  "VOTSyncVolumeOff": "Өшіру",
+  "VOTSyncVolumeDelta": "Дельта",
+  "VOTSyncVolumeYandexLike": "Яброузердегі сияқты",
+  "VOTSyncVolumeRatio": "Бейнеге қатысты аударма көлемі"
 }

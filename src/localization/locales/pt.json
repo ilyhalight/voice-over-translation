@@ -209,7 +209,8 @@
   "services": {
     "yandexbrowser": "Yandex Browser",
     "msedge": "Microsoft Edge",
-    "rust-server": "Servidor Rust"
+    "rust-server": "Servidor Rust",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "Sobre a extensão",
   "appearance": "Aparência",
@@ -228,8 +229,6 @@
   "minButtonPositionContainer": "A posição do botão só muda em Jogadores com mais de 600 píxeis.",
   "VOTTranslateProxyStatusDefault": "Desativar completamente o proxy no seu país pode quebrar a extensão",
   "PressTheKeyCombination": "Prima a combinação de teclas...",
-  "VOTUseAudioDownload": "Utilizar a transferência de áudio",
-  "VOTUseAudioDownloadWarning": "A desativação de downloads de áudio pode afetar a funcionalidade da extensão",
   "VOTAccountRequired": "Você precisa fazer login para usar esse recurso",
   "VOTMyAccount": "A minha conta",
   "VOTLogout": "Sair",
@@ -277,5 +276,12 @@
   "VOTUpdateCheckFailed": "Não foi possível verificar se há atualizações",
   "VOTUpdateAvailable": "Nova versão {0} está disponível",
   "VOTUpdatedDate": "Actualizado {0}",
-  "QuickAction": "Acção rápida # {0}"
+  "QuickAction": "Acção rápida # {0}",
+  "textTranslationFailed": "Falha na tradução do texto",
+  "VOTDeeplApiKey": "Chave API DeepL (obrigatório)",
+  "VOTDeeplApiKeyPlaceholder": "Introduza a sua chave API DeepL",
+  "VOTSyncVolumeOff": "Off",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Como em YaBrowser",
+  "VOTSyncVolumeRatio": "Volume de tradução relativo ao vídeo"
 }

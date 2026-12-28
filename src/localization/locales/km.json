@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "កម្មវិធីរុករក Yandex",
     "msedge": "ក្រុមហ៊ុន Microsoft គែម",
-    "rust-server": "ម៉ាស៊ីនបម្រើច្រែះ"
+    "rust-server": "ម៉ាស៊ីនបម្រើច្រែះ",
+    "deeplapi": "ជ្រៅ(API)"
   },
   "aboutExtension": "អំពីផ្នែកបន្ថែម",
   "appearance": "រូបរាង",
@@ -229,8 +230,6 @@
   "minButtonPositionContainer": "ទីតាំងប៊ូតុងនេះបានផ្លាស់ប្តូរតែនៅក្នុងអ្នកលេងដែលមានទំហំធំជាង 600 ភិចសែល.",
   "VOTTranslateProxyStatusDefault": "បិទទាំងស្រុងប្រូកស៊ីនៅក្នុងប្រទេសរបស់អ្នកអាចបំបែកផ្នែកបន្ថែម",
   "PressTheKeyCombination": "ចុចបន្សំគ្រាប់ចុច។..",
-  "VOTUseAudioDownload": "ប្រើអូឌីយ៉ូទាញយក",
-  "VOTUseAudioDownloadWarning": "បិទការទាញយកអូឌីយ៉ូអាចប៉ះពាល់ដល់មុខងាររបស់ផ្នែកបន្ថែម",
   "VOTAccountRequired": "អ្នកត្រូវការដើម្បីចូលក្នុងការប្រើលក្ខណៈពិសេសនេះ",
   "VOTMyAccount": "គណនីរបស់ខ្ញុ",
   "VOTLogout": "ចេញ",
@@ -278,5 +277,12 @@
   "VOTUpdateCheckFailed": "មិនអាចពិនិត្យមើលភាពទាន់សម័យ",
   "VOTUpdateAvailable": "កំណែថ្មី{0}គឺអាចរកបាន",
   "VOTUpdatedDate": "បន្ទាន់សម័យ{0}",
-  "QuickAction": "សកម្មភាពរហ័ស#{0}"
+  "QuickAction": "សកម្មភាពរហ័ស#{0}",
+  "textTranslationFailed": "បរាជ័យក្នុងការបកប្រែអត្ថបទ",
+  "VOTDeeplApiKey": "គន្លឹះ API ជ្រៅ(បានទាមទារ)",
+  "VOTDeeplApiKeyPlaceholder": "បញ្ចូលសោ API ជ្រៅរបស់អ្នក",
+  "VOTSyncVolumeOff": "បិទ",
+  "VOTSyncVolumeDelta": "តំបន់ដីសណ្ត",
+  "VOTSyncVolumeYandexLike": "ចូលចិត្តនៅក្នុង YaBrowser",
+  "VOTSyncVolumeRatio": "កម្រិតសំឡេងបកប្រែដែលទាក់ទងទៅនឹងវីដេអូ"
 }

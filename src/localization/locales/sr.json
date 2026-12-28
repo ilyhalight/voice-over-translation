@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Иандек Претраживач",
     "msedge": "Мицрософт Ивица",
-    "rust-server": "Руст Сервер"
+    "rust-server": "Руст Сервер",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "О проширењу",
   "appearance": "Изглед",
@@ -229,8 +230,6 @@
   "minButtonPositionContainer": "Положај дугмета се мења само на плејерима већим од 600 пиксела.",
   "VOTTranslateProxyStatusDefault": "Потпуно онемогућавање проки сервера у вашој земљи може проузроковати квар проширења",
   "PressTheKeyCombination": "Притисните комбинацију тастера...",
-  "VOTUseAudioDownload": "Користите аудио Довнлоад",
-  "VOTUseAudioDownloadWarning": "Онемогућавање преузимања звука може утицати на функционалност проширења",
   "VOTAccountRequired": "Морате се пријавити да бисте користили ову функцију",
   "VOTMyAccount": "Мој рачун",
   "VOTLogout": "Одјава",
@@ -278,5 +277,12 @@
   "VOTUpdateCheckFailed": "Провера ажурирања није успела",
   "VOTUpdateAvailable": "Доступна је нова верзија {0}",
   "VOTUpdatedDate": "Ажурирано {0}",
-  "QuickAction": "Брза акција #{0}"
+  "QuickAction": "Брза акција #{0}",
+  "textTranslationFailed": "Превод текста није успео",
+  "VOTDeeplApiKey": "Деепл АПИ кључ (потребан)",
+  "VOTDeeplApiKeyPlaceholder": "Унесите свој ДЕЕПЛ АПИ кључ",
+  "VOTSyncVolumeOff": "Далеко",
+  "VOTSyncVolumeDelta": "Делта",
+  "VOTSyncVolumeYandexLike": "Као у Иабровсер-у",
+  "VOTSyncVolumeRatio": "Обим превода у односу на видео"
 }

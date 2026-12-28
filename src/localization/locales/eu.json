@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Yandex Arakatzailea",
     "msedge": "Microsoft Ertza",
-    "rust-server": "Herdoilketa Zerbitzaria"
+    "rust-server": "Herdoilketa Zerbitzaria",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "Luzapenari buruz",
   "appearance": "Itxura",
@@ -229,8 +230,6 @@
   "minButtonPositionContainer": "Botoiaren posizioa 600 pixel baino handiagoak diren jokalarietan bakarrik aldatzen da.",
   "VOTTranslateProxyStatusDefault": "Zure herrialdean ordezkaritza erabat desgaitzeak luzapena hautsi dezake",
   "PressTheKeyCombination": "Sakatu tekla konbinazioa...",
-  "VOTUseAudioDownload": "Erabili audio deskarga",
-  "VOTUseAudioDownloadWarning": "Audio deskargak desgaitzeak luzapenaren funtzionaltasunean eragina izan dezake",
   "VOTAccountRequired": "Saioa hasi behar duzu ezaugarri hau erabiltzeko",
   "VOTMyAccount": "Nire kontua",
   "VOTLogout": "Saioa amaitzea",
@@ -278,5 +277,12 @@
   "VOTUpdateCheckFailed": "Ezin izan da eguneraketarik begiratu",
   "VOTUpdateAvailable": "{0} bertsio berria eskuragarri dago",
   "VOTUpdatedDate": "Eguneratua: {0}",
-  "QuickAction": "Ekintza azkarra #{0}"
+  "QuickAction": "Ekintza azkarra #{0}",
+  "textTranslationFailed": "Huts egin du testua itzultzean",
+  "VOTDeeplApiKey": "DeepL api gakoa (beharrezkoa)",
+  "VOTDeeplApiKeyPlaceholder": "Sartu Zure DeepL api gakoa",
+  "VOTSyncVolumeOff": "Itzali",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Nabigatzailean bezala",
+  "VOTSyncVolumeRatio": "Bideoaren itzulpen-bolumena"
 }

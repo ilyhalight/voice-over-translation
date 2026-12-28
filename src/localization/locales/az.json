@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Yandex Brauzeri",
     "msedge": "Microsoft Edge",
-    "rust-server": "Server Rust"
+    "rust-server": "Server Rust",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "Genişləndirmə haqqında",
   "appearance": "Görünüş",
@@ -229,8 +230,6 @@
   "minButtonPositionContainer": "Düymənin mövqeyi yalnız 600 pikseldən böyük pleyerlərdə dəyişir.",
   "VOTTranslateProxyStatusDefault": "Ölkənizdə bir proxy serverin tamamilə söndürülməsi uzantının pozulmasına səbəb ola bilər",
   "PressTheKeyCombination": "Düymə birləşməsini basın...",
-  "VOTUseAudioDownload": "Audio yükləmədən istifadə edin",
-  "VOTUseAudioDownloadWarning": "Səs yükləməsini söndürmək uzantının funksionallığına təsir göstərə bilər",
   "VOTAccountRequired": "Bu xüsusiyyəti istifadə etmək üçün daxil olmalısınız",
   "VOTMyAccount": "Mənim Hesabım",
   "VOTLogout": "Sistemdən çıxın",
@@ -278,5 +277,12 @@
   "VOTUpdateCheckFailed": "Yeniləmələri yoxlamaq mümkün olmadı",
   "VOTUpdateAvailable": "Yeni versiya {0}mövcuddur",
   "VOTUpdatedDate": "Yenilənib {0}",
-  "QuickAction": "Sürətli hərəkət # {0}"
+  "QuickAction": "Sürətli hərəkət # {0}",
+  "textTranslationFailed": "Mətni tərcümə edə bilmədi",
+  "VOTDeeplApiKey": "DeepL API açarı (tələb olunur)",
+  "VOTDeeplApiKeyPlaceholder": "DeepL API açarınızı daxil edin",
+  "VOTSyncVolumeOff": "Uzaq",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Yabrovser - də olduğu kimi",
+  "VOTSyncVolumeRatio": "Video ilə əlaqəli tərcümə həcmi"
 }

@@ -42,6 +42,7 @@ export const storageKeys = [
   "buttonPos",
   "showVideoSlider",
   "syncVolume",
+  "syncVolumeRatio",
   "downloadWithName",
   "sendNotifyOnComplete",
   "subtitlesMaxLength",
@@ -62,6 +63,7 @@ export const storageKeys = [
   "translateAPIErrors",
   "sendErrorReports",
   "translationService",
+  "deeplApiKey",
   "detectService",
   "translationHotkey",
   "subtitlesHotkey",
@@ -74,7 +76,6 @@ export const storageKeys = [
   "audioBooster",
   "useLivelyVoice",
   "autoHideButtonDelay",
-  "useAudioDownload",
   "compatVersion",
   "localePhrases",
   "localeLang",
@@ -87,11 +88,20 @@ export const storageKeys = [
 ] as const;
 
 export type TranslateProxyStatus = 0 | 1 | 2;
+export const VolumeSyncMode = {
+  Disabled: 0,
+  Delta: 1,
+  Proportional: 2,
+} as const;
+export type VolumeSyncMode =
+  (typeof VolumeSyncMode)[keyof typeof VolumeSyncMode];
+
 export type CompatibilityVersion =
   | ""
   | "2025-05-09"
   | "2026-08-18"
-  | "2026-11-07";
+  | "2026-11-07"
+  | "2026-12-26";
 
 export type Account = {
   username: string | undefined;
@@ -132,7 +142,11 @@ export type StorageData = {
   smartDuckingStrength: number;
   buttonPos: Position;
   showVideoSlider: boolean;
-  syncVolume: boolean;
+  syncVolume: VolumeSyncMode;
+  /**
+   * Translation-to-video volume multiplier for the proportional sync mode.
+   */
+  syncVolumeRatio: number;
   downloadWithName: boolean;
   sendNotifyOnComplete: boolean;
   subtitlesMaxLength: number;
@@ -157,6 +171,7 @@ export type StorageData = {
   translateAPIErrors: boolean;
   sendErrorReports: boolean;
   translationService: TranslateTextService;
+  deeplApiKey: string;
   detectService: DetectService;
   // hotkey block
   translationHotkey: RawHotkey;
@@ -171,7 +186,6 @@ export type StorageData = {
   audioBooster: boolean;
   useLivelyVoice: boolean;
   autoHideButtonDelay: number;
-  useAudioDownload: boolean;
   compatVersion: CompatibilityVersion;
   // for have empty object if info isn't provided
   account: Partial<Account>;

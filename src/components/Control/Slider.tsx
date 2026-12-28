@@ -147,8 +147,8 @@ export function Slider(props: SliderProps): JSX.Element {
         type="range"
         min={finalProps.min}
         max={finalProps.max}
-        value={value()}
         step={finalProps.step}
+        value={value()}
         disabled={finalProps.disabled}
         oninput={(e) => updateValue(e.currentTarget.valueAsNumber)}
       />

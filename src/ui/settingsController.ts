@@ -6,7 +6,6 @@ const SETTINGS_EVENT_KEYS: Array<keyof SettingsControllerEventMap> = [
   "change:autoSubtitles",
   "change:showVideoVolume",
   "change:audioBooster",
-  "change:syncVolume",
   "change:subtitlesHighlightWords",
   "change:subtitlesSmartLayout",
   "select:responseLanguageSubtitles",
@@ -41,7 +40,13 @@ function createSettingsEvents(): {
   return events;
 }
 
-import { type Accessor, createSignal, type Setter } from "solid-js";
+import {
+  type Accessor,
+  createEffect,
+  createSignal,
+  on,
+  type Setter,
+} from "solid-js";
 import type { TranslateTextService } from "#modules/translateText/types.ts";
 import { SettingsDialog } from "../components/Settings/SettingsDialog";
 import { PROXY_WORKER_HOST } from "../config/config";
@@ -55,7 +60,7 @@ import { updateAccountByCallbackData } from "../modules/auth/yandex";
 import type { HotkeyActionItem } from "../modules/hotkeys/types";
 import { account, resetAccount, updateAccount } from "../stores/account";
 import { setLocale } from "../stores/locale";
-import { setSettings } from "../stores/settings";
+import { setSettings, settings } from "../stores/settings";
 import type { Position } from "../types/components/votButton";
 import type {
   Account,
@@ -87,7 +92,6 @@ type SettingsControllerEventMap = {
   "change:autoSubtitles": [checked: boolean];
   "change:showVideoVolume": [checked: boolean];
   "change:audioBooster": [checked: boolean];
-  "change:syncVolume": [checked: boolean];
   "change:subtitlesHighlightWords": [checked: boolean];
   "change:subtitlesSmartLayout": [checked: boolean];
   "select:responseLanguageSubtitles": [item: ResponseLanguageSubtitles];
@@ -108,6 +112,7 @@ type SettingsControllerEventMap = {
 type BufferedNumericStorageKey =
   | "autoVolume"
   | "smartDuckingStrength"
+  | "syncVolumeRatio"
   | "subtitlesMaxLength"
   | "subtitlesFontSize"
   | "subtitlesOpacity"
@@ -324,6 +329,15 @@ export class SettingsController {
     ];
 
     this.disposeSettingsDialog = render(() => {
+      // Playback sets the initial levels; later edits apply to every mounted player.
+      createEffect(
+        on(
+          [() => settings.syncVolume, () => settings.syncVolumeRatio],
+          ([mode, ratio]) =>
+            this.videoHandler.applyVolumeLinkSettings(mode, ratio),
+          { defer: true },
+        ),
+      );
       const [isOpen, setIsOpen] = createSignal(false);
       this.dialogOpen = isOpen;
       this.setDialogOpen = setIsOpen;
@@ -376,9 +390,16 @@ export class SettingsController {
             storageKey: "smartDuckingStrength",
             dispatch: () => this.videoHandler?.setupAudioSettings?.(),
           }),
+          onSyncVolumeRatioInput: this.createBufferedNumericInputHandler({
+            storageKey: "syncVolumeRatio",
+          }),
           onEnabledSmartDuckingChange: this.createPersistedSettingHandler({
             storageKey: "enabledSmartDucking",
-            afterPersist: () => this.videoHandler?.setupAudioSettings?.(),
+            afterPersist: () => {
+              if (!this.data.syncVolume) {
+                this.videoHandler?.setupAudioSettings?.();
+              }
+            },
           }),
           onShowVideoSliderChange: this.createPersistedSettingHandler({
             storageKey: "showVideoSlider",
@@ -392,8 +413,6 @@ export class SettingsController {
           }),
           onSyncVolumeChange: this.createPersistedSettingHandler({
             storageKey: "syncVolume",
-            dispatch: (checked) =>
-              this.events["change:syncVolume"].dispatch(checked),
           }),
           onDownloadWithNameChange: this.createPersistedSettingHandler({
             storageKey: "downloadWithName",
@@ -401,13 +420,13 @@ export class SettingsController {
           onSendNotifyOnCompleteChange: this.createPersistedSettingHandler({
             storageKey: "sendNotifyOnComplete",
           }),
-          onUseAudioDownloadChange: this.createPersistedSettingHandler({
-            storageKey: "useAudioDownload",
-          }),
           onTranslationServiceSelect: this.createPersistedSettingHandler({
             storageKey: "translationService",
             dispatch: (item) =>
               this.events["select:translationTextService"].dispatch(item),
+          }),
+          onDeeplAPIKeyChange: this.createPersistedSettingHandler({
+            storageKey: "deeplApiKey",
           }),
           onDetectServiceSelect: this.createPersistedSettingHandler({
             storageKey: "detectService",

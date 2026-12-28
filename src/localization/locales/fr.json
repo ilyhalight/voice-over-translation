@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Navigateur Yandex",
     "msedge": "Microsoft Bord",
-    "rust-server": "Serveur Rust"
+    "rust-server": "Serveur Rust",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "À propos de l'extension",
   "appearance": "Apparence",
@@ -229,8 +230,6 @@
   "minButtonPositionContainer": "La position du bouton ne change que dans les lecteurs de plus de 600 pixels.",
   "VOTTranslateProxyStatusDefault": "La désactivation complète du proxy dans votre pays peut casser l'extension",
   "PressTheKeyCombination": "Appuyez sur la combinaison de touches...",
-  "VOTUseAudioDownload": "Utiliser le téléchargement audio",
-  "VOTUseAudioDownloadWarning": "La désactivation des téléchargements audio peut affecter la fonctionnalité de l'extension",
   "VOTAccountRequired": "Vous devez vous connecter pour utiliser cette fonctionnalité",
   "VOTMyAccount": "Mon compte",
   "VOTLogout": "Déconnexion",
@@ -278,5 +277,12 @@
   "VOTUpdateCheckFailed": "Impossible de vérifier les mises à jour",
   "VOTUpdateAvailable": "La nouvelle version {0} est disponible",
   "VOTUpdatedDate": "Mise à jour {0}",
-  "QuickAction": "Action rapide #{0}"
+  "QuickAction": "Action rapide #{0}",
+  "textTranslationFailed": "Impossible de traduire le texte",
+  "VOTDeeplApiKey": "Clé API DeepL (obligatoire)",
+  "VOTDeeplApiKeyPlaceholder": "Entrez votre clé API DeepL",
+  "VOTSyncVolumeOff": "Éteint",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Comme dans le navigateur YaBrowser",
+  "VOTSyncVolumeRatio": "Volume de traduction par rapport à la vidéo"
 }

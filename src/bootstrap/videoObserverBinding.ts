@@ -1,5 +1,6 @@
 import type { ServiceConf } from "@vot.js/ext/types/service";
 import { getVideoID } from "@vot.js/ext/utils/videoData";
+import { isSupportedVideoElement } from "#core/hostPolicies.ts";
 import logger from "#utils/logger.ts";
 import { captureException } from "../modules/telemetry/client";
 import { getTranslationTags } from "../modules/telemetry/context";
@@ -203,6 +204,9 @@ export function bindObserverListeners(
         return;
       }
       const { site, container } = match;
+      if (!isSupportedVideoElement(site.host, video, container)) {
+        return;
+      }
 
       const activeVideoForContainer = containerOwners.get(container);
       if (activeVideoForContainer && activeVideoForContainer !== video) {
@@ -261,10 +265,15 @@ export function bindObserverListeners(
 
   videoObserver.onVideoRemoved.addListener(async (video) => {
     const container = videoContainers.get(video);
+    const site = videosWrappers.get(video)?.site;
     const replacement =
       container &&
+      site &&
       Array.from(container.querySelectorAll("video")).find(
-        (candidate) => candidate !== video && candidate.isConnected,
+        (candidate) =>
+          candidate !== video &&
+          candidate.isConnected &&
+          isSupportedVideoElement(site.host, candidate, container),
       );
     if (
       container &&

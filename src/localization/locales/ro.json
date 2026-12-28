@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Yandex Browser",
     "msedge": "Microsoft Edge",
-    "rust-server": "Rust Server"
+    "rust-server": "Rust Server",
+    "deeplapi": "DEEPL (API)"
   },
   "aboutExtension": "Despre extensie",
   "appearance": "Aspect",
@@ -229,8 +230,6 @@
   "minButtonPositionContainer": "Poziția butonului se schimbă doar la jucătorii mai mari de 600 de pixeli.",
   "VOTTranslateProxyStatusDefault": "Dezactivarea completă a proxy-ului în țara dvs. poate rupe extensia",
   "PressTheKeyCombination": "Apăsați combinația de taste...",
-  "VOTUseAudioDownload": "Utilizați descărcarea audio",
-  "VOTUseAudioDownloadWarning": "Dezactivarea descărcărilor audio poate afecta funcționalitatea extensiei",
   "VOTAccountRequired": "Trebuie să vă conectați pentru a utiliza această caracteristică",
   "VOTMyAccount": "Contul meu",
   "VOTLogout": "Deconectare",
@@ -278,5 +277,12 @@
   "VOTUpdateCheckFailed": "Nu s-a putut verifica actualizările",
   "VOTUpdateAvailable": "Noua versiune {0} este disponibilă",
   "VOTUpdatedDate": "Actualizat {0}",
-  "QuickAction": "Acțiune rapidă # {0}"
+  "QuickAction": "Acțiune rapidă # {0}",
+  "textTranslationFailed": "Nu a reușit să traducă textul",
+  "VOTDeeplApiKey": "Cheie API DeepL (obligatoriu)",
+  "VOTDeeplApiKeyPlaceholder": "Introduceți cheia API DEEPL",
+  "VOTSyncVolumeOff": "Oprit",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Ca în YaBrowser",
+  "VOTSyncVolumeRatio": "Volumul traducerii în raport cu videoclipul"
 }

@@ -23,11 +23,13 @@ import {
   AUTO_SUBTITLE_LANGUAGE_VALUE,
   type ResponseLanguageSubtitles,
   type TranslateProxyStatus,
+  VolumeSyncMode,
 } from "../types/storage";
 import type { SubtitleFontFamily, SubtitleFormat } from "../types/subtitles";
 import type { QuickAction } from "../ui/quickAction";
 import { isSupportGMXhr } from "../utils/gm";
 import { calculatedResLang } from "../utils/localization";
+import { DEFAULT_SYNC_VOLUME_RATIO } from "../videoHandler/volumeLink";
 
 export type SettingsStore = {
   // menu
@@ -46,11 +48,12 @@ export type SettingsStore = {
   smartDuckingStrength: number;
   showVideoSlider: boolean;
   audioBooster: boolean;
-  syncVolume: boolean;
+  syncVolume: VolumeSyncMode;
+  syncVolumeRatio: number;
   downloadWithName: boolean;
   sendNotifyOnComplete: boolean;
-  useAudioDownload: boolean;
   translationService: TranslateTextService;
+  deeplApiKey: string;
   detectService: DetectService;
   // other
   translateAPIErrors: boolean;
@@ -102,12 +105,12 @@ export function createDefaultSettings(
     smartDuckingStrength: DEFAULT_SMART_DUCKING_STRENGTH,
     showVideoSlider: true,
     audioBooster: false,
-    syncVolume: false,
+    syncVolume: VolumeSyncMode.Disabled,
+    syncVolumeRatio: DEFAULT_SYNC_VOLUME_RATIO,
     downloadWithName: isSupportGMXhr,
     sendNotifyOnComplete: false,
-    // Audio download uses direct network requests (GM_fetch/GM_xmlhttpRequest).
-    useAudioDownload: isSupportGMXhr,
     translationService: DEFAULT_TRANSLATION_SERVICE,
+    deeplApiKey: "",
     detectService: DEFAULT_DETECT_SERVICE,
     // other
     translateAPIErrors: true,

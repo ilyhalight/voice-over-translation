@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Yandex Brauzeri",
     "msedge": "Microsoft Edge",
-    "rust-server": "Zang Serveri"
+    "rust-server": "Zang Serveri",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "Kengaytma haqida",
   "appearance": "Ko'rinishi",
@@ -229,8 +230,6 @@
   "minButtonPositionContainer": "Tugma holati faqat 600 pikseldan katta o'yinchilarda o'zgaradi.",
   "VOTTranslateProxyStatusDefault": "Mamlakatingizda proksi-serverni butunlay o'chirib qo'yish kengaytmani buzishi mumkin",
   "PressTheKeyCombination": "Tugmalar birikmasini bosing...",
-  "VOTUseAudioDownload": "Audio yuklab olishdan foydalaning",
-  "VOTUseAudioDownloadWarning": "Ovozni yuklab olishni o'chirib qo'yish kengaytmaning ishlashiga ta'sir qilishi mumkin",
   "VOTAccountRequired": "Ushbu xususiyatdan foydalanish uchun tizimga kirishingiz kerak",
   "VOTMyAccount": "Mening hisobim",
   "VOTLogout": "Chiqish",
@@ -278,5 +277,12 @@
   "VOTUpdateCheckFailed": "Yangilanishlarni tekshirib bo'lmadi",
   "VOTUpdateAvailable": "Yangi versiya {0} mavjud",
   "VOTUpdatedDate": "Yangilangan {0}",
-  "QuickAction": "Tezkor harakat # {0}"
+  "QuickAction": "Tezkor harakat # {0}",
+  "textTranslationFailed": "Matnni tarjima qilib bo'lmadi",
+  "VOTDeeplApiKey": "DeepL API kaliti (talab qilinadi)",
+  "VOTDeeplApiKeyPlaceholder": "DeepL API kalitingizni kiriting",
+  "VOTSyncVolumeOff": "Yopiq",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Yabrosserdagi kabi",
+  "VOTSyncVolumeRatio": "Videoga nisbatan tarjima hajmi"
 }

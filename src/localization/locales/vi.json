@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Trình Duyệt Yandex",
     "msedge": "Microsoft Cạnh",
-    "rust-server": "Máy Chủ Rust"
+    "rust-server": "Máy Chủ Rust",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "Về phần mở rộng",
   "appearance": "Ngoại hình",
@@ -229,8 +230,6 @@
   "minButtonPositionContainer": "Vị trí nút chỉ thay đổi ở những người chơi lớn hơn 600 pixel.",
   "VOTTranslateProxyStatusDefault": "Vô hiệu hóa hoàn toàn proxy ở quốc gia của bạn có thể phá vỡ tiện ích mở rộng",
   "PressTheKeyCombination": "Nhấn tổ hợp phím...",
-  "VOTUseAudioDownload": "Sử dụng tải xuống âm thanh",
-  "VOTUseAudioDownloadWarning": "Vô hiệu hóa tải xuống âm thanh có thể ảnh hưởng đến chức năng của tiện ích mở rộng",
   "VOTAccountRequired": "Bạn cần đăng nhập để sử dụng tính năng này",
   "VOTMyAccount": "Tài khoản của tôi",
   "VOTLogout": "Đăng xuất",
@@ -278,5 +277,12 @@
   "VOTUpdateCheckFailed": "Không thể kiểm tra các bản cập nhật",
   "VOTUpdateAvailable": "Phiên bản mới {0} có sẵn",
   "VOTUpdatedDate": "Cập nhật {0}",
-  "QuickAction": "Hành động nhanh #{0}"
+  "QuickAction": "Hành động nhanh #{0}",
+  "textTranslationFailed": "Không thể dịch văn bản",
+  "VOTDeeplApiKey": "Khóa api DeepL (bắt buộc)",
+  "VOTDeeplApiKeyPlaceholder": "Nhập Khóa Api DeepL của bạn",
+  "VOTSyncVolumeOff": "Tắt",
+  "VOTSyncVolumeDelta": "Đồng bằng",
+  "VOTSyncVolumeYandexLike": "Giống Như Trong YaBrowser",
+  "VOTSyncVolumeRatio": "Khối lượng dịch liên quan đến video"
 }

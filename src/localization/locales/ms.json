@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Pelayar Yandex",
     "msedge": "Microsoft Edge",
-    "rust-server": "Pelayan Rust"
+    "rust-server": "Pelayan Rust",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "Mengenai sambungan",
   "appearance": "Penampilan",
@@ -229,8 +230,6 @@
   "minButtonPositionContainer": "Kedudukan butang hanya berubah pada pemain yang lebih besar daripada 600 piksel.",
   "VOTTranslateProxyStatusDefault": "Melumpuhkan proksi sepenuhnya di negara anda boleh mematahkan pelanjutan",
   "PressTheKeyCombination": "Tekan kombinasi kekunci...",
-  "VOTUseAudioDownload": "Gunakan Muat turun audio",
-  "VOTUseAudioDownloadWarning": "Melumpuhkan muat turun audio boleh menjejaskan fungsi sambungan",
   "VOTAccountRequired": "Anda perlu log masuk untuk menggunakan ciri ini",
   "VOTMyAccount": "Akaun saya",
   "VOTLogout": "Log keluar",
@@ -278,5 +277,12 @@
   "VOTUpdateCheckFailed": "Tidak dapat menyemak kemas kini",
   "VOTUpdateAvailable": "Versi baru {0} Boleh didapati",
   "VOTUpdatedDate": "Dikemaskini {0}",
-  "QuickAction": "Tindakan pantas #{0}"
+  "QuickAction": "Tindakan pantas #{0}",
+  "textTranslationFailed": "Gagal menterjemah teks",
+  "VOTDeeplApiKey": "Kekunci api DeepL (diperlukan)",
+  "VOTDeeplApiKeyPlaceholder": "Masukkan kunci API DeepL anda",
+  "VOTSyncVolumeOff": "Mati",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Seperti di YaBrowser",
+  "VOTSyncVolumeRatio": "Jumlah terjemahan berbanding dengan video"
 }

@@ -287,6 +287,7 @@ export type Phrase =
   | "services.yandexbrowser"
   | "services.msedge"
   | "services.rust-server"
+  | "services.deeplapi"
   | "aboutExtension"
   | "appearance"
   | "buttonPosition"
@@ -302,8 +303,6 @@ export type Phrase =
   | "minButtonPositionContainer"
   | "VOTTranslateProxyStatusDefault"
   | "PressTheKeyCombination"
-  | "VOTUseAudioDownload"
-  | "VOTUseAudioDownloadWarning"
   | "VOTAccountRequired"
   | "VOTMyAccount"
   | "VOTLogout"
@@ -339,7 +338,14 @@ export type Phrase =
   | "VOTUpdateCheckFailed"
   | "VOTUpdateAvailable"
   | "VOTUpdatedDate"
-  | "QuickAction";
+  | "QuickAction"
+  | "textTranslationFailed"
+  | "VOTDeeplApiKey"
+  | "VOTDeeplApiKeyPlaceholder"
+  | "VOTSyncVolumeOff"
+  | "VOTSyncVolumeDelta"
+  | "VOTSyncVolumeYandexLike"
+  | "VOTSyncVolumeRatio";
 
 export type Phrases = {
   recommended: string;
@@ -566,6 +572,7 @@ export type Phrases = {
     yandexbrowser: string;
     msedge: string;
     "rust-server": string;
+    deeplapi: string;
   };
   aboutExtension: string;
   appearance: string;
@@ -584,8 +591,6 @@ export type Phrases = {
   minButtonPositionContainer: string;
   VOTTranslateProxyStatusDefault: string;
   PressTheKeyCombination: string;
-  VOTUseAudioDownload: string;
-  VOTUseAudioDownloadWarning: string;
   VOTAccountRequired: string;
   VOTMyAccount: string;
   VOTLogout: string;
@@ -622,6 +627,13 @@ export type Phrases = {
   VOTUpdateAvailable: string;
   VOTUpdatedDate: string;
   QuickAction: string;
+  textTranslationFailed: string;
+  VOTDeeplApiKey: string;
+  VOTDeeplApiKeyPlaceholder: string;
+  VOTSyncVolumeOff: string;
+  VOTSyncVolumeDelta: string;
+  VOTSyncVolumeYandexLike: string;
+  VOTSyncVolumeRatio: string;
 };
 
 export type FlatPhrases = Record<Phrase, string>;

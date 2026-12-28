@@ -6,18 +6,20 @@ you MUST NOT use `autobuild:signed` or `sign:firefox` commands in your local env
 
 ## Code style
 
-Avoid overusing comments in code. Prefer clear naming, simple structure, and self-explanatory code over comments that merely restate what the code does.
+Prefer clear naming, simple structure, and self-explanatory code. Only add comments when they explain something that isn't obvious from the code itself.
 
-Add comments only when they provide information that is not obvious from the code itself, such as:
+Focus on why something is done, important assumptions, constraints, edge cases, and workarounds. Skip comments that merely describe what the code does.
 
-- explaining complex or non-obvious logic;
-- documenting important assumptions, constraints, edge cases, or workarounds;
-- explaining why a particular approach was chosen when the reason is not apparent;
-- warning about behavior that could easily be misunderstood or accidentally broken.
+Write comments like a developer leaving a quick note for a teammate.
 
-Do not add comments for trivial operations, obvious control flow, variable assignments, function calls, or code whose intent is already clear from its names and structure.
+- use simple, natural, and informal language
+- prefer starting with a lowercase letter
+- keep comments short, ideally a single line
+- avoid unnecessary punctuation and trailing periods
+- avoid complex sentences, formal wording, and overly detailed explanations
+- get straight to the point without introductory phrases or filler
 
-Prefer comments that explain **why**, not **what**. If a comment can be removed by making the code clearer, improve the code instead.
+If clearer code makes a comment unnecessary, improve the code instead.
 
 ## User Interface Component
 

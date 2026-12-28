@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Navegador Yandex",
     "msedge": "Microsoft Edge",
-    "rust-server": "Servidor Rust"
+    "rust-server": "Servidor Rust",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "Sobre l'extensió",
   "appearance": "Aparença",
@@ -229,8 +230,6 @@
   "minButtonPositionContainer": "La posició del botó només canvia en jugadors de més de 600 píxels.",
   "VOTTranslateProxyStatusDefault": "Desactivar completament el proxy al vostre país pot trencar l'extensió",
   "PressTheKeyCombination": "Premeu la combinació de tecles...",
-  "VOTUseAudioDownload": "Utilitza la descàrrega d'àudio",
-  "VOTUseAudioDownloadWarning": "La desactivació de les descàrregues d'àudio pot afectar la funcionalitat de l'extensió",
   "VOTAccountRequired": "Heu d'iniciar sessió per utilitzar aquesta funció",
   "VOTMyAccount": "El meu compte",
   "VOTLogout": "Sortida",
@@ -278,5 +277,12 @@
   "VOTUpdateCheckFailed": "No s ' ha pogut comprovar les actualitzacions",
   "VOTUpdateAvailable": "La nova versió {0} està disponible",
   "VOTUpdatedDate": "Actualització {0}",
-  "QuickAction": "Acció ràpida #{0}"
+  "QuickAction": "Acció ràpida #{0}",
+  "textTranslationFailed": "Ha fallat en traduir el text",
+  "VOTDeeplApiKey": "Clau API DeepL (requerit)",
+  "VOTDeeplApiKeyPlaceholder": "Introduïu la vostra clau DEEPL API",
+  "VOTSyncVolumeOff": "Apagat",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Com En El Navegador",
+  "VOTSyncVolumeRatio": "Volum de traducció relatiu al vídeo"
 }

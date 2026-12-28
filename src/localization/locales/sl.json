@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "<url>",
     "msedge": "Microsoft Edge",
-    "rust-server": "Strežnik Rust"
+    "rust-server": "Strežnik Rust",
+    "deeplapi": "DEEPL (API)"
   },
   "aboutExtension": "O razširitvi",
   "appearance": "Videz",
@@ -229,8 +230,6 @@
   "minButtonPositionContainer": "Položaj gumba se spremeni samo pri predvajalnikih, večjih od 600 slikovnih pik.",
   "VOTTranslateProxyStatusDefault": "Popolnoma onemogočanje posredništva v vaši državi lahko prekine razširitev",
   "PressTheKeyCombination": "Pritisnite kombinacijo tipk...",
-  "VOTUseAudioDownload": "Uporabite prenos zvoka",
-  "VOTUseAudioDownloadWarning": "Onemogočanje prenosov zvoka lahko vpliva na funkcionalnost razširitve",
   "VOTAccountRequired": "Za uporabo te funkcije se morate prijaviti",
   "VOTMyAccount": "Moj Račun",
   "VOTLogout": "Odjava",
@@ -278,5 +277,12 @@
   "VOTUpdateCheckFailed": "Ni bilo mogoče preveriti posodobitev",
   "VOTUpdateAvailable": "Na voljo je nova različica {0} ",
   "VOTUpdatedDate": "Posodobljeno {0}",
-  "QuickAction": "Hitro ukrepanje # {0}"
+  "QuickAction": "Hitro ukrepanje # {0}",
+  "textTranslationFailed": "Ni uspelo prevesti besedila",
+  "VOTDeeplApiKey": "Ključ API-ja DeepL (obvezno)",
+  "VOTDeeplApiKeyPlaceholder": "Vnesite ključ API-ja DeepL",
+  "VOTSyncVolumeOff": "Izklopljeno",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Kot v Jabruserju",
+  "VOTSyncVolumeRatio": "Obseg prevajanja glede na video"
 }

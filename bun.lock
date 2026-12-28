@@ -6,12 +6,12 @@
       "name": "voice-over-translation",
       "dependencies": {
         "@toil/gm-types": "^1.0.6",
-        "@vot.js/core": "^3.2.5",
-        "@vot.js/ext": "^3.2.5",
-        "@vot.js/shared": "^3.2.5",
+        "@vot.js/core": "^3.3.1",
+        "@vot.js/ext": "^3.3.1",
+        "@vot.js/shared": "^3.3.1",
         "astring": "1.9.0",
         "bowser": "^2.15.0",
-        "chaimu": "^1.1.0",
+        "chaimu": "^1.2.0",
         "googlevideo": "^5.0.1",
         "meriyah": "7.4.0",
         "solid-js": "^1.9.19",
@@ -21,7 +21,7 @@
         "@storybook/addon-a11y": "^10.6.7",
         "@storybook/addon-docs": "^10.6.7",
         "@storybook/addon-vitest": "^10.6.7",
-        "@toil/translate": "^1.11.0",
+        "@toil/translate": "^1.12.1",
         "@types/bun": "^1.4.4",
         "@vitest/browser-playwright": "^5.1.0",
         "@vitest/coverage-v8": "^5.1.0",
@@ -437,7 +437,7 @@
 
     "@toil/gm-types": ["@toil/gm-types@1.0.6", "", { "peerDependencies": { "typescript": "^6.0.3" } }, "sha512-2kqCYSBiRluC43KLm+itDAm+x5ZhnXcAY9nJ38psBDu0ZdXxKVJxuJaaA1z8UsueG/lqIOEJEgwHWermUa0STQ=="],
 
-    "@toil/translate": ["@toil/translate@1.11.0", "", { "peerDependencies": { "typescript": "^6.0.3" } }, "sha512-smoQppuC3zSXeXOkTfzM4Hv7NtO6XXuE5bmZ25/cLcBIOvBX2sawCp87mJm+sWZ6XjEHR8HSF1yV3ryW8NdwtQ=="],
+    "@toil/translate": ["@toil/translate@1.12.1", "", { "peerDependencies": { "typescript": "^6.0.3" } }, "sha512-HXY2L4eaefNwKVqm/sXvRVKoXi/0WaWG4jexWGfxd9tW0y+uNelKvtM6tHWid6HhKJa8tjbVKpsUM2AZSqxJkw=="],
 
     "@topcli/prompts": ["@topcli/prompts@4.0.0", "", {}, "sha512-kkKYPb4k/6kRdnESt77B5vJrrYnYHIYczwv0P1c+tfN/IWEx3KZeKEHoUq7sImIyBEXWdA2uakIroD9pmRJziQ=="],
 
@@ -507,11 +507,11 @@
 
     "@volar/typescript": ["@volar/typescript@2.4.31", "", { "dependencies": { "@volar/language-core": "2.4.31", "@volar/language-service": "2.4.31", "path-browserify": "^1.0.1", "vscode-uri": "^3.0.8" }, "peerDependencies": { "typescript": "<7" }, "optionalPeers": ["typescript"] }, "sha512-OBHLLAi03AmaRWqzytdFhgtW2B3HM+2/vXFkvnZAlEKltalUTyu+No7g9aZx7e9efrDLOtHsd/3PgCHSfgVJ/Q=="],
 
-    "@vot.js/core": ["@vot.js/core@3.2.5", "", { "dependencies": { "@vot.js/shared": "^3.2.5" }, "peerDependencies": { "typescript": "^6.0.0" } }, "sha512-ztODRip8BBYSFjJbGFrHNxe6OodPvG/AdycrkvvBNlZ9WntYxqq2yYnX4dzgPt3R6UgdP0smljbFFfa9lXbkTw=="],
+    "@vot.js/core": ["@vot.js/core@3.3.1", "", { "dependencies": { "@vot.js/shared": "^3.3.1" }, "peerDependencies": { "typescript": "^6.0.0" } }, "sha512-OXpbdbxUgNPtu8QsjJMs0MPHzLDZfdZ6CeydxisNxueehabUGmysFk0U49ji1WMMKbnt4ney3QQ1UVNXZmcnvw=="],
 
-    "@vot.js/ext": ["@vot.js/ext@3.2.5", "", { "dependencies": { "@vot.js/core": "^3.2.5", "@vot.js/shared": "^3.2.5" }, "peerDependencies": { "typescript": "^6.0.0" } }, "sha512-bP3IOUdP1qwLuyeF/NxOkAa0xEpJAkOhhrGqYmeWRdkCWCxje7d/o+hPQu+y8X/4xj2sOFM+VK6VD0H22mHSpg=="],
+    "@vot.js/ext": ["@vot.js/ext@3.3.1", "", { "dependencies": { "@vot.js/core": "^3.3.1", "@vot.js/shared": "^3.3.1" }, "peerDependencies": { "typescript": "^6.0.0" } }, "sha512-Xo7ZnaT905meRCSDQujFWsK6kTLA4xSEDB0OwHegQ0Xb9oGjs80y+GtxAsjU4LM5OjQ5qirDe7LxLhkEX6+OWQ=="],
 
-    "@vot.js/shared": ["@vot.js/shared@3.2.5", "", { "dependencies": { "@bufbuild/protobuf": "^2.0.0" }, "peerDependencies": { "typescript": "^6.0.0" } }, "sha512-zV3b5ZRBq93aCcKSOEQO6VLx3z8RNdy2WVYNDCvLjwZzjLdHdXlmUgytb/+KAQztmM8jJiqFERmPk5/ufYHZ0Q=="],
+    "@vot.js/shared": ["@vot.js/shared@3.3.1", "", { "dependencies": { "@bufbuild/protobuf": "^2.0.0" }, "peerDependencies": { "typescript": "^6.0.0" } }, "sha512-quh6H90yrlK698xKeiL5GX2ux/kKCM2Pi+jSIi4ri0wQ4ADB5J6X3w2ryAB5GdSVatdu7v4oLxt6r6e5LQf/UQ=="],
 
     "@webcontainer/env": ["@webcontainer/env@1.1.1", "", {}, "sha512-6aN99yL695Hi9SuIk1oC88l9o0gmxL1nGWWQ/kNy81HigJ0FoaoTXpytCj6ItzgyCEwA9kF1wixsTuv5cjsgng=="],
 
@@ -613,7 +613,7 @@
 
     "chai": ["chai@6.3.0", "", {}, "sha512-XWAtwJ6OHO+tj0EKCs0Y2UamnyOxseZWltU4x2U2wh8g4AigdjwvtUjvLP2tqkA/avxHEtzxNaqGq/YGNwckKg=="],
 
-    "chaimu": ["chaimu@1.1.0", "", {}, "sha512-lctamq+xsBJzy5gr/RjtVzUp7ByWZVdOxnh28jkOe49h/B+DENh5qRf3E01jLbrekncNUQJ2B7jgd/yzVBSeTQ=="],
+    "chaimu": ["chaimu@1.2.0", "", {}, "sha512-s0fIFfsB9zmS2L2wr1B0cRtuz2s7DBQwdZBPsWmlHAlxHg/kxDrIp+3Ekh9c7lm2w8PSYZz19fUNaikaROe4Pw=="],
 
     "chalk": ["chalk@5.6.2", "", {}, "sha512-7NzBL0rN6fMUW+f7A6Io4h40qQlG+xGmtMxfbnH/K7TAtt8JQWVQK+6g0UXKMeVJoyV5EkkNsErQ8pVD3bLHbA=="],
 

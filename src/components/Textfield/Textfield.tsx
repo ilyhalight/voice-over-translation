@@ -13,6 +13,7 @@ export type TextfieldProps = {
   placeholder?: string;
   value?: string;
   multiline?: boolean;
+  type?: "text" | "password";
   disabled?: boolean;
   ref?: (element: HTMLElement) => void;
   inputRef?: (element: HTMLInputElement | HTMLTextAreaElement) => void;
@@ -26,6 +27,7 @@ export function Textfield(props: TextfieldProps): JSX.Element {
     {
       value: "",
       placeholder: "",
+      type: "text",
       multiline: false,
       disabled: false,
     },
@@ -55,6 +57,9 @@ export function Textfield(props: TextfieldProps): JSX.Element {
     },
     get value() {
       return value();
+    },
+    get type() {
+      return finalProps.type;
     },
     get disabled() {
       return finalProps.disabled;

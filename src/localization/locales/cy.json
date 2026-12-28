@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Porwr Yandex",
     "msedge": "Microsoft Edge",
-    "rust-server": "Gweinydd Rust"
+    "rust-server": "Gweinydd Rust",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "Ynghylch estyniad",
   "appearance": "Ymddangosiad",
@@ -229,8 +230,6 @@
   "minButtonPositionContainer": "Mae safle'r botwm ond yn newid mewn chwaraewyr sy'n fwy na 600 picsel.",
   "VOTTranslateProxyStatusDefault": "Gall analluogi dirprwyo'n llwyr yn eich gwlad dorri'r estyniad",
   "PressTheKeyCombination": "Pwyswch y cyfuniad allweddol...",
-  "VOTUseAudioDownload": "Defnyddio lawrlwytho sain",
-  "VOTUseAudioDownloadWarning": "Gall analluogi lawrlwythiadau sain effeithio ar ymarferoldeb yr estyniad",
   "VOTAccountRequired": "Mae angen i chi fewngofnodi i ddefnyddio'r nodwedd hon",
   "VOTMyAccount": "Fy nghyfrif",
   "VOTLogout": "Allgofnodi",
@@ -278,5 +277,12 @@
   "VOTUpdateCheckFailed": "Diweddaru pecyn",
   "VOTUpdateAvailable": "Fersiwn newydd {0} ar gael",
   "VOTUpdatedDate": "Diweddarwyd {0}",
-  "QuickAction": "Gweithred gyflym #{0}"
+  "QuickAction": "Gweithred gyflym #{0}",
+  "textTranslationFailed": "Methu cyfieithu testun",
+  "VOTDeeplApiKey": "Allwedd API DeepL (angenrheidiol)",
+  "VOTDeeplApiKeyPlaceholder": "Rhowch eich Allwedd API DeepL",
+  "VOTSyncVolumeOff": "Off",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Fel I YaBrowser",
+  "VOTSyncVolumeRatio": "Cyfrol gyfieithu o'i gymharu â fideo"
 }

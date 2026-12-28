@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Yandexブラウザ",
     "msedge": "マイクロソフトエッジ",
-    "rust-server": "Rustサーバー"
+    "rust-server": "Rustサーバー",
+    "deeplapi": "DeepL(API)"
   },
   "aboutExtension": "延長について",
   "appearance": "外観",
@@ -229,8 +230,6 @@
   "minButtonPositionContainer": "ボタンの位置は、600ピクセルを超えるプレーヤーでのみ変更されます。",
   "VOTTranslateProxyStatusDefault": "あなたの国でプロキシを完全に無効にすると、拡張機能が壊れる可能性があります",
   "PressTheKeyCombination": "キーの組み合わせを押します。..",
-  "VOTUseAudioDownload": "オーディオのダウンロードを使用する",
-  "VOTUseAudioDownloadWarning": "オーディオのダウンロードを無効にすると、拡張機能の機能に影響を与える可能性があります",
   "VOTAccountRequired": "この機能を使用するにはログインする必要があります",
   "VOTMyAccount": "マイアカウント",
   "VOTLogout": "ログアウト",
@@ -278,5 +277,12 @@
   "VOTUpdateCheckFailed": "更新をチェックできませんでした",
   "VOTUpdateAvailable": "新しいバージョン{0}が利用可能です",
   "VOTUpdatedDate": "更新された{0}",
-  "QuickAction": "クイックアクション#{0}"
+  "QuickAction": "クイックアクション#{0}",
+  "textTranslationFailed": "テキストの翻訳に失敗しました",
+  "VOTDeeplApiKey": "DeepL APIキー(必須)",
+  "VOTDeeplApiKeyPlaceholder": "DeepL APIキーを入力します。",
+  "VOTSyncVolumeOff": "オフ",
+  "VOTSyncVolumeDelta": "デルタ",
+  "VOTSyncVolumeYandexLike": "YaBrowserのように",
+  "VOTSyncVolumeRatio": "ビデオに関連する翻訳量"
 }

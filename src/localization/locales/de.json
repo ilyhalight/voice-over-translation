@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Yandex Browser",
     "msedge": "Microsoft Rand",
-    "rust-server": "Rust-Server"
+    "rust-server": "Rust-Server",
+    "deeplapi": "TiefL (API)"
   },
   "aboutExtension": "Über die Erweiterung",
   "appearance": "Aussehen",
@@ -229,8 +230,6 @@
   "minButtonPositionContainer": "Die Tastenposition ändert sich nur bei Playern, die größer als 600 Pixel sind.",
   "VOTTranslateProxyStatusDefault": "Das vollständige Deaktivieren des Proxy in Ihrem Land kann die Erweiterung beschädigen",
   "PressTheKeyCombination": "Drücken Sie die Tastenkombination...",
-  "VOTUseAudioDownload": "Audio-Download verwenden",
-  "VOTUseAudioDownloadWarning": "Das Deaktivieren von Audio-Downloads kann die Funktionalität der Erweiterung beeinträchtigen",
   "VOTAccountRequired": "Sie müssen sich anmelden, um diese Funktion nutzen zu können",
   "VOTMyAccount": "Mein Konto",
   "VOTLogout": "Abmelden",
@@ -278,5 +277,12 @@
   "VOTUpdateCheckFailed": "Konnte nicht nach Updates suchen",
   "VOTUpdateAvailable": "Neue Version {0} ist verfügbar",
   "VOTUpdatedDate": "Aktualisiert {0}",
-  "QuickAction": "Schnelle Aktion #{0}"
+  "QuickAction": "Schnelle Aktion #{0}",
+  "textTranslationFailed": "Text konnte nicht übersetzt werden",
+  "VOTDeeplApiKey": "DeepL API-Schlüssel (erforderlich)",
+  "VOTDeeplApiKeyPlaceholder": "Geben Sie Ihren DeepL API-Schlüssel ein",
+  "VOTSyncVolumeOff": "Off",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Wie im YaBrowser",
+  "VOTSyncVolumeRatio": "Übersetzungsvolumen relativ zum Video"
 }

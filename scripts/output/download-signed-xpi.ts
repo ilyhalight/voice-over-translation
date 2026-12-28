@@ -1,7 +1,7 @@
 import { createHmac, randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import headers from "../../src/headers.json";
-import { FIREFOX_XPI_PATH } from "../../vite/lib/paths";
+import { DIST_EXT_DIR, FIREFOX_XPI_PATH } from "../../vite/lib/paths";
 import { OUTPUT_FIREFOX_XPI_PATH } from "./paths";
 
 const AMO_BASE_URL = "https://addons.mozilla.org/api/v5/";
@@ -89,6 +89,7 @@ export async function downloadSignedFirefoxXpi() {
     throw new Error("Downloaded file is not an XPI archive.");
   }
 
+  await fs.mkdir(DIST_EXT_DIR, { recursive: true });
   await fs.writeFile(FIREFOX_XPI_PATH, xpi);
   if (await fs.exists(OUTPUT_FIREFOX_XPI_PATH)) {
     await fs.writeFile(OUTPUT_FIREFOX_XPI_PATH, xpi);

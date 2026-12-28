@@ -218,7 +218,8 @@
   "services": {
     "yandexbrowser": "Яндекс Браузер",
     "msedge": "Microsoft Edge",
-    "rust-server": "Сервер на Rust"
+    "rust-server": "Сервер на Rust",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "О расширении",
   "appearance": "Внешний вид",
@@ -237,8 +238,6 @@
   "minButtonPositionContainer": "Положение кнопки меняется только на проигрывателях размером более 600 пикселей.",
   "VOTTranslateProxyStatusDefault": "Полное отключение проксирования в вашей стране может привести к поломке расширения",
   "PressTheKeyCombination": "Нажмите комбинацию клавиш...",
-  "VOTUseAudioDownload": "Использовать загрузку аудио",
-  "VOTUseAudioDownloadWarning": "Отключение загрузки аудио может нарушить работоспособность расширения",
   "VOTAccountRequired": "Функция доступна только после входа",
   "VOTMyAccount": "Мой аккаунт",
   "VOTLogout": "Выйти",
@@ -278,5 +277,12 @@
   "VOTUpdateCheckFailed": "Не удалось проверить наличие обновлений",
   "VOTUpdateAvailable": "Доступна новая версия {0}",
   "VOTUpdatedDate": "Обновлено {0}",
-  "QuickAction": "Быстрое действие #{0}"
+  "QuickAction": "Быстрое действие #{0}",
+  "textTranslationFailed": "Не удалось перевести текст",
+  "VOTDeeplApiKey": "API-ключ DeepL (обязательно)",
+  "VOTDeeplApiKeyPlaceholder": "Введите свой API-ключ DeepL",
+  "VOTSyncVolumeOff": "Выключено",
+  "VOTSyncVolumeDelta": "Дельта",
+  "VOTSyncVolumeYandexLike": "Как в YaBrowser",
+  "VOTSyncVolumeRatio": "Громкость перевода относительно видео"
 }

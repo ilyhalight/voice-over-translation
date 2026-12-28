@@ -1,5 +1,5 @@
 import { VideoTranslationStatus } from "@vot.js/core/types/providers/yandex";
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import {
   SABR_STRATEGY,
   strategies,
@@ -7,6 +7,21 @@ import {
   WEB_MSE_PROXY_STRATEGY,
 } from "../src/audioDownloader/strategies";
 import { VOTTranslationHandler } from "../src/core/translationHandler";
+import VOTLocalizedError from "../src/VOTLocalizedError";
+import { requestTranslationAudio } from "../src/videoHandler/modules/translationShared";
+
+// `isSupportGMXhr` is a module-level const, so per-test GM XHR availability has
+// to be exposed as a live getter instead of a snapshot value.
+const gmXhrSupport = vi.hoisted(() => ({ enabled: false }));
+vi.mock("#utils/gm.ts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../src/utils/gm")>();
+  return {
+    ...actual,
+    get isSupportGMXhr() {
+      return gmXhrSupport.enabled;
+    },
+  };
+});
 
 const tick = (ms = 10) =>
   new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -77,7 +92,7 @@ describe("fatal audio upload failure keeps preparing source", () => {
     };
 
     const videoHandler: any = {
-      data: { useAudioDownload: true, useLivelyVoice: false },
+      data: { useLivelyVoice: false },
       site: { host: "youtube" },
       votClient: {
         translateVideo: async () => ({
@@ -184,7 +199,7 @@ describe("fatal audio upload failure keeps preparing source", () => {
     let uploadCalls = 0;
     const failAudioCalls: string[] = [];
     const videoHandler: any = {
-      data: { useAudioDownload: false },
+      data: {},
       site: { host: "youtube" },
       votClient: {
         provider: {
@@ -265,7 +280,7 @@ describe("fatal audio upload failure keeps preparing source", () => {
     };
 
     const videoHandler: any = {
-      data: { useAudioDownload: true, useLivelyVoice: false },
+      data: { useLivelyVoice: false },
       site: { host: "youtube" },
       votClient: {
         translateVideo: async () => ({
@@ -369,7 +384,7 @@ describe("fatal audio upload failure keeps preparing source", () => {
     };
 
     const videoHandler: any = {
-      data: { useAudioDownload: true, useLivelyVoice: false },
+      data: { useLivelyVoice: false },
       site: { host: "youtube" },
       votClient: {
         translateVideo: async () => {
@@ -575,4 +590,130 @@ describe("fatal audio upload failure keeps preparing source", () => {
       handlerCtor.AUDIO_UPLOAD_RETRY_DELAY_MS = prevDelay;
     }
   });
+});
+
+type FallbackHandler = {
+  downloading: boolean;
+  downloadSettlers: Set<{
+    resolve: () => void;
+    reject: (error: Error) => void;
+  }>;
+  startAudioRun(
+    signal: AbortSignal,
+    translationId: string,
+    videoId: string,
+  ): void;
+  onDownloadAudioError(
+    translationId: string,
+    videoId: string,
+    signInSuggested?: boolean,
+  ): Promise<void>;
+};
+
+describe("audio fallback depends on GM XHR support", () => {
+  afterEach(() => {
+    gmXhrSupport.enabled = false;
+  });
+
+  function createHandler() {
+    const requestVtransFailAudio = vi.fn(async () => undefined);
+    const requestVtransAudio = vi.fn(async () => undefined);
+    const settle = vi.fn();
+    const handler = new VOTTranslationHandler({
+      data: {},
+      site: { host: "youtube" },
+      votClient: { provider: { requestVtransFailAudio, requestVtransAudio } },
+      updateTranslationErrorMsg: async () => undefined,
+    } as never) as unknown as FallbackHandler;
+    // Stands in for the UI waiter that consumes the download outcome.
+    handler.downloadSettlers.add({
+      resolve: () => settle(undefined),
+      reject: (error: Error) => settle(error),
+    });
+    handler.startAudioRun(
+      new AbortController().signal,
+      "tr-fallback",
+      "vid-fallback",
+    );
+    handler.downloading = true;
+
+    return { handler, requestVtransFailAudio, requestVtransAudio, settle };
+  }
+
+  test("without GM XHR support the fallback is skipped", async () => {
+    gmXhrSupport.enabled = false;
+    const { handler, requestVtransFailAudio, requestVtransAudio, settle } =
+      createHandler();
+
+    await handler.onDownloadAudioError("tr-fallback", "vid-fallback");
+
+    expect(requestVtransFailAudio).not.toHaveBeenCalled();
+    expect(requestVtransAudio).not.toHaveBeenCalled();
+    expect(handler.downloading).toBe(false);
+    expect(settle).toHaveBeenCalledTimes(1);
+    const settledError = settle.mock.calls[0][0];
+    expect(settledError).toBeInstanceOf(VOTLocalizedError);
+    expect((settledError as VOTLocalizedError).unlocalizedMessage).toBe(
+      "VOTFailedDownloadAudio",
+    );
+  });
+
+  test("with GM XHR support the fallback uploads empty audio", async () => {
+    gmXhrSupport.enabled = true;
+    const { handler, requestVtransFailAudio, requestVtransAudio, settle } =
+      createHandler();
+
+    await handler.onDownloadAudioError("tr-fallback", "vid-fallback");
+
+    expect(requestVtransFailAudio).toHaveBeenCalledExactlyOnceWith(
+      "https://youtu.be/vid-fallback",
+    );
+    expect(requestVtransAudio).toHaveBeenCalledExactlyOnceWith(
+      "https://youtu.be/vid-fallback",
+      "tr-fallback",
+      {
+        audioFile: new Uint8Array(0),
+        fileId: "fallback-empty-audio:video-translation:vid-fallback",
+      },
+    );
+    expect(handler.downloading).toBe(false);
+    expect(settle).toHaveBeenCalledExactlyOnceWith(undefined);
+  });
+
+  test.each([false, true])(
+    "requestTranslationAudio asks for failed-audio fallback: GM XHR=%s",
+    async (gmXhr) => {
+      gmXhrSupport.enabled = gmXhr;
+      const translateVideoImpl = vi.fn(
+        async (
+          _videoData: unknown,
+          _requestLang: unknown,
+          _responseLang: unknown,
+          _translationHelp: unknown,
+          _shouldSendFailedAudio: boolean,
+        ) => ({
+          url: "https://example.com/audio.mp3",
+          usedLivelyVoice: false,
+        }),
+      );
+
+      const result = await requestTranslationAudio(
+        { translateVideoImpl } as never,
+        {
+          videoData: { videoId: "video" } as never,
+          requestLang: "en" as never,
+          responseLang: "ru" as never,
+          translationHelp: null,
+          signal: new AbortController().signal,
+        },
+      );
+
+      expect(translateVideoImpl).toHaveBeenCalledOnce();
+      expect(translateVideoImpl.mock.calls[0][4]).toBe(!gmXhr);
+      expect(result).toEqual({
+        url: "https://example.com/audio.mp3",
+        usedLivelyVoice: false,
+      });
+    },
+  );
 });

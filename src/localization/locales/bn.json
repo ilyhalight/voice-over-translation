@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "ইয়ানডেক্স ব্রাউজার",
     "msedge": "মাইক্রোসফট এজ",
-    "rust-server": "মরিচা সার্ভার"
+    "rust-server": "মরিচা সার্ভার",
+    "deeplapi": "ডিপল (এপিআই)"
   },
   "aboutExtension": "এক্সটেনশন সম্পর্কে",
   "appearance": "চেহারা",
@@ -229,8 +230,6 @@
   "minButtonPositionContainer": "বোতাম অবস্থান শুধুমাত্র খেলোয়াড়দের চেয়ে বড় পরিবর্তন 600 পিক্সেল.",
   "VOTTranslateProxyStatusDefault": "আপনার দেশে প্রক্সিংকে সম্পূর্ণরূপে অক্ষম করা এক্সটেনশনটি ভেঙে দিতে পারে",
   "PressTheKeyCombination": "কী সমন্বয় টিপুন...",
-  "VOTUseAudioDownload": "অডিও ডাউনলোড ব্যবহার করুন",
-  "VOTUseAudioDownloadWarning": "অডিও ডাউনলোডগুলি অক্ষম করা এক্সটেনশনের কার্যকারিতাকে প্রভাবিত করতে পারে",
   "VOTAccountRequired": "এই বৈশিষ্ট্যটি ব্যবহার করতে আপনাকে লগ ইন করতে হবে",
   "VOTMyAccount": "আমার অ্যাকাউন্ট",
   "VOTLogout": "লগআউট",
@@ -278,5 +277,12 @@
   "VOTUpdateCheckFailed": "আপডেটের জন্য চেক করা যায়নি",
   "VOTUpdateAvailable": "নতুন সংস্করণ {0} উপলব্ধ",
   "VOTUpdatedDate": "{0}আপডেট করা হয়েছে",
-  "QuickAction": "দ্রুত পদক্ষেপ # {0}"
+  "QuickAction": "দ্রুত পদক্ষেপ # {0}",
+  "textTranslationFailed": "টেক্সট অনুবাদ করতে ব্যর্থ",
+  "VOTDeeplApiKey": "ডিপল এপিআই কী (প্রয়োজনীয়)",
+  "VOTDeeplApiKeyPlaceholder": "আপনার ডিপএল এপিআই কী লিখুন",
+  "VOTSyncVolumeOff": "বন্ধ",
+  "VOTSyncVolumeDelta": "ডেল্টা",
+  "VOTSyncVolumeYandexLike": "ইয়াব্রোজারের মতো",
+  "VOTSyncVolumeRatio": "ভিডিওর সাথে সম্পর্কিত অনুবাদ ভলিউম"
 }

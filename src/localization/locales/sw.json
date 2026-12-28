@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Kivinjari Cha Yandex",
     "msedge": "Microsoft Edge",
-    "rust-server": "Seva Ya Kutu"
+    "rust-server": "Seva Ya Kutu",
+    "deeplapi": "Kina (API)"
   },
   "aboutExtension": "Kuhusu ugani",
   "appearance": "Kuonekana",
@@ -229,8 +230,6 @@
   "minButtonPositionContainer": "Nafasi ya kitufe hubadilika tu kwa wachezaji wakubwa kuliko saizi 600.",
   "VOTTranslateProxyStatusDefault": "Kuzima kabisa wakala katika nchi yako kunaweza kuvunja ugani",
   "PressTheKeyCombination": "Bonyeza mchanganyiko muhimu...",
-  "VOTUseAudioDownload": "Tumia upakuaji wa sauti",
-  "VOTUseAudioDownloadWarning": "Kuzima upakuaji wa sauti kunaweza kuathiri utendakazi wa kiendelezi",
   "VOTAccountRequired": "Unahitaji kuingia ili kutumia kipengele hiki",
   "VOTMyAccount": "Akaunti yangu",
   "VOTLogout": "Kuingia",
@@ -278,5 +277,12 @@
   "VOTUpdateCheckFailed": "Haikuweza kuangalia sasisho",
   "VOTUpdateAvailable": "Toleo jipya {0} inapatikana",
   "VOTUpdatedDate": "Imesasishwa {0}",
-  "QuickAction": "Hatua ya haraka #{0}"
+  "QuickAction": "Hatua ya haraka #{0}",
+  "textTranslationFailed": "Imeshindwa kutafsiri maandishi",
+  "VOTDeeplApiKey": "DeepL API muhimu (required)",
+  "VOTDeeplApiKeyPlaceholder": "Ingiza ufunguo wako Wa DeepL API",
+  "VOTSyncVolumeOff": "Mbali",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Kama Katika YaBrowser",
+  "VOTSyncVolumeRatio": "Tafsiri kiasi kuhusiana na video"
 }

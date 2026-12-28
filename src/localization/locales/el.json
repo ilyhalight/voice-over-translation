@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Yandex Browser",
     "msedge": "Microsoft Edge",
-    "rust-server": "Διακομιστής Σκουριάς"
+    "rust-server": "Διακομιστής Σκουριάς",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "Σχετικά με την επέκταση",
   "appearance": "Εμφάνιση",
@@ -229,8 +230,6 @@
   "minButtonPositionContainer": "Η θέση του κουμπιού αλλάζει μόνο σε παίκτες μεγαλύτερους από 600 εικονοστοιχεία.",
   "VOTTranslateProxyStatusDefault": "Η πλήρης απενεργοποίηση του διακομιστή μεσολάβησης στη χώρα σας ενδέχεται να σπάσει την επέκταση",
   "PressTheKeyCombination": "Πατήστε το συνδυασμό πλήκτρων...",
-  "VOTUseAudioDownload": "Χρήση λήψης ήχου",
-  "VOTUseAudioDownloadWarning": "Η απενεργοποίηση των λήψεων ήχου ενδέχεται να επηρεάσει τη λειτουργικότητα της επέκτασης",
   "VOTAccountRequired": "Πρέπει να συνδεθείτε για να χρησιμοποιήσετε αυτήν τη δυνατότητα",
   "VOTMyAccount": "Ο λογαριασμός μου",
   "VOTLogout": "Αποσύνδεση",
@@ -278,5 +277,12 @@
   "VOTUpdateCheckFailed": "Δεν ήταν δυνατός ο έλεγχος για ενημερώσεις",
   "VOTUpdateAvailable": "Η νέα έκδοση {0} είναι διαθέσιμη",
   "VOTUpdatedDate": "Ενημερώθηκε {0}",
-  "QuickAction": "Γρήγορη δράση #{0}"
+  "QuickAction": "Γρήγορη δράση #{0}",
+  "textTranslationFailed": "Αποτυχία μετάφρασης κειμένου",
+  "VOTDeeplApiKey": "Κλειδί API DeepL (απαιτείται)",
+  "VOTDeeplApiKeyPlaceholder": "Εισαγάγετε το κλειδί API DeepL",
+  "VOTSyncVolumeOff": "Από",
+  "VOTSyncVolumeDelta": "Δέλτα",
+  "VOTSyncVolumeYandexLike": "Όπως στο YaBrowser",
+  "VOTSyncVolumeRatio": "Όγκος μετάφρασης σε σχέση με το βίντεο"
 }

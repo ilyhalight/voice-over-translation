@@ -158,7 +158,7 @@ export class TokenTooltipController {
       if (this.tooltip && this.target === target) {
         const { tokenText } = this.getContext();
         this.tooltip.setTranslation(
-          t("requestTranslationFailed"),
+          t("textTranslationFailed"),
           this.translatedContext || tokenText,
         );
       } else {

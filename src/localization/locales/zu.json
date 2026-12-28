@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Isiphequluli Se-Yandex",
     "msedge": "Umngcele Wemicrosoft",
-    "rust-server": "Iseva Yokugqwala"
+    "rust-server": "Iseva Yokugqwala",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "Mayelana nokwandiswa",
   "appearance": "Ukubukeka",
@@ -229,8 +230,6 @@
   "minButtonPositionContainer": "Isikhundla senkinobho sishintsha kuphela kubadlali abanamaphikseli angaphezu kuka-600.",
   "VOTTranslateProxyStatusDefault": "Ukukhubaza ngokuphelele ukumela izwe lakho kungase kuphule ukunwetshwa",
   "PressTheKeyCombination": "Cindezela inhlanganisela key...",
-  "VOTUseAudioDownload": "Sebenzisa audio thwebula",
-  "VOTUseAudioDownloadWarning": "Ukukhubaza ukulandwa komsindo kungathinta ukusebenza kwesandiso",
   "VOTAccountRequired": "Udinga ukungena ngemvume ukuze usebenzise lesi sici",
   "VOTMyAccount": "I akhawunti yami",
   "VOTLogout": "Ukuphuma",
@@ -278,5 +277,12 @@
   "VOTUpdateCheckFailed": "Ayikwazanga ukuhlola izibuyekezo",
   "VOTUpdateAvailable": "Inguqulo entsha {0} iyatholakala",
   "VOTUpdatedDate": "Kubuyekeziwe {0}",
-  "QuickAction": "Isenzo esisheshayo #{0}"
+  "QuickAction": "Isenzo esisheshayo #{0}",
+  "textTranslationFailed": "Yehlulekile ukuhumusha umbhalo",
+  "VOTDeeplApiKey": "Deepl API key (edingekayo)",
+  "VOTDeeplApiKeyPlaceholder": "Faka Ukhiye Wakho DeepL API",
+  "VOTSyncVolumeOff": "Ukuvala",
+  "VOTSyncVolumeDelta": "Idelta",
+  "VOTSyncVolumeYandexLike": "Njengaseyabrowser",
+  "VOTSyncVolumeRatio": "Umthamo wokuhumusha ngokuqondene nevidiyo"
 }

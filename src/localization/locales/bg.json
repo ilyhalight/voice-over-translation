@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Яндекс Браузър",
     "msedge": "Майкрософт Едж",
-    "rust-server": "Ръжда Сървър"
+    "rust-server": "Ръжда Сървър",
+    "deeplapi": "Дийпл (АПИ)"
   },
   "aboutExtension": "За разширението",
   "appearance": "Външен вид",
@@ -229,8 +230,6 @@
   "minButtonPositionContainer": "Позицията на бутона се променя само при играчи, по-големи от 600 пиксела.",
   "VOTTranslateProxyStatusDefault": "Пълното деактивиране на прокси услугите във вашата страна може да наруши разширението",
   "PressTheKeyCombination": "Натиснете клавишната комбинация...",
-  "VOTUseAudioDownload": "Използване на аудио изтегляне",
-  "VOTUseAudioDownloadWarning": "Деактивирането на аудио изтеглянията може да повлияе на функционалността на разширението",
   "VOTAccountRequired": "Трябва да влезете, за да използвате тази функция",
   "VOTMyAccount": "Моят акаунт",
   "VOTLogout": "Изход",
@@ -278,5 +277,12 @@
   "VOTUpdateCheckFailed": "Не може да се провери за актуализации",
   "VOTUpdateAvailable": "Нова версия {0} е налична",
   "VOTUpdatedDate": "Обновено {0}",
-  "QuickAction": "Бързо действие # {0}"
+  "QuickAction": "Бързо действие # {0}",
+  "textTranslationFailed": "Неуспешен превод на текст",
+  "VOTDeeplApiKey": "Дийпл АПИ ключ (задължително)",
+  "VOTDeeplApiKeyPlaceholder": "Въведете вашия ключ",
+  "VOTSyncVolumeOff": "Изключено",
+  "VOTSyncVolumeDelta": "Делта",
+  "VOTSyncVolumeYandexLike": "Като в Ябровер.",
+  "VOTSyncVolumeRatio": "Обем на превода спрямо видео"
 }

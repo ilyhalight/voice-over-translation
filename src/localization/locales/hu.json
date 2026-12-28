@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Yandex Browser",
     "msedge": "Microsoft Edge",
-    "rust-server": "Rust Server"
+    "rust-server": "Rust Server",
+    "deeplapi": "DEEPL (API)"
   },
   "aboutExtension": "A kiterjesztésről",
   "appearance": "Megjelenés",
@@ -229,8 +230,6 @@
   "minButtonPositionContainer": "A gomb pozíciója csak a 600 pixelnél nagyobb játékosoknál változik.",
   "VOTTranslateProxyStatusDefault": "A proxy teljes letiltása az Ön országában megszakíthatja a kiterjesztést",
   "PressTheKeyCombination": "Nyomja meg a billentyűkombinációt...",
-  "VOTUseAudioDownload": "Használja az audio letöltést",
-  "VOTUseAudioDownloadWarning": "A hangletöltések letiltása befolyásolhatja a kiterjesztés működését",
   "VOTAccountRequired": "A funkció használatához be kell jelentkeznie",
   "VOTMyAccount": "Saját fiók",
   "VOTLogout": "Kijelentkezés",
@@ -278,5 +277,12 @@
   "VOTUpdateCheckFailed": "Nem sikerült ellenőrizni a frissítéseket",
   "VOTUpdateAvailable": "Új verzió {0} elérhető",
   "VOTUpdatedDate": "Frissítve {0}",
-  "QuickAction": "Gyors művelet # {0}"
+  "QuickAction": "Gyors művelet # {0}",
+  "textTranslationFailed": "Nem sikerült lefordítani a szöveget",
+  "VOTDeeplApiKey": "DEEPL API kulcs (kötelező)",
+  "VOTDeeplApiKeyPlaceholder": "Adja meg a DEEPL API kulcsát",
+  "VOTSyncVolumeOff": "Ki",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Mint a YaBrowser-ben",
+  "VOTSyncVolumeRatio": "Fordítási mennyiség a videóhoz képest"
 }

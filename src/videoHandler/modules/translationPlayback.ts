@@ -8,12 +8,17 @@ import {
   getAudioFailureTags,
   getTranslationTags,
 } from "../../modules/telemetry/context";
+import { VolumeSyncMode } from "../../types/storage";
 import type { VideoData } from "../../types/videoHandler";
 import debug from "../../utils/debug";
 import { toErrorMessage } from "../../utils/errors";
 import type { VideoHandler } from "../../VideoHandler";
 import VOTLocalizedError from "../../VOTLocalizedError";
-import { applyTranslationPlaybackVolume } from "../translationVolume";
+import {
+  applyTranslationPlaybackVolume,
+  isLinkedPlaybackMuted,
+  rearmMediaVolumeGuard,
+} from "../translationVolume";
 import {
   isYandexAudioUrlOrProxy,
   proxifyYandexAudioUrl,
@@ -73,7 +78,10 @@ async function resumePlayerAudioContextIfNeeded(
   return result;
 }
 
-const translationSourceOwners = new WeakMap<object, ActionContext | undefined>();
+const translationSourceOwners = new WeakMap<
+  object,
+  ActionContext | undefined
+>();
 
 async function rollbackStaleAppliedSourceIfStillCurrent(
   handler: VideoHandler,
@@ -259,7 +267,6 @@ async function requestApplyAndCacheTranslation(
     requestLang: options.requestLang,
     responseLang: options.responseLang,
     translationHelp: options.translationHelp,
-    useAudioDownload: Boolean(self.data?.useAudioDownload),
     signal: self.actionsAbortController.signal,
     onTranslationWaiting: options.onTranslationWaiting,
   });
@@ -511,7 +518,8 @@ export async function updateTranslation(
     return;
   }
 
-  this.clearVolumeLinkState();
+  // Reloading the same URL can reuse an element that exhausted its retries.
+  rearmMediaVolumeGuard(this.audioPlayer?.player);
   this.setupAudioSettings();
   this.transformBtn("success", getTranslationActiveVoiceLabel(usedLivelyVoice));
   this.afterUpdateTranslation(resolvedAudioUrl);
@@ -522,7 +530,20 @@ export function syncTranslationPlaybackVolume(this: VideoHandler): void {
   const overlayViewControls =
     this.uiManager.votOverlayView?.overlayViewControls;
   const nextVolume = overlayViewControls?.getTranslationVolume();
-  applyTranslationPlaybackVolume(player, nextVolume, this.data?.defaultVolume);
+  const linkedMute = isLinkedPlaybackMuted(
+    this.data?.syncVolume,
+    this.isMuted(),
+    this.video.volume,
+  );
+  if (this.data?.syncVolume === VolumeSyncMode.Proportional) {
+    this.volumeLinkState.lastMuted = linkedMute;
+  }
+  applyTranslationPlaybackVolume(
+    player,
+    linkedMute ? 0 : nextVolume,
+    this.data?.defaultVolume,
+    Boolean(this.data?.syncVolume),
+  );
 }
 
 async function applyTranslationWithDirectFallback(

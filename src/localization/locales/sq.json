@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Shfletuesi Yandex",
     "msedge": "Microsoft Edge",
-    "rust-server": "Server Rust"
+    "rust-server": "Server Rust",
+    "deeplapi": "DeepL (API )"
   },
   "aboutExtension": "Rreth zgjerimit",
   "appearance": "Pamje",
@@ -229,8 +230,6 @@
   "minButtonPositionContainer": "Pozicioni i butonit ndryshon vetëm në lojtarët më të mëdhenj se 600 piksele.",
   "VOTTranslateProxyStatusDefault": "Çaktivizimi i plotë i proxying në vendin tuaj mund të prishë zgjatjen",
   "PressTheKeyCombination": "Shtypni kombinimin e tastit...",
-  "VOTUseAudioDownload": "Përdorni shkarkimin audio",
-  "VOTUseAudioDownloadWarning": "Çaktivizimi i shkarkimeve audio mund të ndikojë në funksionalitetin e shtesës",
   "VOTAccountRequired": "Ju duhet të identifikoheni për të përdorur këtë veçori",
   "VOTMyAccount": "Llogaria ime",
   "VOTLogout": "Dalja",
@@ -278,5 +277,12 @@
   "VOTUpdateCheckFailed": "Nuk mund të kontrolloni për përditësime",
   "VOTUpdateAvailable": "Versioni i ri {0} është në dispozicion",
   "VOTUpdatedDate": "Përditësuar {0}",
-  "QuickAction": "Veprim i shpejtë # {0}"
+  "QuickAction": "Veprim i shpejtë # {0}",
+  "textTranslationFailed": "Nuk arriti të përkthejë tekstin",
+  "VOTDeeplApiKey": "Çelësi DEEPL API (kërkohet )",
+  "VOTDeeplApiKeyPlaceholder": "Futni çelësin TUAJ DEEPL API",
+  "VOTSyncVolumeOff": "Jashtë.",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Si Në YaBrowser",
+  "VOTSyncVolumeRatio": "Vëllimi i përkthimit në lidhje me videon"
 }

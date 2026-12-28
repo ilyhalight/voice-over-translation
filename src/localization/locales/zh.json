@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Yandex浏览器",
     "msedge": "微软优势",
-    "rust-server": "Rust服务器"
+    "rust-server": "Rust服务器",
+    "deeplapi": "深水(API)"
   },
   "aboutExtension": "关于延期",
   "appearance": "外观",
@@ -229,8 +230,6 @@
   "minButtonPositionContainer": "按钮位置仅在大于600像素的玩家中发生变化。",
   "VOTTranslateProxyStatusDefault": "在您的国家/地区完全禁用代理可能会破坏扩展",
   "PressTheKeyCombination": "按组合键。..",
-  "VOTUseAudioDownload": "使用音频下载",
-  "VOTUseAudioDownloadWarning": "禁用音频下载可能会影响扩展的功能",
   "VOTAccountRequired": "您需要登录才能使用此功能",
   "VOTMyAccount": "我的帐户",
   "VOTLogout": "登出",
@@ -278,5 +277,12 @@
   "VOTUpdateCheckFailed": "无法检查更新",
   "VOTUpdateAvailable": "新版本{0}可用",
   "VOTUpdatedDate": "更新{0}",
-  "QuickAction": "快速行动#{0}"
+  "QuickAction": "快速行动#{0}",
+  "textTranslationFailed": "未能翻译文本",
+  "VOTDeeplApiKey": "DeepL API密钥（必需）",
+  "VOTDeeplApiKeyPlaceholder": "输入您的Deeplapi密钥",
+  "VOTSyncVolumeOff": "关",
+  "VOTSyncVolumeDelta": "等量增减",
+  "VOTSyncVolumeYandexLike": "就像在YaBrowser",
+  "VOTSyncVolumeRatio": "译音相对于视频原声的音量倍数"
 }

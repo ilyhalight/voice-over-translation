@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Yandex Browser",
     "msedge": "Microsoft Edge",
-    "rust-server": "Rust Server"
+    "rust-server": "Rust Server",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "O rozšírení",
   "appearance": "Vzhľad",
@@ -229,8 +230,6 @@
   "minButtonPositionContainer": "Pozícia tlačidla sa mení iba u hráčov väčších ako 600 pixelov.",
   "VOTTranslateProxyStatusDefault": "Úplné zakázanie proxy vo vašej krajine môže Rozšírenie prerušiť",
   "PressTheKeyCombination": "Stlačte kombináciu klávesov...",
-  "VOTUseAudioDownload": "Použite stiahnutie zvuku",
-  "VOTUseAudioDownloadWarning": "Zakázanie sťahovania zvuku môže mať vplyv na funkčnosť rozšírenia",
   "VOTAccountRequired": "Ak chcete používať túto funkciu, musíte sa prihlásiť",
   "VOTMyAccount": "Prihlásiť sa",
   "VOTLogout": "Odhlásiť",
@@ -278,5 +277,12 @@
   "VOTUpdateCheckFailed": "Nepodarilo sa skontrolovať aktualizácie",
   "VOTUpdateAvailable": "K dispozícii je nová verzia {0} ",
   "VOTUpdatedDate": "Aktualizácia {0}",
-  "QuickAction": "Rýchla akcia # {0}"
+  "QuickAction": "Rýchla akcia # {0}",
+  "textTranslationFailed": "Nepodarilo sa preložiť text",
+  "VOTDeeplApiKey": "Deepl API kľúč (povinné)",
+  "VOTDeeplApiKeyPlaceholder": "Zadajte kľúč DEEPL API",
+  "VOTSyncVolumeOff": "Z",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Rovnako ako v YaBrowser",
+  "VOTSyncVolumeRatio": "Objem prekladu vzhľadom na video"
 }

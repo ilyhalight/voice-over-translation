@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Yandex Browser",
     "msedge": "Microsoft Edge",
-    "rust-server": "Rust Սերվեր"
+    "rust-server": "Rust Սերվեր",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "Ընդլայնման մասին",
   "appearance": "Արտաքին տեսք",
@@ -229,8 +230,6 @@
   "minButtonPositionContainer": "Կոճակի դիրքը փոխվում է միայն 600 պիքսելից ավելի մեծ նվագարկիչների վրա:",
   "VOTTranslateProxyStatusDefault": "Ձեր երկրում վստահված անձի սերվերի ամբողջական անջատումը կարող է հանգեցնել ընդլայնման կոտրմանը",
   "PressTheKeyCombination": "Սեղմեք ստեղնաշարի համադրությունը:..",
-  "VOTUseAudioDownload": "Օգտագործեք աուդիո ներբեռնում",
-  "VOTUseAudioDownloadWarning": "Աուդիո բեռնման անջատումը կարող է ազդել ընդլայնման ֆունկցիոնալության վրա",
   "VOTAccountRequired": "Այս գործառույթն օգտագործելու համար հարկավոր է մուտք գործել համակարգ",
   "VOTMyAccount": "Իմ հաշիվը",
   "VOTLogout": "Ելք",
@@ -278,5 +277,12 @@
   "VOTUpdateCheckFailed": "Հնարավոր չէ ստուգել թարմացումները",
   "VOTUpdateAvailable": "Նոր տարբերակը հասանելի է {0}",
   "VOTUpdatedDate": "Թարմացվել է {0}",
-  "QuickAction": "Արագ գործողություն #{0}"
+  "QuickAction": "Արագ գործողություն #{0}",
+  "textTranslationFailed": "Չհաջողվեց թարգմանել տեքստը",
+  "VOTDeeplApiKey": "DeepL API բանալին (պահանջվում է)",
+  "VOTDeeplApiKeyPlaceholder": "Մուտքագրեք Ձեր DeepL API բանալին",
+  "VOTSyncVolumeOff": "Հեռու",
+  "VOTSyncVolumeDelta": "Դելտա",
+  "VOTSyncVolumeYandexLike": "Ինչպես Յաբրուզեր-ում",
+  "VOTSyncVolumeRatio": "Թարգմանության ծավալը տեսանյութի նկատմամբ"
 }

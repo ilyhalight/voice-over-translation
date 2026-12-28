@@ -1,6 +1,10 @@
 import { matchesMedia } from "#utils/inputDevice.ts";
 import logger from "#utils/logger.ts";
 import { ACTUAL_COMPAT_VERSION, repositoryUrl } from "../config/config";
+import {
+  isMacSafariYouTube,
+  syncSafariAudioOutput,
+} from "../core/safariYoutubeAudio";
 import { t } from "../localization/localizationProvider";
 import { captureException } from "../modules/telemetry/client";
 import {
@@ -9,7 +13,7 @@ import {
 } from "../modules/telemetry/context";
 import { serializeProcessedSubtitles } from "../subtitles/standards";
 import type { Status } from "../types/components/votButton";
-import type { StorageData } from "../types/storage";
+import { type StorageData, VolumeSyncMode } from "../types/storage";
 import type { OverlayMount, UIManagerProps } from "../types/uiManager";
 import type { VideoData } from "../types/videoHandler";
 import debug from "../utils/debug";
@@ -24,7 +28,10 @@ import {
   downloadBlob,
 } from "../utils/utils";
 import type { VideoHandler } from "../VideoHandler";
-import { safeSetPlayerVolume } from "../videoHandler/translationVolume";
+import {
+  rearmMediaVolumeGuard,
+  safeSetPlayerVolume,
+} from "../videoHandler/translationVolume";
 import { applyOverlayMountUpdate } from "./mount";
 import { OverlayController } from "./overlayController";
 import type { QuickAction } from "./quickAction";
@@ -256,8 +263,14 @@ export class UIManager {
           return;
         }
 
+        rearmMediaVolumeGuard(this.videoHandler.audioPlayer?.player);
+
         if (volume === 0) {
-          this.videoHandler.setVideoMuted(true);
+          this.videoHandler.setVideoVolume(0);
+          if (this.data.syncVolume !== VolumeSyncMode.Proportional) {
+            this.videoHandler.setVideoMuted(true);
+          }
+          this.videoHandler.applyManualVideoVolumeOverride(0);
         } else {
           if (this.videoHandler.isMuted()) {
             this.videoHandler.setVideoMuted(false);
@@ -279,14 +292,13 @@ export class UIManager {
           return;
         }
 
-        // Prefer the actual event payload (the overlay also updates `data`, but
-        // using the payload is simpler and avoids accidental desyncs).
         const nextVolume = volume ?? this.data.defaultVolume ?? 100;
-        safeSetPlayerVolume(
-          this.videoHandler.audioPlayer.player,
-          nextVolume / 100,
-        );
+        rearmMediaVolumeGuard(this.videoHandler.audioPlayer?.player);
         if (!this.data.syncVolume) {
+          safeSetPlayerVolume(
+            this.videoHandler.audioPlayer.player,
+            nextVolume / 100,
+          );
           this.videoHandler.onTranslationVolumeSliderSynced(nextVolume);
           return;
         }
@@ -378,38 +390,23 @@ export class UIManager {
 
         await this.videoHandler.refreshAutoSubtitlesForCurrentLangPair();
       })
-      .addEventListener("change:audioBooster", () => {
+      .addEventListener("change:audioBooster", (checked) => {
+        const handler = this.videoHandler;
+        if (handler?.audioPlayer && isMacSafariYouTube(handler.site.host)) {
+          this.runDetached(
+            syncSafariAudioOutput(handler.audioPlayer.player, checked),
+            "Failed to switch translation audio output",
+          );
+        }
         const overlayViewControls = this.votOverlayView.overlayViewControls;
         if (!overlayViewControls) {
           return;
         }
 
+        rearmMediaVolumeGuard(this.videoHandler?.audioPlayer?.player);
         const nextTranslation = overlayViewControls.getTranslationVolume();
         this.videoHandler?.onTranslationVolumeSliderSynced(nextTranslation);
         this.videoHandler?.syncTranslationPlaybackVolume();
-      })
-      .addEventListener("change:syncVolume", (checked) => {
-        if (!this.videoHandler) {
-          return;
-        }
-        this.videoHandler.setupAudioSettings();
-
-        const overlayViewControls = this.votOverlayView.overlayViewControls;
-        if (!overlayViewControls) {
-          return;
-        }
-
-        const nextTranslation = overlayViewControls.getTranslationVolume();
-        this.videoHandler.syncVolumeWrapper("translation", nextTranslation);
-        this.videoHandler.syncTranslationPlaybackVolume();
-        if (!checked) {
-          return;
-        }
-
-        this.videoHandler.resetVolumeLinkState(
-          overlayViewControls.getVideoVolume(),
-          nextTranslation,
-        );
       })
       .addEventListener("change:subtitlesHighlightWords", (checked) => {
         this.updateSubtitlesWidgetSetting(

@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Yandex Browser",
     "msedge": "Microsoft Edge",
-    "rust-server": "Rust Server"
+    "rust-server": "Rust Server",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "O rozszerzeniu",
   "appearance": "Wygląd",
@@ -229,8 +230,6 @@
   "minButtonPositionContainer": "Pozycja przycisku zmienia się tylko u graczy większych niż 600 pikseli.",
   "VOTTranslateProxyStatusDefault": "Całkowite wyłączenie proxy w Twoim kraju może przerwać rozszerzenie",
   "PressTheKeyCombination": "Naciśnij kombinację klawiszy...",
-  "VOTUseAudioDownload": "Użyj pobierania audio",
-  "VOTUseAudioDownloadWarning": "Wyłączenie pobierania dźwięku może wpłynąć na funkcjonalność rozszerzenia",
   "VOTAccountRequired": "Aby korzystać z tej funkcji, musisz się zalogować",
   "VOTMyAccount": "Moje konto",
   "VOTLogout": "Wyloguj się",
@@ -278,5 +277,12 @@
   "VOTUpdateCheckFailed": "Nie można sprawdzić aktualizacji",
   "VOTUpdateAvailable": "Nowa wersja {0} jest dostępna",
   "VOTUpdatedDate": "Aktualizacja {0}",
-  "QuickAction": "Szybkie działanie # {0}"
+  "QuickAction": "Szybkie działanie # {0}",
+  "textTranslationFailed": "Nie udało się przetłumaczyć tekstu",
+  "VOTDeeplApiKey": "Klucz API DeepL (wymagany)",
+  "VOTDeeplApiKeyPlaceholder": "Wprowadź swój klucz API DeepL",
+  "VOTSyncVolumeOff": "Off",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Jak w YaBrowser",
+  "VOTSyncVolumeRatio": "Objętość tłumaczenia w stosunku do wideo"
 }

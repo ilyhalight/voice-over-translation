@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Yandex Хөтөч",
     "msedge": "Microsoft Edge",
-    "rust-server": "Зэв Сервер"
+    "rust-server": "Зэв Сервер",
+    "deeplapi": "Гүнл (API)"
   },
   "aboutExtension": "Сунгах тухай",
   "appearance": "Гадаад төрх",
@@ -229,8 +230,6 @@
   "minButtonPositionContainer": "Товчлуурын байрлал нь зөвхөн 600 пикселээс том тоглогчдод л өөрчлөгддөг.",
   "VOTTranslateProxyStatusDefault": "Танай улсад proxying-ийг бүрэн идэвхгүй болгох нь өргөтгөлийг эвдэж болзошгүй юм",
   "PressTheKeyCombination": "Товчлуурын хослолыг дарна уу...",
-  "VOTUseAudioDownload": "Аудио татаж ашиглах",
-  "VOTUseAudioDownloadWarning": "Аудио татан авалтыг идэвхгүй болгох нь өргөтгөлийн үйл ажиллагаанд нөлөөлж болзошгүй юм",
   "VOTAccountRequired": "Энэ функцийг ашиглахын тулд та нэвтрэх хэрэгтэй",
   "VOTMyAccount": "Миний данс",
   "VOTLogout": "Нэвтрэх",
@@ -278,5 +277,12 @@
   "VOTUpdateCheckFailed": "Шинэчлэлтүүдийг шалгаж чадахгүй байна",
   "VOTUpdateAvailable": "Шинэ хувилбар {0} байгаа",
   "VOTUpdatedDate": "Шинэчлэгдсэн {0}",
-  "QuickAction": "Түргэн үйлдэл #{0}"
+  "QuickAction": "Түргэн үйлдэл #{0}",
+  "textTranslationFailed": "Текстийг орчуулж чадаагүй",
+  "VOTDeeplApiKey": "DeepL API түлхүүр (шаардлагатай)",
+  "VOTDeeplApiKeyPlaceholder": "DeepL API түлхүүрээ оруулна уу",
+  "VOTSyncVolumeOff": "Унтраах",
+  "VOTSyncVolumeDelta": "Дельта",
+  "VOTSyncVolumeYandexLike": "Яброузер шиг",
+  "VOTSyncVolumeRatio": "Видео бичлэгийн орчуулгын хэмжээ харьцангуй"
 }

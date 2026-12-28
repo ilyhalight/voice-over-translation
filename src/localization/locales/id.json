@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Browser Yandex",
     "msedge": "Microsoft Edge",
-    "rust-server": "Rust Server"
+    "rust-server": "Rust Server",
+    "deeplapi": "DeepL (API)"
   },
   "aboutExtension": "Tentang ekstensi",
   "appearance": "Penampilan",
@@ -229,8 +230,6 @@
   "minButtonPositionContainer": "Posisi tombol hanya berubah pada pemutar yang lebih besar dari 600 piksel.",
   "VOTTranslateProxyStatusDefault": "Menonaktifkan proxy sepenuhnya di negara Anda dapat merusak ekstensi",
   "PressTheKeyCombination": "Tekan kombinasi tombol...",
-  "VOTUseAudioDownload": "Gunakan pengunduhan audio",
-  "VOTUseAudioDownloadWarning": "Menonaktifkan unduhan audio dapat memengaruhi fungsionalitas ekstensi",
   "VOTAccountRequired": "Anda harus masuk untuk menggunakan fitur ini",
   "VOTMyAccount": "Akun saya",
   "VOTLogout": "Logout",
@@ -278,5 +277,12 @@
   "VOTUpdateCheckFailed": "Tidak dapat memeriksa pembaruan",
   "VOTUpdateAvailable": "Versi baru {0} tersedia",
   "VOTUpdatedDate": "Diperbarui {0}",
-  "QuickAction": "Tindakan cepat #{0}"
+  "QuickAction": "Tindakan cepat #{0}",
+  "textTranslationFailed": "Gagal menerjemahkan teks",
+  "VOTDeeplApiKey": "Kunci API DeepL (wajib diisi)",
+  "VOTDeeplApiKeyPlaceholder": "Masukkan kunci API DeepL Anda",
+  "VOTSyncVolumeOff": "Mati",
+  "VOTSyncVolumeDelta": "Delta",
+  "VOTSyncVolumeYandexLike": "Seperti di YaBrowser",
+  "VOTSyncVolumeRatio": "Volume terjemahan relatif terhadap video"
 }

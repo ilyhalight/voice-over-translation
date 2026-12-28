@@ -210,7 +210,8 @@
   "services": {
     "yandexbrowser": "Јандекс Прелистувач",
     "msedge": "Мајкрософт Еџ",
-    "rust-server": "Рѓа Сервер"
+    "rust-server": "Рѓа Сервер",
+    "deeplapi": "Длабоко (АПИ)"
   },
   "aboutExtension": "За продолжување",
   "appearance": "Изглед",
@@ -229,8 +230,6 @@
   "minButtonPositionContainer": "Позицијата на копчето се менува само кај играчите поголеми од 600 пиксели.",
   "VOTTranslateProxyStatusDefault": "Целосно оневозможување на прокси во вашата земја може да го скрши продолжувањето",
   "PressTheKeyCombination": "Притиснете ја комбинацијата на копчиња...",
-  "VOTUseAudioDownload": "Користете аудио преземање",
-  "VOTUseAudioDownloadWarning": "Оневозможувањето на аудио преземањата може да влијае на функционалноста на наставката",
   "VOTAccountRequired": "Треба да се најавите за да ја користите оваа функција",
   "VOTMyAccount": "Мојата сметка",
   "VOTLogout": "Одјавување",
@@ -278,5 +277,12 @@
   "VOTUpdateCheckFailed": "Не можев да проверам за ажурирања",
   "VOTUpdateAvailable": "Нова верзија {0} е достапна",
   "VOTUpdatedDate": "Ажурирано {0}",
-  "QuickAction": "Брза акција #{0}"
+  "QuickAction": "Брза акција #{0}",
+  "textTranslationFailed": "Не успеа да преведе текст",
+  "VOTDeeplApiKey": "Длабоко api клуч (задолжително)",
+  "VOTDeeplApiKeyPlaceholder": "Внесете Го вашиот длабок api клуч",
+  "VOTSyncVolumeOff": "Надвор",
+  "VOTSyncVolumeDelta": "Делта",
+  "VOTSyncVolumeYandexLike": "Како Во YaBrowser",
+  "VOTSyncVolumeRatio": "Волумен на превод во однос на видеото"
 }
