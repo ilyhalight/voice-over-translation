@@ -1,4 +1,6 @@
-# [UNRELEASED]
+# 1.12.11
+
+Начиная с этого обновления мы убираем папки `dist`/`dist-ext` из кода самого репозитория, как мы предупреждали ранее. Все готовые сборки расширения и связанные с ними файлы ищите во вкладке [Releases](https://github.com/ilyhalight/voice-over-translation/releases) или в магазинах расширений.
 
 - Добавлена поддержка сервиса перевода текста Deepl через официальный API (#1972). Если API ключ не указан, будет использоваться стандартный сервис перевода
 - Добавлена возможность связать громкость перевода как в Яндекс Браузере (#1922)
@@ -103,11 +105,11 @@
 > [!NOTE]
 > Для перехода на новую систему обновлений достаточно обновить расширение до этой версии или любой более новой.
 
-Начиная с этой версии мы постепенно отказываемся от хранения готовых сборок расширения непосредственно в репозитории ([dist](https://github.com/ilyhalight/voice-over-translation/tree/master/dist) / [dist-ext](https://github.com/ilyhalight/voice-over-translation/tree/master/dist-ext)).
+Начиная с этой версии мы постепенно отказываемся от хранения готовых сборок расширения непосредственно в репозитории ([dist](https://github.com/ilyhalight/voice-over-translation/tree/1.12.10/dist) / [dist-ext](https://github.com/ilyhalight/voice-over-translation/tree/1.12.10/dist-ext)).
 
 Основным местом публикации новых версий станет раздел [Releases](https://github.com/ilyhalight/voice-over-translation/releases). Как и раньше, расширение также будет доступно через официальные магазины [Chrome Web Store](https://chromewebstore.google.com/detail/dnioaagdjgpcokckfpokpndoblenmfcg) и [Firefox Add-ons](https://addons.mozilla.org/ru/firefox/addon/voice-over-translation/).
 
-На переходном этапе файлы в [dist](https://github.com/ilyhalight/voice-over-translation/tree/master/dist) будут продолжать обновляться для обеспечения совместимости с существующими механизмами установки и обновления. В дальнейшем их публикация будет полностью прекращена.
+На переходном этапе файлы в [dist](https://github.com/ilyhalight/voice-over-translation/tree/1.12.10/dist) будут продолжать обновляться для обеспечения совместимости с существующими механизмами установки и обновления. В дальнейшем их публикация будет полностью прекращена.
 
 ## Основные изменения
 

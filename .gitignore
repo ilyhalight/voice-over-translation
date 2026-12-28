@@ -6,19 +6,8 @@ src/audioDownloader/MAPPINGS.md
 src/audioDownloader/VM*.js
 
 keys/
-
-dist/test-ui.user.js
-dist/*.txt
-dist/*.map
-dist/*.css
-dist/sourcemaps/
-dist-ext/sourcemaps/
-dist/main.user.js
-dist-ext/chrome/
-dist-ext/firefox/
-dist-ext/vot-extension-chrome.zip
-dist-ext/vot-extension-firefox.xpi
-
+dist/
+dist-ext/
 
 .vscode
 !.vscode/i18n-ally-custom-framework.yml
@@ -117,8 +106,6 @@ out
 
 # Nuxt.js build / generate output
 .nuxt
-dist/*.meta.js
-dist/*.proxy.user.js
 
 # Gatsby files
 .cache/
