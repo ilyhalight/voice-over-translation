@@ -1,35 +1,59 @@
 import { config as votConfig } from "@vot.js/shared";
 import { SabrStream } from "googlevideo/sabr-stream";
 import { EnabledTrackTypes } from "googlevideo/utils";
-import debug from "../../utils/debug";
+import debug from "../../../utils/debug";
+import { AudioTrackSelectionError } from "../../../utils/errors";
 import {
+  type AudioChunk,
+  AudioChunkBatcher,
+  toLocalUint8Array,
+} from "../../core/chunks";
+import {
+  getPlayerFormats,
+  isUsableYouTubeAudioFormat,
   normalizeAudioLanguageTag as normalizeAudioLanguage,
-  toPrimitiveString,
-} from "../utils";
-import { type AudioChunk, concatBuffers } from "./audioChunks";
+  resolveYouTubeAudioPreference,
+  resolveYouTubeDownloadLanguage,
+} from "../../selection/youtube";
+import { toPrimitiveString } from "../../shared/utils";
 import {
-  getConfigValue,
-  getYouTubeAuthorization,
   mintPagePoToken,
-  postInnertubePlayer,
-  resolveYtcfg,
   selectGvsPoTokenBinding,
+} from "../../youtube/poToken";
+import {
+  buildWebPlayerRequest,
+  getActiveYouTubeAudioTrack,
+  getAvailableYouTubeAudioTrackLanguages,
+  getConfigValue,
+  getCurrentAudioTrackContext,
+  getPageExperimentFlags,
+  postInnertubePlayer,
+  resolveYouTubeSessionAuth,
+  resolveYtcfg,
   type WebAbrWindow,
-} from "./webAbr";
-import { isUsableYouTubeAudioFormat } from "./youtubeAudioSelection";
+} from "../webAbr/client";
+import { getNativePlayerResponse, resolveSabrStreamingUrl } from "./player";
 import {
-  buildSabrPlayerRequest,
-  getNativePlayerResponse,
-  resolveSabrStreamingUrl,
-} from "./youtubeSabrPlayer";
-import {
-  sabrTrackLanguage,
   selectSabrAudioFormat,
-  switchYouTubeSabrAudioTrack,
   toSabrFormat,
-  WEB_ABR_RESOLVED_AUDIO_LANGUAGES,
   waitForSabrAudioTrackId,
-} from "./youtubeSabrSupport";
+} from "./support";
+
+// `acceptLanguage` is not part of googlevideo's `ClientInfo` schema, but the
+// legacy SABR payload carried it there, so it stays in the forwarded shape.
+type SabrClientInfo = NonNullable<
+  ConstructorParameters<typeof SabrStream>[0]["clientInfo"]
+> & { acceptLanguage?: string };
+
+// Page innertube client keys forwarded into the SABR client info, as
+// [source key, payload key] pairs.
+const nativeClientInfoFields = [
+  ["hl", "acceptLanguage"],
+  ["deviceMake", "deviceMake"],
+  ["deviceModel", "deviceModel"],
+  ["osName", "osName"],
+  ["osVersion", "osVersion"],
+] as const;
 
 export async function* trySabrAudioChunks(
   targetWindow: WebAbrWindow,
@@ -38,13 +62,12 @@ export async function* trySabrAudioChunks(
   sourceLanguage?: string,
 ): AsyncGenerator<AudioChunk> {
   debug.log("[SABR][PRIMARY] entered trySabrAudioChunks", { videoId });
-  WEB_ABR_RESOLVED_AUDIO_LANGUAGES.delete(videoId);
   const config = await resolveYtcfg(targetWindow, signal);
   const apiKey = getConfigValue(config, "INNERTUBE_API_KEY");
   if (typeof apiKey !== "string")
     throw new Error("Audio downloader. SABR config is unavailable");
 
-  const body = buildSabrPlayerRequest(
+  const body = buildWebPlayerRequest(
     config,
     videoId,
     Number(getConfigValue(config, "STS")),
@@ -56,24 +79,9 @@ export async function* trySabrAudioChunks(
   if (typeof visitorData === "string") context.client.visitorData = visitorData;
 
   const dataSyncId = getConfigValue(config, "DATASYNC_ID");
-  const [firstSyncId, secondSyncId] =
-    typeof dataSyncId === "string" ? dataSyncId.split("||") : [];
-  const authorization = await getYouTubeAuthorization(
-    targetWindow,
-    toPrimitiveString(
-      getConfigValue(config, "USER_SESSION_ID") ??
-        (secondSyncId || firstSyncId),
-    ) || undefined,
-  );
-  const auth = authorization
-    ? {
-        authorization,
-        sessionIndex: getConfigValue(config, "SESSION_INDEX"),
-        delegatedSessionId:
-          getConfigValue(config, "DELEGATED_SESSION_ID") ??
-          (secondSyncId ? firstSyncId : undefined),
-      }
-    : {};
+  const sessionAuth = await resolveYouTubeSessionAuth(targetWindow, config);
+  const { authorization } = sessionAuth;
+  const auth = authorization ? sessionAuth : {};
 
   let player = await postInnertubePlayer(
     targetWindow,
@@ -106,58 +114,45 @@ export async function* trySabrAudioChunks(
   // separately generated /player response can be valid while still producing
   // a different SABR request payload. Keep our fetched response as fallback.
   const nativePlayer = getNativePlayerResponse(targetWindow, videoId);
-  if (nativePlayer) player = nativePlayer;
+  const trackContext = getCurrentAudioTrackContext(targetWindow, videoId);
+  if (nativePlayer) {
+    trackContext.push(...getPlayerFormats(player));
+    player = nativePlayer;
+  }
 
   const playerServerAbrStreamingUrl =
     player.streamingData?.serverAbrStreamingUrl;
 
   // Resolve a concrete runtime track ID rather than deriving a suffix from language.
   const requestedSabrLanguage = normalizeAudioLanguage(sourceLanguage);
-  const resolvedSabrTrack = await waitForSabrAudioTrackId(
-    targetWindow,
-    signal,
-    sourceLanguage,
-    2000,
-  );
-  const sabrAvailableTrackIds = resolvedSabrTrack.availableTrackIds;
-  if (resolvedSabrTrack.trackId)
-    switchYouTubeSabrAudioTrack(targetWindow, resolvedSabrTrack.trackId);
-
-  const sabrAudioTrackId = resolvedSabrTrack.trackId;
-  let sabrTrackSelection:
-    | "ui-language"
-    | "supported-alternative"
-    | "native-only"
-    | "native-auto";
-
-  if (resolvedSabrTrack.usedSupportedAlternative) {
-    sabrTrackSelection = "supported-alternative";
-  } else if (sabrAudioTrackId) {
-    sabrTrackSelection = "ui-language";
-  } else if (sabrAvailableTrackIds.length === 0) {
-    sabrTrackSelection =
-      requestedSabrLanguage && requestedSabrLanguage !== "auto"
-        ? "native-only"
-        : "native-auto";
-  } else {
-    throw new Error(
-      `Audio downloader. SABR found no VOT-supported audio track ` +
-        `(requested: ${sourceLanguage ?? "auto"}, available: ${sabrAvailableTrackIds.join(", ")})`,
-    );
-  }
-
-  const actualSabrLanguage = sabrAudioTrackId
-    ? sabrTrackLanguage(sabrAudioTrackId)
-    : requestedSabrLanguage || undefined;
-
-  WEB_ABR_RESOLVED_AUDIO_LANGUAGES.set(videoId, {
-    videoId,
-    requestedLanguage: requestedSabrLanguage || undefined,
-    actualLanguage: actualSabrLanguage,
-    trackId: sabrAudioTrackId,
-    selection: sabrTrackSelection,
-  });
-
+  const automatic = !requestedSabrLanguage || requestedSabrLanguage === "auto";
+  const rawFormats = getPlayerFormats(player);
+  trackContext.push(...rawFormats);
+  const activeTrack = getActiveYouTubeAudioTrack(targetWindow, videoId);
+  // auto keeps the native choice, unless a supported track has to stand in for it
+  const downloadRequest = automatic
+    ? resolveYouTubeDownloadLanguage(trackContext, undefined, {
+        activeTrack,
+        runtimeLanguages: getAvailableYouTubeAudioTrackLanguages(
+          targetWindow,
+          videoId,
+        ),
+      })
+    : sourceLanguage;
+  const resolvedSabrTrack = downloadRequest
+    ? await waitForSabrAudioTrackId(
+        targetWindow,
+        signal,
+        downloadRequest,
+        2000,
+        { videoId, formats: trackContext },
+      )
+    : undefined;
+  // never touch the user's active track; SabrStream streams the selected format itself
+  const requestedTrackId = resolvedSabrTrack?.trackId;
+  // a known track of the video stands in for a missing requested language
+  const downloadLanguage =
+    resolvedSabrTrack?.language || normalizeAudioLanguage(downloadRequest);
   // Keep config/formats from one coherent player response. SabrStream starts
   // from that response URL, while sabrDiagnosticFetch may substitute a fresh
   // passively observed native URL at transport time. This avoids reprocessing
@@ -180,11 +175,6 @@ export async function* trySabrAudioChunks(
     );
   }
 
-  const rawFormats = [
-    ...(player.streamingData?.adaptiveFormats ?? []),
-    ...(player.streamingData?.formats ?? []),
-  ];
-
   const availableSabrFormats = rawFormats.flatMap((format) => {
     if (!isUsableYouTubeAudioFormat(format)) return [];
     try {
@@ -197,58 +187,55 @@ export async function* trySabrAudioChunks(
   });
   const selected = selectSabrAudioFormat(
     availableSabrFormats,
-    sabrAudioTrackId,
-    sourceLanguage,
+    requestedTrackId,
+    downloadLanguage,
+    trackContext,
+    activeTrack,
   );
   if (!selected) {
-    throw new Error(
+    throw new AudioTrackSelectionError(
       `Audio downloader. SABR has no compatible available audio format for selected track ` +
-        `${sabrAudioTrackId ?? sourceLanguage ?? "native/default"}`,
+        `${requestedTrackId ?? sourceLanguage ?? "native/default"}`,
     );
   }
-  // Trackless player metadata describes an available representation, not a
-  // foreign track. Bind only that case to the resolved runtime audio track.
+  // an original identified by xtags alone can have a concrete ID on the watch page
+  const preference =
+    automatic && !selected.audioTrackId
+      ? resolveYouTubeAudioPreference(
+          trackContext,
+          activeTrack,
+          downloadLanguage,
+        )
+      : undefined;
+  const sabrAudioTrackId =
+    selected.audioTrackId ||
+    requestedTrackId ||
+    (preference?.source !== "default" ? preference?.trackId : undefined);
   const selectedSabr =
     selected.audioTrackId || !sabrAudioTrackId
       ? selected
       : { ...selected, audioTrackId: sabrAudioTrackId };
-
   const rawInnertubeContext = getConfigValue(config, "INNERTUBE_CONTEXT") as
     | { client?: Record<string, unknown> }
     | undefined;
   const nativeClient = rawInnertubeContext?.client ?? {};
-  const clientInfo = {
+  const clientInfo: SabrClientInfo = {
     clientName:
       Number(getConfigValue(config, "INNERTUBE_CONTEXT_CLIENT_NAME")) || 1,
     clientVersion,
-    ...(typeof nativeClient.hl === "string" && nativeClient.hl
-      ? { acceptLanguage: nativeClient.hl }
-      : {}),
-    ...(typeof nativeClient.deviceMake === "string" && nativeClient.deviceMake
-      ? { deviceMake: nativeClient.deviceMake }
-      : {}),
-    ...(typeof nativeClient.deviceModel === "string" && nativeClient.deviceModel
-      ? { deviceModel: nativeClient.deviceModel }
-      : {}),
-    ...(typeof nativeClient.osName === "string" && nativeClient.osName
-      ? { osName: nativeClient.osName }
-      : {}),
-    ...(typeof nativeClient.osVersion === "string" && nativeClient.osVersion
-      ? { osVersion: nativeClient.osVersion }
-      : {}),
-  } as ConstructorParameters<typeof SabrStream>[0]["clientInfo"];
+  };
+  // Only non-empty page values are forwarded. Missing or blank ones are left out
+  // entirely, so the created request keeps its default shape.
+  for (const [sourceKey, payloadKey] of nativeClientInfoFields) {
+    const value = nativeClient[sourceKey];
+    if (typeof value !== "string" || !value) continue;
+    clientInfo[payloadKey] = value;
+  }
 
   // SABR (sabr=1) does not send the GVS PO token as a `pot=` URL query.
   // googlevideo/SabrStream serializes `poToken` into the SABR protobuf payload.
   // Reuse the same page BotGuard minter/binding policy as the direct Web-ABR path.
-  const playerContexts = getConfigValue(config, "WEB_PLAYER_CONTEXT_CONFIGS");
-  const pageExperimentFlags = Object.values(
-    playerContexts && typeof playerContexts === "object" ? playerContexts : {},
-  ).flatMap((entry: { serializedExperimentFlags?: unknown } | null) =>
-    typeof entry?.serializedExperimentFlags === "string"
-      ? [entry.serializedExperimentFlags]
-      : [],
-  );
+  const pageExperimentFlags = getPageExperimentFlags(config);
   const sabrPoTokenBinding = selectGvsPoTokenBinding(videoId, {
     loggedIn: Boolean(authorization),
     dataSyncId:
@@ -664,16 +651,12 @@ export async function* trySabrAudioChunks(
 
     const audioReader = started.audioStream.getReader();
 
-    // SABR is a stream too: emit normal AudioChunks while downloading instead
-    // of buffering the complete track in memory and uploading one huge chunk.
+    // Emit AudioChunks while the stream is read instead of one huge chunk.
     // Keep one completed chunk pending so only the actual final chunk is marked
     // with isLastChunk=true.
-    const pending: Uint8Array[] = [];
-    let pendingSize = 0;
-    let readyChunk: Uint8Array | null = null;
-    let total = 0;
-
     const { minChunkSize } = votConfig;
+    const batcher = new AudioChunkBatcher(minChunkSize);
+    let total = 0;
     try {
       while (true) {
         signal.throwIfAborted();
@@ -701,10 +684,7 @@ export async function* trySabrAudioChunks(
         if (done) break;
         if (!value?.byteLength) continue;
 
-        const copy = new Uint8Array(value.byteLength);
-        copy.set(
-          new Uint8Array(value.buffer, value.byteOffset, value.byteLength),
-        );
+        const copy = toLocalUint8Array(value);
 
         total += copy.byteLength;
 
@@ -712,60 +692,50 @@ export async function* trySabrAudioChunks(
         // read itself so upload chunks do not inherit SABR stream boundaries.
         let copyOffset = 0;
         while (copyOffset < copy.byteLength) {
-          const remaining = minChunkSize - pendingSize;
-          const take = Math.min(remaining, copy.byteLength - copyOffset);
-
-          pending.push(copy.subarray(copyOffset, copyOffset + take));
-          pendingSize += take;
+          const take = Math.min(
+            minChunkSize - batcher.bufferedSize,
+            copy.byteLength - copyOffset,
+          );
+          const ready = batcher.push(
+            copy.subarray(copyOffset, copyOffset + take),
+          );
           copyOffset += take;
 
-          if (pendingSize >= minChunkSize) {
-            const nextChunk = concatBuffers(pending);
-            pending.length = 0;
-            pendingSize = 0;
-
-            if (readyChunk) {
-              debug.log("[SABR] yielding chunk", {
-                size: readyChunk.byteLength,
-                isLastChunk: false,
-                total,
-                pendingSize,
-                aborted: signal.aborted,
-              });
-              yield { buffer: readyChunk, isLastChunk: false };
-              debug.log("[SABR] resumed after yield", {
-                total,
-                aborted: signal.aborted,
-              });
-            }
-            readyChunk = nextChunk;
+          if (ready) {
+            debug.log("[SABR] yielding chunk", {
+              size: ready.byteLength,
+              isLastChunk: false,
+              total,
+              pendingSize: batcher.bufferedSize,
+              aborted: signal.aborted,
+            });
+            yield { buffer: ready, isLastChunk: false };
+            debug.log("[SABR] resumed after yield", {
+              total,
+              aborted: signal.aborted,
+            });
           }
         }
       }
 
-      if (pendingSize > 0) {
-        const tail = concatBuffers(pending);
-        pending.length = 0;
-        pendingSize = 0;
-
-        if (readyChunk) {
-          debug.log("[SABR] yielding chunk", {
-            size: readyChunk.byteLength,
-            isLastChunk: false,
-            total,
-            pendingSize,
-            aborted: signal.aborted,
-          });
-          yield { buffer: readyChunk, isLastChunk: false };
-          debug.log("[SABR] resumed after yield", {
-            total,
-            aborted: signal.aborted,
-          });
-        }
-        readyChunk = tail;
+      const tail = batcher.flushTail();
+      if (tail) {
+        debug.log("[SABR] yielding chunk", {
+          size: tail.byteLength,
+          isLastChunk: false,
+          total,
+          pendingSize: batcher.bufferedSize,
+          aborted: signal.aborted,
+        });
+        yield { buffer: tail, isLastChunk: false };
+        debug.log("[SABR] resumed after yield", {
+          total,
+          aborted: signal.aborted,
+        });
       }
 
-      if (total < 1 || !readyChunk)
+      const finalChunk = batcher.readyChunk;
+      if (total < 1 || !finalChunk)
         throw new Error("Audio downloader. SABR returned empty audio");
 
       // A SABR ReadableStream can occasionally close cleanly even though only
@@ -794,12 +764,12 @@ export async function* trySabrAudioChunks(
       }
 
       debug.log("[SABR] yielding final chunk", {
-        size: readyChunk.byteLength,
+        size: finalChunk.byteLength,
         isLastChunk: true,
         total,
         aborted: signal.aborted,
       });
-      yield { buffer: readyChunk, isLastChunk: true };
+      yield { buffer: finalChunk, isLastChunk: true };
       debug.log("[SABR] resumed after final yield", {
         total,
         aborted: signal.aborted,
@@ -808,8 +778,8 @@ export async function* trySabrAudioChunks(
       debug.error("[SABR] audio reader failed", {
         error,
         total,
-        pendingSize,
-        readyChunkSize: readyChunk?.byteLength ?? 0,
+        pendingSize: batcher.bufferedSize,
+        readyChunkSize: batcher.readyChunk?.byteLength ?? 0,
         aborted: signal.aborted,
         reason: signal.reason,
       });
@@ -817,8 +787,8 @@ export async function* trySabrAudioChunks(
     } finally {
       debug.log("[SABR] releasing audio reader", {
         total,
-        pendingSize,
-        readyChunkSize: readyChunk?.byteLength ?? 0,
+        pendingSize: batcher.bufferedSize,
+        readyChunkSize: batcher.readyChunk?.byteLength ?? 0,
         aborted: signal.aborted,
         reason: signal.reason,
       });

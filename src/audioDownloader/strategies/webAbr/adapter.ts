@@ -1,9 +1,9 @@
-import type { AudioChunk } from "./audioChunks";
-import { getQueuedAudioChunks } from "./audioDownloadQueue";
+import type { AudioChunk } from "../../core/chunks";
+import { getQueuedAudioChunks } from "../../core/queue";
 import {
   getWebAbrAudioChunks as getLegacyWebAbrAudioChunks,
   type WebAbrWindow,
-} from "./webAbr";
+} from "./client";
 
 const WEB_ABR_DOWNLOAD_QUEUE = new Map<string, Promise<void>>();
 

@@ -1,7 +1,6 @@
 import YoutubeHelper from "@vot.js/ext/helpers/youtube";
 import { getVideoID } from "@vot.js/ext/utils/videoData";
-import { availableLangs } from "@vot.js/shared/consts";
-import type { RequestLang } from "@vot.js/shared/types/data";
+import { getYouTubeRuntimeAudioTrack } from "../../audioDownloader/selection/youtube";
 import { DEFAULT_AUTO_HIDE_DELAY } from "../../config/config";
 import {
   isDesktopYouTubeLikeSite,
@@ -222,37 +221,25 @@ function bindAudioTrackLanguageSync(ctx: ExtraEventsContext): void {
   const { self } = ctx;
   if (self.site.host !== "youtube" || self.site.additionalData === "mobile")
     return;
-  let lastSyncedAudioTrackLanguage: RequestLang | undefined;
-  const syncAudioTrackLanguage = async () => {
+  let lastTrackKey: string | undefined;
+  const syncAudioTrackLanguage = async (event?: Event) => {
     try {
-      if (!self.videoData) return;
+      const videoData = self.videoData;
+      if (!videoData || videoData.isStream) return;
       const player = YoutubeHelper.getPlayer();
       const availableTracks = player?.getAvailableAudioTracks?.() ?? null;
       if (!Array.isArray(availableTracks) || availableTracks.length <= 1)
         return;
-      const currentTrackInfo = player?.getAudioTrack?.()?.getLanguageInfo?.();
-      const currentTrackId = currentTrackInfo?.id;
-      const currentLanguageCode =
-        currentTrackId && currentTrackId !== "und"
-          ? currentTrackId.toLowerCase().split(/[-_.]/)[0]
-          : undefined;
-      if (!currentLanguageCode) return;
-      if (!availableLangs.includes(currentLanguageCode as RequestLang)) return;
-      const currentLanguage = currentLanguageCode as RequestLang;
-      if (currentLanguage === lastSyncedAudioTrackLanguage) return;
-      lastSyncedAudioTrackLanguage = currentLanguage;
-      if (currentLanguage === self.videoData.detectedLanguage) return;
-      self.videoManager.rememberDetectedLanguage(
-        self.videoData.videoId,
-        currentLanguage,
-      );
-      self.setSelectMenuValues(
-        currentLanguage,
-        self.videoData.responseLanguage,
-      );
+      const active = getYouTubeRuntimeAudioTrack(player?.getAudioTrack?.());
+      const trackKey = `${videoData.videoId}:${active?.trackId ?? active?.language}`;
+      if (trackKey === lastTrackKey && event?.type !== "onApiChange") return;
+      lastTrackKey = trackKey;
+      const currentLanguage =
+        self.videoManager.syncYoutubeAudioLanguage(videoData);
+      if (!currentLanguage) return;
       if (
         self.data?.autoTranslate &&
-        currentLanguage !== self.videoData.responseLanguage
+        currentLanguage !== videoData.responseLanguage
       ) {
         debug.log(
           `Audio track language changed to ${currentLanguage}, triggering auto-translation`,

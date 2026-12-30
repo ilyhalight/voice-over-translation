@@ -104,6 +104,12 @@ export function isAbortError(err: unknown): boolean {
   );
 }
 
+export class AudioTrackSelectionError extends Error {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
+  }
+}
+
 /**
  * Coarse, content-free failure class (safe to send in telemetry). Raw errors
  * may carry response data, so only fixed labels are ever derived from them.
@@ -172,7 +178,7 @@ export function categorizeFailure(error: unknown): string {
     return "decode";
   }
   if (
-    /no\s+(?:[\w-]+\s+){0,3}audio\s+track|could\s+not\s+resolve\s+[\w-]+\s+audio\s+language|no\s+compatible\s+[\w-]+\s+format/i.test(
+    /no\s+(?:[\w-]+\s+){0,3}audio\s+track|no\s+compatible\s+[\w-]+\s+format/i.test(
       text,
     )
   ) {

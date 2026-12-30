@@ -1,12 +1,16 @@
 import type { GetAudioFromAPIOptions } from "../../types/audioDownloader";
 import debug from "../../utils/debug";
 import { makeAbortError } from "../../utils/errors";
-import type { AudioChunk } from "./audioChunks";
-import type { AudioBridgeStrategy } from "./audioStrategy";
+import type { AudioChunk } from "../core/chunks";
+import type { AudioBridgeStrategy } from "../core/strategy";
+import {
+  MSE_BRIDGE_MESSAGE_TIMEOUT_MS,
+  MSE_BRIDGE_MESSAGE_TYPE,
+  type MseBridgeMessage,
+  type MseBridgeRequestPayload,
+} from "./protocol";
 
-const MESSAGE_TYPE = "get-audio-chunks-by-mse-in-main-world";
 export const STREAM_TIMEOUT_MS = 30 * 60_000;
-const MESSAGE_TIMEOUT_MS = 5 * 60_000;
 
 function parseAudioBridgeChunk(payload: unknown): AudioChunk {
   if (!payload || typeof payload !== "object" || !("buffer" in payload)) {
@@ -82,7 +86,7 @@ async function* getAudioBridgeChunks(
     clearTimeout(messageTimeout);
     messageTimeout = setTimeout(
       () => finish(new Error("Audio bridge message timed out")),
-      MESSAGE_TIMEOUT_MS,
+      MSE_BRIDGE_MESSAGE_TIMEOUT_MS,
     );
   };
   const throwIfFailed = () => {
@@ -96,7 +100,7 @@ async function* getAudioBridgeChunks(
     globalThis.postMessage(
       {
         messageId,
-        messageType: MESSAGE_TYPE,
+        messageType: MSE_BRIDGE_MESSAGE_TYPE,
         messageDirection: "request",
         isStreamFinished: true,
         isAborted: true,
@@ -104,7 +108,7 @@ async function* getAudioBridgeChunks(
       "*",
     );
   const onMessage = (event: MessageEvent) => {
-    const message = event.data;
+    const message = event.data as MseBridgeMessage | undefined;
     // Firefox/Safari userscript realms can expose the same page Window through
     // a different WindowProxy/wrapper, so event.source identity is not reliable.
     // Authenticate bridge responses by same-origin delivery plus the per-request
@@ -114,7 +118,7 @@ async function* getAudioBridgeChunks(
       !message ||
       event.origin !== expectedOrigin ||
       message.messageId !== messageId ||
-      message.messageType !== MESSAGE_TYPE ||
+      message.messageType !== MSE_BRIDGE_MESSAGE_TYPE ||
       message.messageDirection !== "response"
     ) {
       return;
@@ -193,13 +197,13 @@ async function* getAudioBridgeChunks(
       globalThis.postMessage(
         {
           messageId,
-          messageType: MESSAGE_TYPE,
+          messageType: MSE_BRIDGE_MESSAGE_TYPE,
           messageDirection: "request",
           payload: {
             pureVideoId: videoId,
             audioDownloadType,
             sourceLanguage,
-          },
+          } satisfies MseBridgeRequestPayload,
         },
         "*",
       );
