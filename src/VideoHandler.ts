@@ -54,10 +54,7 @@ import { hasValidAccountToken } from "./utils/account";
 import debug from "./utils/debug";
 import { getEnvironmentInfo as getEnvironmentInfoImpl } from "./utils/environment";
 import { GM_fetch, isSupportGMXhr } from "./utils/gm";
-import {
-  createIntervalIdleChecker,
-  type IntervalIdleChecker,
-} from "./utils/intervalIdleChecker";
+import { IntervalIdleChecker } from "./utils/intervalIdleChecker";
 import { stringifyCircularSafe } from "./utils/json";
 import { calculatedResLang, fnv1a32ToKeyPart } from "./utils/utils";
 import {
@@ -484,7 +481,7 @@ export class VideoHandler {
     this.abortController = new AbortController();
     this.actionsAbortController = new AbortController();
     this.cacheManager = new CacheManager();
-    this.interactionChecker = createIntervalIdleChecker();
+    this.interactionChecker = new IntervalIdleChecker();
     this.interactionChecker.start();
     // Create helper instances
     const mount = this.getOverlayMount(container);

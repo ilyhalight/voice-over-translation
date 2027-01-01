@@ -11,11 +11,11 @@ import { resolveBootstrapMode } from "./core/bootstrapPolicy";
 import { findConnectedContainerBySelector } from "./core/containerResolution";
 import debug from "./utils/debug";
 import { isIframe } from "./utils/iframeConnector";
-import { createIntervalIdleChecker } from "./utils/intervalIdleChecker";
+import { IntervalIdleChecker } from "./utils/intervalIdleChecker";
 import { VideoObserver } from "./utils/VideoObserver";
 import { VideoHandler } from "./VideoHandler";
 
-const videoObserverChecker = createIntervalIdleChecker();
+const videoObserverChecker = new IntervalIdleChecker();
 const videoObserver = new VideoObserver(videoObserverChecker);
 const videosWrappers = new WeakMap<HTMLVideoElement, VideoHandler>();
 let servicesCache: ServiceConf[] | null = null;

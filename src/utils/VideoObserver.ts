@@ -1,10 +1,7 @@
 import { isAdMarkerElement, isInsideAdMarker } from "./adMarkers";
 import debug from "./debug";
 import { EventImpl } from "./eventImpl";
-import {
-  createIntervalIdleChecker,
-  type IntervalIdleChecker,
-} from "./intervalIdleChecker";
+import { IntervalIdleChecker } from "./intervalIdleChecker";
 
 type HTMLVideoWithAudioMetadata = HTMLVideoElement & {
   audioTracks?: { length: number };
@@ -149,7 +146,7 @@ export class VideoObserver {
   };
 
   constructor(
-    intervalIdleChecker: IntervalIdleChecker = createIntervalIdleChecker(),
+    intervalIdleChecker: IntervalIdleChecker = new IntervalIdleChecker(),
   ) {
     this.intervalIdleChecker = intervalIdleChecker;
   }
