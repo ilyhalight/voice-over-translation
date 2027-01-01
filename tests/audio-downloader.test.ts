@@ -6,7 +6,8 @@ import {
   WEB_ABR_STRATEGY,
   WEB_MSE_PROXY_STRATEGY,
 } from "../src/audioDownloader/strategies";
-import { makeAbortError } from "../src/utils/errors";
+import type { AudioDownloadFailureReason } from "../src/types/audioDownloader";
+import { AudioTrackSelectionError, makeAbortError } from "../src/utils/errors";
 
 function deferred<T>() {
   let resolve: (value: T | PromiseLike<T>) => void;
@@ -181,12 +182,16 @@ type StrategyFn = (options: {
   }>;
 }>;
 
-function patchStrategies(abr: StrategyFn, mse: StrategyFn) {
+function patchStrategies(
+  abr: StrategyFn,
+  mse: StrategyFn,
+  sabr: StrategyFn = sabrUnavailable,
+) {
   const table = strategies as unknown as Record<string, StrategyFn>;
   const prevSabr = table[SABR_STRATEGY];
   const prevAbr = table[WEB_ABR_STRATEGY];
   const prevMse = table[WEB_MSE_PROXY_STRATEGY];
-  table[SABR_STRATEGY] = sabrUnavailable;
+  table[SABR_STRATEGY] = sabr;
   table[WEB_ABR_STRATEGY] = abr;
   table[WEB_MSE_PROXY_STRATEGY] = mse;
   return () => {
@@ -624,4 +629,93 @@ test("completed audio cache keeps only the last video", async () => {
   } finally {
     restore();
   }
+});
+
+async function collectedErrors(
+  abr: StrategyFn,
+  mse: StrategyFn,
+  language = "de",
+  sabr?: StrategyFn,
+) {
+  const restore = patchStrategies(abr, mse, sabr);
+  const events: { reason?: AudioDownloadFailureReason }[] = [];
+  try {
+    const downloader = new AudioDownloader("auto");
+    downloader.addEventListener(
+      "downloadAudioError",
+      (_id, _videoId, reason) => {
+        events.push({ reason });
+      },
+    );
+    await downloader.runAudioDownload(
+      `q-reason-${language}`,
+      "t-reason",
+      new AbortController().signal,
+      language,
+    );
+  } finally {
+    restore();
+  }
+  return events;
+}
+
+const noAudioTrack = async (): Promise<never> => {
+  throw new AudioTrackSelectionError("No matching language");
+};
+
+test("a failed download without a sign-in hint carries no reason", async () => {
+  expect(await collectedErrors(noAudioTrack, noAudioTrack)).toEqual([
+    { reason: undefined },
+  ]);
+  // the old missing-language messages are ordinary failures now
+  const sabrLike = async (): Promise<never> => {
+    throw new Error(
+      "Audio downloader. SABR could not resolve requested audio language de to a YouTube trackId within 8000ms (available: ru.3)",
+    );
+  };
+  expect(await collectedErrors(sabrLike, noAudioTrack)).toEqual([
+    { reason: undefined },
+  ]);
+});
+
+test("network and timeout noise never becomes a reason", async () => {
+  const abrWithCause = async (): Promise<never> => {
+    throw new AudioTrackSelectionError("Audio downloader. logic failed", {
+      cause: new Error("Failed to fetch"),
+    });
+  };
+  expect(await collectedErrors(abrWithCause, noAudioTrack)).toEqual([
+    { reason: undefined },
+  ]);
+  expect(
+    await collectedErrors(
+      async () => {
+        throw new Error("Audio downloader. web ABR returned no formats", {
+          cause: new Error("Failed to fetch"),
+        });
+      },
+      async () => {
+        throw new Error("Failed to fetch");
+      },
+    ),
+  ).toEqual([{ reason: undefined }]);
+});
+
+test("the sign-in hint is reported alone or next to another failure", async () => {
+  const signIn = async (): Promise<never> => {
+    throw new Error("YOUTUBE_SIGN_IN_SUGGESTED");
+  };
+  expect(await collectedErrors(signIn, noAudioTrack)).toEqual([
+    { reason: "sign-in-suggested" },
+  ]);
+  expect(
+    await collectedErrors(signIn, async () => {
+      throw new Error("mse boom");
+    }),
+  ).toEqual([{ reason: "sign-in-suggested" }]);
+  expect(
+    await collectedErrors(noAudioTrack, async () => {
+      throw new Error("mse boom");
+    }),
+  ).toEqual([{ reason: undefined }]);
 });

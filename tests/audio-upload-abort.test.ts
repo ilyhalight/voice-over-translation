@@ -7,6 +7,7 @@ import {
   WEB_MSE_PROXY_STRATEGY,
 } from "../src/audioDownloader/strategies";
 import { VOTTranslationHandler } from "../src/core/translationHandler";
+import type { AudioDownloadFailureReason } from "../src/types/audioDownloader";
 import VOTLocalizedError from "../src/VOTLocalizedError";
 import { requestTranslationAudio } from "../src/videoHandler/modules/translationShared";
 
@@ -606,7 +607,7 @@ type FallbackHandler = {
   onDownloadAudioError(
     translationId: string,
     videoId: string,
-    signInSuggested?: boolean,
+    reason?: AudioDownloadFailureReason,
   ): Promise<void>;
 };
 
@@ -678,6 +679,28 @@ describe("audio fallback depends on GM XHR support", () => {
     );
     expect(handler.downloading).toBe(false);
     expect(settle).toHaveBeenCalledExactlyOnceWith(undefined);
+  });
+
+  test("a sign-in hint shows its own message and skips the fallback", async () => {
+    gmXhrSupport.enabled = true;
+    const { handler, requestVtransFailAudio, requestVtransAudio, settle } =
+      createHandler();
+
+    await handler.onDownloadAudioError(
+      "tr-fallback",
+      "vid-fallback",
+      "sign-in-suggested",
+    );
+
+    expect(requestVtransFailAudio).not.toHaveBeenCalled();
+    expect(requestVtransAudio).not.toHaveBeenCalled();
+    expect(handler.downloading).toBe(false);
+    expect(settle).toHaveBeenCalledTimes(1);
+    const settledError = settle.mock.calls[0][0];
+    expect(settledError).toBeInstanceOf(VOTLocalizedError);
+    expect((settledError as VOTLocalizedError).unlocalizedMessage).toBe(
+      "VOTYouTubeSignInSuggested",
+    );
   });
 
   test.each([false, true])(

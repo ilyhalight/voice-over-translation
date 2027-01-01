@@ -1,4 +1,4 @@
-import type { WebAbrWindow } from "./webAbr";
+import type { WebAbrWindow } from "../strategies/webAbr/client";
 
 declare const unsafeWindow: WebAbrWindow | undefined;
 

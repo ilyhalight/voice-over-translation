@@ -8,7 +8,7 @@ import type { RequestLang, ResponseLang } from "@vot.js/shared/types/data";
 import { isSupportGMXhr } from "#utils/gm.ts";
 import logger from "#utils/logger.ts";
 import { AudioDownloader } from "../audioDownloader";
-import { STREAM_TIMEOUT_MS } from "../audioDownloader/strategies/webAudioBridge";
+import { STREAM_TIMEOUT_MS } from "../audioDownloader/bridge/client";
 import { t } from "../localization/localizationProvider";
 import { openAuthWindow } from "../modules/auth/window";
 import { captureException } from "../modules/telemetry/client";
@@ -18,6 +18,7 @@ import {
 } from "../modules/telemetry/context";
 import { deleteAccount } from "../stores/account";
 import type {
+  AudioDownloadFailureReason,
   DownloadedAudioData,
   DownloadedPartialAudioData,
 } from "../types/audioDownloader";
@@ -214,13 +215,12 @@ export class VOTTranslationHandler {
       }
       debug.error("Failed to upload downloaded audio", error);
       this.reportAudioFailure(error, "uploadAudio", "upload", videoId);
-      this.finishDownloadFailure(
+      return this.finishDownloadFailure(
         error instanceof Error
           ? error
           : new Error("Audio downloader failed while uploading full audio"),
         runId,
       );
-      return;
     }
     this.audioDownloader.clearCachedAudio(videoId);
     this.finishDownloadSuccess(runId);
@@ -307,11 +307,10 @@ export class VOTTranslationHandler {
             : index - 1,
         failed: true,
       };
-      this.finishDownloadFailure(
+      return this.finishDownloadFailure(
         new VOTLocalizedError("VOTRetryTranslation"),
         runId,
       );
-      return;
     }
 
     if (amount !== undefined && index === amount - 1) {
@@ -324,7 +323,7 @@ export class VOTTranslationHandler {
   private readonly onDownloadAudioError = async (
     translationId: string,
     videoId: string,
-    signInSuggested = false,
+    reason?: AudioDownloadFailureReason,
   ) => {
     if (!this.downloading) {
       debug.log("skip downloadAudioError");
@@ -338,26 +337,26 @@ export class VOTTranslationHandler {
 
     debug.error("[AudioDownload] failed to download audio from source", {
       videoId,
+      reason,
     });
-    const videoUrl = this.getCanonicalUrl(videoId);
 
     // The fail-audio-js endpoint is a rare fallback. Keep its usage minimal and
     // only call it for YouTube when extension support GM XHR.
     const shouldUseFallback =
       this.videoHandler.site.host === "youtube" && isSupportGMXhr;
 
-    if (signInSuggested || !shouldUseFallback) {
-      this.finishDownloadFailure(
+    if (reason || !shouldUseFallback) {
+      return this.finishDownloadFailure(
         new VOTLocalizedError(
-          signInSuggested
+          reason === "sign-in-suggested"
             ? "VOTYouTubeSignInSuggested"
             : "VOTFailedDownloadAudio",
         ),
         runId,
       );
-      return;
     }
 
+    const videoUrl = this.getCanonicalUrl(videoId);
     try {
       if (this.requestedFailAudio.has(videoUrl)) {
         debug.log("fail-audio-js request already sent for this video");
@@ -374,10 +373,8 @@ export class VOTTranslationHandler {
             fileId: `fallback-empty-audio:video-translation:${videoId}`,
           },
         );
-
         this.requestedFailAudio.add(videoUrl);
       }
-
       this.finishDownloadSuccess(runId);
     } catch (error) {
       debug.error("fail-audio-js request failed", error);

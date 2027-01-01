@@ -1,15 +1,17 @@
+import { createTimeoutSignal } from "../../../utils/abort";
+import { isAbortError } from "../../../utils/errors";
+import { getTopPageWindow } from "../../youtube/page";
+import type { YouTubePagePlayer } from "../../youtube/player";
 import {
   findJsonValueEnd,
-  getConfigValue,
   getPlayerUrl,
+  N_PATTERN,
   solveYouTubeChallenges,
   validPageValue,
   type WebAbrWindow,
   type WebEmbeddedPlayerResponse,
   type YouTubeConfig,
-} from "./webAbr";
-
-import { getTopPageWindow } from "./youtubePage";
+} from "../webAbr/client";
 
 function readInitialPlayerResponseFromDocument(
   targetWindow: WebAbrWindow,
@@ -92,13 +94,14 @@ export function getNativePlayerResponse(
   const candidates: WebEmbeddedPlayerResponse[] = [];
   try {
     const pageWindow = getTopPageWindow(targetWindow);
-    const moviePlayer = pageWindow.document.querySelector("#movie_player") as
-      | (HTMLElement & { getPlayerResponse?: () => unknown })
-      | null;
+    const moviePlayer =
+      pageWindow.document.querySelector<
+        YouTubePagePlayer<WebEmbeddedPlayerResponse>
+      >("#movie_player");
     if (moviePlayer && typeof moviePlayer.getPlayerResponse === "function") {
       const response = moviePlayer.getPlayerResponse();
       if (response && typeof response === "object") {
-        candidates.push(response as WebEmbeddedPlayerResponse);
+        candidates.push(response);
       }
     }
   } catch {}
@@ -121,8 +124,6 @@ export function getNativePlayerResponse(
   }
 }
 
-const N_PATTERN = /^[A-Za-z0-9_-]{4,}$/;
-
 export async function resolveSabrStreamingUrl(
   targetWindow: WebAbrWindow,
   rawUrl: string,
@@ -140,13 +141,27 @@ export async function resolveSabrStreamingUrl(
       "Audio downloader. YouTube player URL is unavailable for SABR n solve",
     );
   }
-  const response = await targetWindow.fetch(playerUrl, { signal });
-  if (!response.ok) {
-    throw new Error(
-      `Audio downloader. YouTube player request failed (${response.status})`,
-    );
+  const requestTimeout = createTimeoutSignal(15_000, signal);
+  let code: string;
+  try {
+    const response = await targetWindow.fetch(playerUrl, {
+      signal: requestTimeout.signal,
+    });
+    if (!response.ok) {
+      throw new Error(
+        `Audio downloader. YouTube player request failed (${response.status})`,
+      );
+    }
+    code = await response.text();
+  } catch (error) {
+    if (signal.aborted || !isAbortError(error)) throw error;
+    // a stalled player fetch must retry, not look like a caller cancel
+    throw new Error("Audio downloader. YouTube player request timed out", {
+      cause: error,
+    });
+  } finally {
+    requestTimeout.cleanup();
   }
-  const code = await response.text();
   signal.throwIfAborted();
   const raw = solveYouTubeChallenges(targetWindow, code, undefined, n);
   const solvedN = validPageValue(raw.n, n, N_PATTERN);
@@ -155,52 +170,4 @@ export async function resolveSabrStreamingUrl(
   }
   url.searchParams.set("n", solvedN);
   return url.toString();
-}
-
-function buildContentPlaybackContext(
-  signatureTimestamp: unknown,
-): Record<string, unknown> {
-  const context: Record<string, unknown> = {
-    html5Preference: "HTML5_PREF_WANTS",
-  };
-  const timestamp = Number(signatureTimestamp);
-  if (Number.isFinite(timestamp) && timestamp > 0) {
-    context.signatureTimestamp = timestamp;
-  }
-  return context;
-}
-
-export function buildSabrPlayerRequest(
-  config: YouTubeConfig,
-  videoId: string,
-  extractedSignatureTimestamp?: number,
-): Record<string, unknown> {
-  const rawContext = getConfigValue(config, "INNERTUBE_CONTEXT");
-  if (!rawContext || typeof rawContext !== "object") {
-    throw new Error("Audio downloader. web client context is unavailable");
-  }
-
-  const context = JSON.parse(JSON.stringify(rawContext)) as {
-    client?: Record<string, unknown>;
-    thirdParty?: Record<string, unknown>;
-  };
-  context.client ??= {};
-  const client = context.client;
-  client.clientName = "WEB";
-  client.clientVersion =
-    getConfigValue(config, "INNERTUBE_CLIENT_VERSION") ?? client.clientVersion;
-  client.originalUrl = `https://www.youtube.com/watch?v=${videoId}`;
-  delete context.thirdParty;
-
-  return {
-    context,
-    videoId,
-    playbackContext: {
-      contentPlaybackContext: buildContentPlaybackContext(
-        extractedSignatureTimestamp ?? getConfigValue(config, "STS"),
-      ),
-    },
-    contentCheckOk: true,
-    racyCheckOk: true,
-  };
 }

@@ -10,13 +10,13 @@ const IFRAME_ORIGIN = "https://www.youtube.com";
 const VIDEO_ID = "dQw4w9WgXcQ";
 
 const { initMseProxyHandler } = await import(
-  "../src/audioDownloader/strategies/mseProxyHandler"
+  "../src/audioDownloader/strategies/mse/handler"
 );
 const { getAudioFromBridge } = await import(
-  "../src/audioDownloader/strategies/webAudioBridge"
+  "../src/audioDownloader/bridge/client"
 );
 const { WEB_MSE_PROXY_STRATEGY } = await import(
-  "../src/audioDownloader/strategies/audioStrategy"
+  "../src/audioDownloader/core/strategy"
 );
 
 type AnyMessage = {

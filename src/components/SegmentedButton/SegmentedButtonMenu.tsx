@@ -8,6 +8,7 @@ import { clamp } from "#utils/number.ts";
 import { AudioDownloader } from "../../audioDownloader";
 import { t } from "../../localization/localizationProvider";
 import { setSettings, settings } from "../../stores/settings";
+import type { AudioDownloadFailureReason } from "../../types/audioDownloader";
 import type { Status } from "../../types/components/votButton";
 import debug from "../../utils/debug";
 import { GM_fetch } from "../../utils/gm";
@@ -126,14 +127,9 @@ function DebugYTAudioComponent() {
             (
               translationId: string,
               videoId: string,
-              signInSuggested: boolean,
+              reason?: AudioDownloadFailureReason,
             ) => {
-              debug.log(
-                "downloadAudioError",
-                translationId,
-                videoId,
-                signInSuggested,
-              );
+              debug.log("downloadAudioError", translationId, videoId, reason);
             },
           );
         await audioDownloader.runAudioDownload(

@@ -1,19 +1,22 @@
-import { expect, test } from "vitest";
+import { config } from "@vot.js/shared";
+import { expect, test, vi } from "vitest";
 
 (globalThis as unknown as { DEBUG_MODE: boolean }).DEBUG_MODE = false;
 
+const { buildMediaRanges, downloadMediaRanges, probeContentLength } =
+  await import("../src/audioDownloader/strategies/webAbr/media");
 const {
-  buildMediaRanges,
   buildSidAuthorization,
   buildTvDowngradedPlayerRequest,
   buildWebCreatorPlayerRequest,
   buildWebEmbeddedPlayerRequest,
   buildWebPlayerRequest,
   collectPageSolutions,
-  downloadMediaRanges,
-  mintPagePoToken,
   selectWebEmbeddedAudioFormat,
-} = await import("../src/audioDownloader/strategies/webAbr");
+} = await import("../src/audioDownloader/strategies/webAbr/client");
+const { mintPagePoToken } = await import(
+  "../src/audioDownloader/youtube/poToken"
+);
 
 test("builds YouTube's ramped media ranges", () => {
   expect(buildMediaRanges(1_080_001)).toEqual([
@@ -493,7 +496,12 @@ test("web_embedded ranks by smallest contentLength, bitrate, then first", () => 
 const mediaResponse = (status: number, size = 0) => ({
   ok: status >= 200 && status < 300,
   status,
-  arrayBuffer: async () => new ArrayBuffer(size),
+  body: new ReadableStream<Uint8Array>({
+    start(controller) {
+      if (size > 0) controller.enqueue(new Uint8Array(size));
+      controller.close();
+    },
+  }),
 });
 
 async function drainMediaRanges(
@@ -568,4 +576,256 @@ test("transient media failures keep retrying until success", async () => {
     expect(fetches).toBe(2);
     expect(bytes).toBe(4);
   }
+});
+
+const stalledFetch = (onCall?: (init: { signal?: AbortSignal }) => void) => {
+  const fetch = (_url: URL, init: { signal?: AbortSignal }) => {
+    onCall?.(init);
+    return new Promise((_, reject) => {
+      init.signal?.addEventListener("abort", () => reject(init.signal?.reason));
+    });
+  };
+  return fetch;
+};
+
+test("a stalled media probe times out without aborting the caller", async () => {
+  vi.useFakeTimers();
+  try {
+    const controller = new AbortController();
+    let probeSignal: AbortSignal | undefined;
+    const targetWindow = {
+      fetch: stalledFetch((init) => {
+        probeSignal = init.signal;
+      }),
+    } as unknown as Window;
+    const probe = probeContentLength(
+      targetWindow,
+      "https://example.com/audio",
+      controller.signal,
+    ).catch((error) => error);
+    await vi.advanceTimersByTimeAsync(15_000);
+    const error = await probe;
+    expect(probeSignal?.aborted).toBe(true);
+    expect(error).toBeInstanceOf(Error);
+    // a timeout must not look like a caller cancel
+    expect((error as Error).name).not.toBe("AbortError");
+    expect((error as Error).message).toContain("media probe timed out");
+    expect(controller.signal.aborted).toBe(false);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+const pacedBody = (
+  chunkSize: number,
+  chunks: number,
+  intervalMs: number,
+  onCancel?: () => void,
+) => {
+  let sent = 0;
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      await new Promise((resolve) => setTimeout(resolve, intervalMs));
+      if (sent >= chunks) {
+        controller.close();
+        return;
+      }
+      sent++;
+      controller.enqueue(new Uint8Array(chunkSize));
+    },
+    cancel: () => onCancel?.(),
+  });
+};
+
+test("a slow but progressing media body finishes in a single request", async () => {
+  vi.useFakeTimers();
+  try {
+    const total = 4 * 1024 * 1024;
+    let fetches = 0;
+    const targetWindow = {
+      fetch: async () => {
+        fetches++;
+        return {
+          ok: true,
+          status: 200,
+          body: pacedBody(1024 * 1024, 4, 4_000),
+        };
+      },
+    } as unknown as Window;
+    const drained = drainMediaRanges(
+      downloadMediaRanges(
+        targetWindow,
+        "https://example.com/audio",
+        total,
+        new AbortController().signal,
+        async () => "https://example.com/refreshed",
+      ),
+    );
+    // 4 MiB at 1 MiB per 4s takes 16s, past the 15s header budget
+    await vi.advanceTimersByTimeAsync(25_000);
+    const { bytes, error } = await drained;
+    expect(error).toBeUndefined();
+    expect(fetches).toBe(1);
+    expect(bytes).toBe(total);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("a stalled media body read times out and is retried", async () => {
+  vi.useFakeTimers();
+  try {
+    let fetches = 0;
+    let cancels = 0;
+    const targetWindow = {
+      fetch: async () => {
+        fetches++;
+        return fetches > 1
+          ? mediaResponse(200, 4)
+          : {
+              ok: true,
+              status: 200,
+              body: new ReadableStream<Uint8Array>({
+                pull: () => new Promise<void>(() => {}),
+                cancel: () => {
+                  cancels++;
+                },
+              }),
+            };
+      },
+    } as unknown as Window;
+    const drained = drainMediaRanges(
+      downloadMediaRanges(
+        targetWindow,
+        "https://example.com/audio",
+        4,
+        new AbortController().signal,
+        async () => "https://example.com/refreshed",
+      ),
+    );
+    await vi.advanceTimersByTimeAsync(30_000);
+    const { bytes, error } = await drained;
+    expect(error).toBeUndefined();
+    expect(cancels).toBe(1);
+    expect(fetches).toBe(2);
+    expect(bytes).toBe(4);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("aborting during a media body read cancels it without a retry", async () => {
+  vi.useFakeTimers();
+  try {
+    const controller = new AbortController();
+    let fetches = 0;
+    let cancels = 0;
+    const targetWindow = {
+      fetch: async () => {
+        fetches++;
+        return {
+          ok: true,
+          status: 200,
+          body: pacedBody(1024 * 1024, 4, 4_000, () => {
+            cancels++;
+          }),
+        };
+      },
+    } as unknown as Window;
+    const drained = drainMediaRanges(
+      downloadMediaRanges(
+        targetWindow,
+        "https://example.com/audio",
+        4 * 1024 * 1024,
+        controller.signal,
+        async () => "https://example.com/refreshed",
+      ),
+    );
+    await vi.advanceTimersByTimeAsync(5_000);
+    controller.abort();
+    await vi.advanceTimersByTimeAsync(5_000);
+    const { error } = await drained;
+    expect(error).toBeInstanceOf(Error);
+    expect((error as Error).name).toBe("AbortError");
+    expect(cancels).toBe(1);
+    expect(fetches).toBe(1);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test("a stalled media range request is retried instead of failing", async () => {
+  vi.useFakeTimers();
+  try {
+    let fetches = 0;
+    const stalled = stalledFetch();
+    const targetWindow = {
+      fetch: (url: URL, init: { signal?: AbortSignal }) => {
+        fetches++;
+        return fetches > 1
+          ? Promise.resolve(mediaResponse(200, 4))
+          : stalled(url, init);
+      },
+    } as unknown as Window;
+    const drained = drainMediaRanges(
+      downloadMediaRanges(
+        targetWindow,
+        "https://example.com/audio",
+        4,
+        new AbortController().signal,
+        async () => "https://example.com/refreshed",
+      ),
+    );
+    await vi.advanceTimersByTimeAsync(20_000);
+    const { bytes, error } = await drained;
+    expect(error).toBeUndefined();
+    expect(fetches).toBe(2);
+    expect(bytes).toBe(4);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+// a range request must answer with exactly the requested bytes, a short body
+// is rejected as incomplete
+const rangedMediaWindow = () =>
+  ({
+    fetch: async (url: URL) => {
+      const [, start, end] =
+        /^(\d+)-(\d+)$/.exec(url.searchParams.get("range") ?? "") ?? [];
+      return mediaResponse(200, Number(end) - Number(start) + 1);
+    },
+  }) as unknown as Window;
+
+async function collectMediaChunks(contentLength: number) {
+  const chunks: { bytes: number; isLastChunk: boolean }[] = [];
+  for await (const chunk of downloadMediaRanges(
+    rangedMediaWindow(),
+    "https://example.com/audio",
+    contentLength,
+    new AbortController().signal,
+    async () => "https://example.com/refreshed",
+  )) {
+    chunks.push({
+      bytes: chunk.buffer.byteLength,
+      isLastChunk: chunk.isLastChunk,
+    });
+  }
+  return chunks;
+}
+
+test("a media size exactly on a chunk boundary ends as a single last chunk", async () => {
+  // the crossing bytes belong to the last chunk, so the tail is never empty
+  expect(await collectMediaChunks(config.minChunkSize)).toEqual([
+    { bytes: config.minChunkSize, isLastChunk: true },
+  ]);
+});
+
+test("a short final media range stays the only last chunk", async () => {
+  const total = 4 * 4 * 1024 * 1024 + 100;
+  const chunks = await collectMediaChunks(total);
+
+  expect(chunks.at(-1)).toEqual({ bytes: 100, isLastChunk: true });
+  expect(chunks.filter((chunk) => chunk.isLastChunk)).toHaveLength(1);
+  expect(chunks.reduce((sum, chunk) => sum + chunk.bytes, 0)).toBe(total);
 });

@@ -6,11 +6,14 @@ import type { RequestLang, ResponseLang } from "@vot.js/shared/types/data";
 import { normalizeLang } from "@vot.js/shared/utils/utils";
 import { detectMusicYT } from "#modules/detectMusic/service.ts";
 import { detect } from "#modules/translateText/service.ts";
-
 import {
+  getPlayerFormats,
+  getYouTubeRuntimeAudioTrack,
   getYoutubeAudioFormatLanguage as getYoutubeAudioFormatLanguageTag,
+  resolveYouTubeAudioPreference,
   selectSmallestAudioFormat,
-} from "../audioDownloader/utils";
+  type YouTubeAudioFormat,
+} from "../audioDownloader/selection/youtube";
 import { localizationProvider } from "../localization/localizationProvider";
 import { captureException } from "../modules/telemetry/client";
 import { getTranslationTags } from "../modules/telemetry/context";
@@ -50,6 +53,7 @@ type ResolvedRequestLang = Exclude<RequestLang, "auto">;
 type SharedLanguageState = {
   detectInFlight?: Promise<ResolvedRequestLang | undefined>;
   detectedLanguage?: ResolvedRequestLang;
+  youtubeOriginalLanguage?: ResolvedRequestLang;
   userLanguageOverride?: ResolvedRequestLang;
   lastLoggedDetectedLanguage?: RequestLang;
   lastLoggedLangPair?: string;
@@ -81,6 +85,11 @@ type ResolveVideoLanguageInput = {
   title: unknown;
   description: unknown;
   allowTextLanguageDetection: boolean;
+};
+
+type YoutubeAudioContext = {
+  formats: YouTubeAudioFormat[];
+  activeTrack?: unknown;
 };
 
 type YoutubeSubtitleCandidate = {
@@ -174,24 +183,66 @@ function isResolvedLanguage(
   return Boolean(value && value !== "auto");
 }
 
-function resolveSupportedYoutubeAudioLanguage():
-  | ResolvedRequestLang
-  | undefined {
-  const response = YoutubeHelper.getPlayerResponse();
-  const formats = [
-    ...(Array.isArray(response?.streamingData?.adaptiveFormats)
-      ? response.streamingData.adaptiveFormats
-      : []),
-    ...(Array.isArray(response?.streamingData?.formats)
-      ? response.streamingData.formats
-      : []),
-  ].filter((format: any) => {
+function getYoutubeAudioContext(
+  videoId: string,
+): YoutubeAudioContext | undefined {
+  const context: YoutubeAudioContext = { formats: [] };
+  try {
+    const response = YoutubeHelper.getPlayerResponse();
+    const responseId = response?.videoDetails?.videoId;
+    if (responseId && responseId !== videoId) return undefined;
+    context.formats = getPlayerFormats<YouTubeAudioFormat>(response);
+  } catch {
+    // the track can be available before the player response
+  }
+  try {
+    const player = YoutubeHelper.getPlayer();
+    const playerId = player?.getVideoData?.()?.video_id;
+    if (playerId && playerId !== videoId) return undefined;
+    context.activeTrack = player?.getAudioTrack?.();
+  } catch {
+    // keep the format metadata if the runtime API isn't available
+  }
+  return context;
+}
+
+function resolveYoutubeAudioLanguage(
+  videoId: string,
+  context: YoutubeAudioContext,
+): ResolvedRequestLang | undefined {
+  const state = getSharedLanguageState(videoId);
+  if (state.youtubeOriginalLanguage) return state.youtubeOriginalLanguage;
+
+  const preference = resolveYouTubeAudioPreference(
+    context.formats,
+    context.activeTrack,
+  );
+  const language = normalizeToRequestLang(preference?.language);
+  if (isResolvedLanguage(language)) {
+    if (preference?.source === "original") {
+      state.youtubeOriginalLanguage = language;
+    }
+    return language;
+  }
+
+  const active = normalizeToRequestLang(
+    getYouTubeRuntimeAudioTrack(context.activeTrack)?.language,
+  );
+  return isResolvedLanguage(active) ? active : undefined;
+}
+
+function resolveSupportedYoutubeAudioLanguage(
+  videoId: string,
+): ResolvedRequestLang | undefined {
+  const context = getYoutubeAudioContext(videoId);
+  if (!context) return;
+  const formats = context.formats.filter((format) => {
     const mimeType = String(format?.mimeType ?? "");
     return mimeType.includes("audio/") && !mimeType.includes("video/");
   });
 
   const candidates = formats
-    .map((format: any) => {
+    .map((format) => {
       const language = normalizeToRequestLang(
         getYoutubeAudioFormatLanguageTag(format, (value) =>
           Boolean(normalizeToRequestLang(value)),
@@ -372,6 +423,27 @@ export class VOTVideoManager {
     }
   }
 
+  syncYoutubeAudioLanguage(
+    videoData: RuntimeVideoData,
+  ): ResolvedRequestLang | undefined {
+    if (this.videoHandler.site.host !== "youtube" || videoData.isStream) return;
+    const { videoId } = videoData;
+    // the lifecycle also sets translateFromLang, only the overlay records a choice
+    if (getSharedLanguageState(videoId).userLanguageOverride) return;
+    const context = getYoutubeAudioContext(videoId);
+    if (!context) return;
+    const language = resolveYoutubeAudioLanguage(videoId, context);
+    if (!language || language === videoData.detectedLanguage) return;
+
+    this.rememberDetectedLanguage(videoId, language);
+    if (this.videoHandler.videoData === videoData) {
+      this.setSelectMenuValues(language, videoData.responseLanguage);
+    } else {
+      videoData.detectedLanguage = language;
+    }
+    return language;
+  }
+
   private async detectLanguageSingleFlight(
     videoId: string,
     text: string,
@@ -439,7 +511,9 @@ export class VOTVideoManager {
   async ensureDetectedLanguageForTranslation(
     videoData: RuntimeVideoData | undefined,
   ): Promise<void> {
-    if (!videoData?.videoId) return;
+    if (!videoData?.videoId || videoData.isStream) return;
+
+    this.syncYoutubeAudioLanguage(videoData);
 
     if (videoData.detectedLanguage === "auto") {
       const { detectedLanguage } = await this.resolveVideoLanguage({
@@ -451,7 +525,11 @@ export class VOTVideoManager {
         description: videoData.description,
         allowTextLanguageDetection: true,
       });
-      if (detectedLanguage && detectedLanguage !== "auto") {
+      if (this.videoHandler.videoData !== videoData) return;
+      if (
+        videoData.detectedLanguage === "auto" &&
+        isResolvedLanguage(detectedLanguage)
+      ) {
         videoData.detectedLanguage = detectedLanguage;
       }
     }
@@ -467,7 +545,9 @@ export class VOTVideoManager {
 
     if (this.videoHandler.site.host !== "youtube") return;
 
-    const supportedVideoLanguage = resolveSupportedYoutubeAudioLanguage();
+    const supportedVideoLanguage = resolveSupportedYoutubeAudioLanguage(
+      videoData.videoId,
+    );
     if (!supportedVideoLanguage) {
       debug.log("[language] no supported YouTube audio track found", {
         videoId: videoData.videoId,
@@ -520,12 +600,30 @@ export class VOTVideoManager {
   private async fetchRawVideoData() {
     const { site, data } = this.videoHandler;
     try {
-      return await getVideoData(site, {
+      const raw = await getVideoData(site, {
         fetchFn: GM_fetch,
         video: this.videoHandler.video,
         language: localizationProvider.lang,
         mediaProxy: normalizeMediaProxyHost(data?.mediaProxyHost),
       });
+      if (site.host !== "youtube" || raw.isStream) return raw;
+      const context = getYoutubeAudioContext(raw.videoId);
+      if (!context) {
+        // the URL can change before the player, including its captions and title
+        return {
+          ...raw,
+          detectedLanguage: undefined,
+          subtitles: undefined,
+          title: undefined,
+          description: undefined,
+        };
+      }
+      return {
+        ...raw,
+        detectedLanguage:
+          resolveYoutubeAudioLanguage(raw.videoId, context) ??
+          raw.detectedLanguage,
+      };
     } catch (err) {
       // Helper messages can echo video ids and titles, so only the stack is sent.
       captureException(err, {
@@ -599,12 +697,12 @@ export class VOTVideoManager {
     }
 
     debug.log("VideoValidator videoData: ", this.videoHandler.videoData);
-    if (
-      this.videoHandler.data.dontTranslateLanguages?.includes(
-        this.videoHandler.videoData.detectedLanguage,
-      )
-    ) {
-      throw new VOTLocalizedError("VOTDisableFromYourLang");
+    const excluded = data.dontTranslateLanguages;
+    if (excluded?.includes(videoData.detectedLanguage)) {
+      const updated = this.syncYoutubeAudioLanguage(videoData);
+      if (!updated || excluded.includes(updated)) {
+        throw new VOTLocalizedError("VOTDisableFromYourLang");
+      }
     }
 
     if (this.videoHandler.videoData.isStream) {

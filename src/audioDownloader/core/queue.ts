@@ -1,5 +1,5 @@
 import debug from "../../utils/debug";
-import type { AudioChunk } from "./audioChunks";
+import type { AudioChunk } from "./chunks";
 
 export async function* getQueuedAudioChunks(
   queue: Map<string, Promise<void>>,
