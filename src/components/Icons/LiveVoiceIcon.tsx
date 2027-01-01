@@ -6,7 +6,7 @@ export function LiveVoiceIcon(): JSX.Element {
       aria-hidden="true"
       width="24"
       height="24"
-      viewBox="0 0 24 24"
+      viewBox="0.75 -2.375 24 24"
       fill="currentColor"
     >
       <circle cx="10" cy="4.5" r="1.4" />

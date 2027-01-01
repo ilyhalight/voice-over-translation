@@ -481,7 +481,6 @@ export function VoicePopover(props: VoicePopoverProps): JSX.Element {
         t("VOTStandardVoicesSubtitle"),
         <StandardVoiceIcon />,
       )}
-      <vot-block class="vot-voice-popover__divider" />
       {voiceItem(
         "live",
         t("VOTLiveVoicesTitle"),
