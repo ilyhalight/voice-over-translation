@@ -1,4 +1,5 @@
-import { isObjectLike } from "#utils/guards.ts";
+import { isObject } from "@toil/ergo";
+import { pseudoId } from "#utils/utils.ts";
 import debug from "../../utils/debug";
 import { toErrorMessage } from "../../utils/errors";
 import { summarizeBodyForDebug } from "../shared/bodySerialization";
@@ -23,7 +24,7 @@ const BRIDGE_REQUEST_TIMEOUT_MS = 15_000;
 const REQUEST_ID_PREFIX =
   typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()
-    : `${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}`;
+    : pseudoId();
 
 type UnknownRecord = Record<string, unknown>;
 export type PendingRequest = {
@@ -34,7 +35,7 @@ export type PendingRequest = {
 };
 
 function asRecord(value: unknown): UnknownRecord {
-  return isObjectLike(value) ? (value as UnknownRecord) : {};
+  return isObject(value) ? (value as UnknownRecord) : {};
 }
 
 function toFiniteNumber(value: unknown): number | undefined {
@@ -298,7 +299,7 @@ export function installPageGmPolyfills(): void {
     const failRequest = (id: string, error: unknown) => {
       if (!isActive(id)) return;
       const errorPayload =
-        isObjectLike(error) && !(error instanceof Error)
+        isObject(error) && !(error instanceof Error)
           ? (error as AnyObject)
           : makeXhrTerminalErrorPayload(callbacks, toErrorMessage(error));
       callXhrCallback(popXhrCallbacks(id)?.onerror, errorPayload);

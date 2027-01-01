@@ -6,7 +6,7 @@ import { setSettings, settings } from "../../stores/settings";
 import { TokenTooltipController } from "../../subtitles/tokenTooltipController";
 import { SubtitlesWidget as SubtitlesController } from "../../subtitles/widget";
 import type { ProcessedSubtitles } from "../../types/subtitles";
-import { createIntervalIdleChecker } from "../../utils/intervalIdleChecker";
+import { IntervalIdleChecker } from "../../utils/intervalIdleChecker";
 import {
   mountSolidSubtitlesWidget,
   SolidSubtitlesWidget,
@@ -122,7 +122,7 @@ export const TrackReplacement: Story = {
     nextContainer.style.height = "450px";
     canvasElement.append(container, nextContainer);
     const video = document.createElement("video");
-    const checker = createIntervalIdleChecker();
+    const checker = new IntervalIdleChecker();
     const NativeResizeObserver = globalThis.ResizeObserver;
     const observed: Element[] = [];
     const unobserved: Element[] = [];

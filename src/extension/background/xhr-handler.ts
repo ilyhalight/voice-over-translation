@@ -1,8 +1,9 @@
+import { tryParseJSON } from "@toil/ergo";
+import { browser } from "wxt/browser";
 import {
   createTerminalXhrError,
   type XhrResponse,
 } from "#extension/shared/xhr.ts";
-import { browser } from "wxt/browser";
 import { toErrorMessage } from "#utils/errors.ts";
 import { normalizeHttpMethod } from "#utils/http.ts";
 import logger from "#utils/logger.ts";
@@ -222,10 +223,8 @@ async function parseFetchResponseBody(
 
   const text = await res.text();
   if (responseType === "json") {
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(text);
-    } catch {
+    let parsed = tryParseJSON(text);
+    if (parsed === undefined) {
       parsed = null;
     }
     return { response: parsed, responseText: text };

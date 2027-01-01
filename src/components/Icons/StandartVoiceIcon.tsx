@@ -6,7 +6,7 @@ export function StandardVoiceIcon(): JSX.Element {
       aria-hidden="true"
       width="24"
       height="24"
-      viewBox="0 0 24 24"
+      viewBox="0.75 0 24 24"
       fill="currentColor"
     >
       <circle cx="5" cy="12" r="1.25" />

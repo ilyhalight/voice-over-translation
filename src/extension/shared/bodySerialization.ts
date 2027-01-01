@@ -1,4 +1,4 @@
-import { isObjectLike, isRecord } from "#utils/guards.ts";
+import { isObject, isRecord } from "@toil/ergo";
 import logger from "#utils/logger.ts";
 
 type FromBase64Options = {
@@ -306,7 +306,7 @@ function createSerializedBlob(
 async function tryReadBlobBody(
   body: unknown,
 ): Promise<{ ab: ArrayBuffer; mime: string | null } | null> {
-  if (!isObjectLike(body)) return null;
+  if (!isObject(body)) return null;
 
   try {
     const anyBody = body as Record<string, unknown>;
@@ -344,7 +344,7 @@ async function tryReadBlobBody(
 export function coerceBodyToBytes(v: unknown, depth = 0): Uint8Array | null {
   if (depth > MAX_COERCE_DEPTH) return null;
 
-  if (!isObjectLike(v)) return null;
+  if (!isObject(v)) return null;
   const obj = v;
 
   // Already a byte container.
@@ -523,7 +523,7 @@ export function summarizeBodyForDebug(body: any): BodyDebugSummary {
     };
   }
 
-  if (isObjectLike(body)) {
+  if (isObject(body)) {
     const keys = Object.keys(body);
     return {
       kind: "object",
@@ -687,7 +687,7 @@ export async function serializeBodyForPort(body: any): Promise<SerializedBody> {
     // ignore
   }
 
-  if (isObjectLike(body)) {
+  if (isObject(body)) {
     const json = safeJsonStringify(body);
     if (typeof json === "string") return json;
   }
@@ -728,7 +728,7 @@ export function decodeSerializedBody(body: any): BodyInit | undefined {
     return recovered as unknown as BodyInit;
   }
 
-  if (isObjectLike(body)) {
+  if (isObject(body)) {
     const json = safeJsonStringify(body);
     if (typeof json === "string") return json;
   }

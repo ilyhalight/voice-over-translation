@@ -1,3 +1,4 @@
+import { timestamp } from "@toil/ergo";
 import { toErrorMessage } from "../../utils/errors";
 
 const SENTRY_DSN = "https://fc1094f48d7348878978df534e30c96d@ingest.nirel.cc/1";
@@ -257,7 +258,7 @@ export function buildEvent(error: Error, context: EventContext): SentryEvent {
 
   return {
     event_id: createEventId(),
-    timestamp: Date.now() / 1000,
+    timestamp: timestamp(),
     platform: "javascript",
     level: context.level ?? "error",
     release: `vot@${context.version}`,

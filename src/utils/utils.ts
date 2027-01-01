@@ -217,8 +217,6 @@ export function clearFileName(filename: string): string {
   return sanitized || getDateFallbackFilename();
 }
 
-export const getTimestamp = () => Math.floor(Date.now() / 1000);
-
 export const getHeaders = (headers?: HeadersInit): Record<string, string> =>
   headers ? Object.fromEntries(new Headers(headers)) : {};
 
@@ -256,12 +254,5 @@ export function base64UrlEncode(bytes: Uint8Array): string {
     .replaceAll("=", "");
 }
 
-export function compareVersions(a: string, b: string): number {
-  const left = a.split(".").map((part) => Number.parseInt(part, 10) || 0);
-  const right = b.split(".").map((part) => Number.parseInt(part, 10) || 0);
-  for (let i = 0; i < Math.max(left.length, right.length); i++) {
-    const diff = (left[i] ?? 0) - (right[i] ?? 0);
-    if (diff !== 0) return Math.sign(diff);
-  }
-  return 0;
-}
+export const pseudoId = (): string =>
+  `${Date.now().toString(36)}_${Math.random().toString(36).slice(2)}`;
