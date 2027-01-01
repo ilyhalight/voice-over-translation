@@ -81,6 +81,7 @@
     "zip:firefox": "wxt zip -b firefox"
   },
   "dependencies": {
+    "@toil/ergo": "^0.0.1",
     "@toil/gm-types": "^1.0.6",
     "@vot.js/core": "^3.3.1",
     "@vot.js/ext": "^3.3.1",

@@ -1,3 +1,4 @@
+import { isObject } from "@toil/ergo";
 import {
   m3u8ProxyHost,
   PROXY_WORKER_HOST,
@@ -150,10 +151,6 @@ export function classifyLevel(error: unknown): EventLevel {
   return name === "VOTJSError" && message === YANDEX_REFUSAL_MESSAGE
     ? "warning"
     : "error";
-}
-
-function isObject(value: unknown): value is object {
-  return typeof value === "object" && value !== null;
 }
 
 export function createReporter({

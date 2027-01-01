@@ -1,5 +1,7 @@
 import { createHmac, randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
+import { timestamp } from "@toil/ergo";
+
 import headers from "../../src/headers.json";
 import { DIST_EXT_DIR, FIREFOX_XPI_PATH } from "../../vite/lib/paths";
 import { OUTPUT_FIREFOX_XPI_PATH } from "./paths";
@@ -10,7 +12,7 @@ const AMO_API_SECRET = process.env.AMO_API_SECRET;
 const ADDON_ID = process.env.FIREFOX_ADDON_ID || "vot-ext@firefox";
 
 function createJwt(apiKey: string, apiSecret: string): string {
-  const issuedAt = Math.floor(Date.now() / 1000);
+  const issuedAt = timestamp();
   const encode = (value: unknown) =>
     Buffer.from(JSON.stringify(value)).toString("base64url");
   const unsigned = [

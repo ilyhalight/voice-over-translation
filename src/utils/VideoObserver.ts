@@ -1,6 +1,5 @@
 import { isAdMarkerElement, isInsideAdMarker } from "./adMarkers";
 import debug from "./debug";
-import { getNowMs } from "./environment";
 import { EventImpl } from "./eventImpl";
 import {
   createIntervalIdleChecker,
@@ -403,7 +402,7 @@ export class VideoObserver {
 
   private isSliceBudgetReached(startMs: number, processed: number): boolean {
     if (processed >= VideoObserver.MAX_NODES_PER_SLICE) return true;
-    return getNowMs() - startMs >= VideoObserver.MAX_FLUSH_BUDGET_MS;
+    return performance.now() - startMs >= VideoObserver.MAX_FLUSH_BUDGET_MS;
   }
 
   private processPendingAdded(startMs: number): number {
@@ -458,7 +457,7 @@ export class VideoObserver {
       return;
     }
 
-    const startMs = getNowMs();
+    const startMs = performance.now();
     const processedAdded = this.processPendingAdded(startMs);
     this.processPendingRemoved(startMs, processedAdded);
 

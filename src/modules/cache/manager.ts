@@ -1,7 +1,7 @@
+import { timestamp } from "@toil/ergo";
 import type { ClientSession } from "@vot.js/shared/types/secure";
 import { computeExpiresAt } from "#utils/responseCache.ts";
 import { votStorage } from "#utils/storage.ts";
-import { getTimestamp } from "#utils/utils.ts";
 import type {
   CacheSubtitle,
   CacheTranslationSuccess,
@@ -42,7 +42,7 @@ function sanitizeVOTSessions(value: unknown): VOTSessions {
     return {};
   }
 
-  const now = getTimestamp();
+  const now = timestamp();
   const entries = Object.entries(value).filter(
     ([, session]) =>
       isClientSession(session) && session.timestamp + session.expires > now,

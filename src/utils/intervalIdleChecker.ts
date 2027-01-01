@@ -1,4 +1,4 @@
-import { getNowMs, isDocumentHidden } from "./environment";
+import { isDocumentHidden } from "./environment";
 
 type IntervalIdleMode = "active" | "idle" | "hidden";
 type IntervalIdleTickSource = "start" | "interval" | "immediate";
@@ -110,7 +110,7 @@ function normalizeProfile(
 
 function getDefaultRuntime(): IntervalIdleRuntime {
   return {
-    nowMs: () => getNowMs(),
+    nowMs: () => performance.now(),
     setInterval: globalThis.setInterval.bind(globalThis),
     clearInterval: globalThis.clearInterval.bind(globalThis),
     queueMicrotask: (fn) => {

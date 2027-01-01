@@ -1,4 +1,3 @@
-import { getNowMs } from "#utils/environment.ts";
 import { clamp } from "#utils/number.ts";
 import {
   DEFAULT_AUTO_VOLUME,
@@ -371,7 +370,7 @@ function startSmartVolumeDucking(handler: VideoHandler): void {
     currentVideoVolume <
       baseline - SMART_DUCKING_DEFAULT_CONFIG.externalBaselineDelta01
   ) {
-    const now = getNowMs();
+    const now = performance.now();
     runtime.isDucked = true;
     runtime.speechGateOpen = true;
     runtime.lastApplied = currentVideoVolume;
@@ -469,7 +468,7 @@ function smartDuckingTick(handler: VideoHandler): void {
   const audioIsPlaying =
     !!media && !media.paused && !media.muted && (media.volume ?? 1) > 0.001;
 
-  const now = getNowMs();
+  const now = performance.now();
   const currentVideoVolume = handler.getVideoVolume();
 
   const hostVideo = handler.video;

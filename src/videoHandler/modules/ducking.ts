@@ -168,7 +168,7 @@ function resolveBaseline(
 ): number {
   if (
     runtime.isDucked &&
-    isFiniteNumber(runtime.lastApplied) &&
+    Number.isFinite(runtime.lastApplied) &&
     Math.abs(currentVideoVolume - runtime.lastApplied) >
       config.externalBaselineDelta01
   ) {
@@ -249,7 +249,7 @@ function buildVolumeDecision(
   }
 
   if (
-    !isFiniteNumber(runtime.lastApplied) ||
+    !Number.isFinite(runtime.lastApplied) ||
     Math.abs(quantized - runtime.lastApplied) >= applyDeltaThreshold01
   ) {
     runtime.lastApplied = quantized;
@@ -279,13 +279,13 @@ export function computeSmartDuckingStep(
     };
   }
 
-  const now = Number.isFinite(input.nowMs) ? input.nowMs : Date.now();
+  const now = Number.isFinite(input.nowMs) ? input.nowMs : performance.now();
   const prevTickAt = nextRuntime.lastTickAt || now;
   const dtMs = clamp(now - prevTickAt, 0, config.maxDtMs);
   const dtSec = dtMs / 1000;
   nextRuntime.lastTickAt = now;
 
-  const hasRms = isFiniteNumber(input.rms);
+  const hasRms = Number.isFinite(input.rms);
   const rmsValue = hasRms ? clamp(input.rms, VOLUME_MIN_01, VOLUME_MAX_01) : 0;
   const prevEnv = nextRuntime.rmsEnvelope;
   const envTauMs =
@@ -301,7 +301,7 @@ export function computeSmartDuckingStep(
   nextRuntime.speechGateOpen = gateOpen;
 
   const currentVideoVolume = normalizeVolume01(input.currentVideoVolume);
-  if (!isFiniteNumber(currentVideoVolume)) {
+  if (!Number.isFinite(currentVideoVolume)) {
     return { kind: "noop", runtime: nextRuntime };
   }
 
@@ -357,19 +357,15 @@ function normalizeRuntime(runtime: SmartDuckingRuntime): SmartDuckingRuntime {
     rmsEnvelope: normalizeVolume01(runtime.rmsEnvelope) ?? 0,
     baseline: normalizeVolume01(runtime.baseline),
     lastApplied: normalizeVolume01(runtime.lastApplied),
-    lastTickAt: isFiniteNumber(runtime.lastTickAt) ? runtime.lastTickAt : 0,
-    lastSoundAt: isFiniteNumber(runtime.lastSoundAt) ? runtime.lastSoundAt : 0,
-    rmsMissingSinceAt: isFiniteNumber(runtime.rmsMissingSinceAt)
+    lastTickAt: Number.isFinite(runtime.lastTickAt) ? runtime.lastTickAt : 0,
+    lastSoundAt: Number.isFinite(runtime.lastSoundAt) ? runtime.lastSoundAt : 0,
+    rmsMissingSinceAt: Number.isFinite(runtime.rmsMissingSinceAt)
       ? runtime.rmsMissingSinceAt
       : null,
   };
 }
 
 function normalizeVolume01(value?: number): number | undefined {
-  if (!isFiniteNumber(value)) return undefined;
+  if (!Number.isFinite(value)) return undefined;
   return clamp(value, VOLUME_MIN_01, VOLUME_MAX_01);
-}
-
-function isFiniteNumber(value: unknown): value is number {
-  return typeof value === "number" && Number.isFinite(value);
 }

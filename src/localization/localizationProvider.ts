@@ -1,3 +1,4 @@
+import { timestamp } from "@toil/ergo";
 import logger from "#utils/logger.ts";
 import { contentUrl } from "../config/config";
 import type { FlatPhrases, Locale, Phrase } from "../types/localization";
@@ -5,7 +6,7 @@ import type { LocaleStorageKey } from "../types/storage";
 import { GM_fetch, getGMInfo } from "../utils/gm";
 import { lang } from "../utils/localization";
 import { votStorage } from "../utils/storage";
-import { getTimestamp, toFlatObj } from "../utils/utils";
+import { toFlatObj } from "../utils/utils";
 import rawDefaultLocale from "./locales/en.json";
 
 export type LangOverride = Locale | "auto";
@@ -102,7 +103,7 @@ class LocalizationProvider {
   }
 
   private buildUrl(baseUrl: string, path = "", force = false) {
-    const query = force ? `?timestamp=${getTimestamp()}` : "";
+    const query = force ? `?timestamp=${timestamp()}` : "";
     return `${baseUrl}${path}${query}`;
   }
 
@@ -190,7 +191,7 @@ class LocalizationProvider {
       return this;
     }
 
-    const timestamp = getTimestamp();
+    const updatedAt = timestamp();
     logger.log("Updating locale...");
     try {
       const res = await GM_fetch(
@@ -206,7 +207,7 @@ class LocalizationProvider {
         votStorage.set("localeHash", hash),
         votStorage.set("localeLang", this.lang),
         votStorage.set("localeVersion", runtimeLocaleVersion),
-        votStorage.set("localeUpdatedAt", timestamp),
+        votStorage.set("localeUpdatedAt", updatedAt),
       ]);
     } catch (err) {
       logger.error("[localizationProvider] Failed to get locale:", err);
