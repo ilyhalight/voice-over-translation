@@ -179,21 +179,19 @@ function visitGrantNodes(
   }).visit(program);
 }
 
-function normalizeImportSpecifier(specifier: string): string {
-  return specifier.replace(/[?#].*/, "");
+// vite hands "?raw" imports over as plain strings, so their code never runs
+function isRawImport(specifier: string): boolean {
+  // vite tests this against the raw id, so "?raw=1" and "?raw#hash" are not raw
+  return /(\?|&)raw(?:&|$)/.test(specifier);
 }
 
-function resolveLocalModule(
-  importerPath: string,
-  specifier: string,
-): string | null {
-  const normalizedSpecifier = normalizeImportSpecifier(specifier);
-  if (!normalizedSpecifier.startsWith(".")) return null;
+// strips vite query/hash suffixes, keeping the leading "#" of an imports alias
+function normalizeImportSpecifier(specifier: string): string {
+  const suffixIndex = specifier.slice(1).search(/[?#]/);
+  return suffixIndex === -1 ? specifier : specifier.slice(0, suffixIndex + 1);
+}
 
-  const basePath = path.resolve(
-    path.dirname(importerPath),
-    normalizedSpecifier,
-  );
+function findModuleFile(basePath: string): string | null {
   const candidates = [
     basePath,
     ...Array.from(analyzableCodeExtensions, (ext) => `${basePath}${ext}`),
@@ -212,6 +210,188 @@ function resolveLocalModule(
   }
 
   return null;
+}
+
+interface ImportAliasRule {
+  packageDir: string;
+  patternPrefix: string;
+  patternSuffix: string;
+  isPattern: boolean;
+  /** bare targets point to external packages, the bundler resolves those */
+  isExternal: boolean;
+  target: string;
+  /** the resolved file must stay inside the static part of the target */
+  targetRoot: string | null;
+}
+
+function parseImportAliasRule(
+  packageDir: string,
+  pattern: string,
+  target: unknown,
+): ImportAliasRule | null {
+  if (typeof target !== "string") return null;
+
+  const patternParts = /^([^*]*)\*([^*]*)$/.exec(pattern);
+  const targetWildcardIndex = target.indexOf("*");
+  if (Boolean(patternParts) !== (targetWildcardIndex !== -1)) return null;
+
+  const isExternal = !target.startsWith("./");
+  const staticTarget =
+    targetWildcardIndex === -1 ? target : target.slice(0, targetWildcardIndex);
+
+  return {
+    packageDir,
+    patternPrefix: patternParts ? patternParts[1] : pattern,
+    patternSuffix: patternParts ? patternParts[2] : "",
+    isPattern: Boolean(patternParts),
+    isExternal,
+    target,
+    targetRoot: isExternal
+      ? null
+      : path.resolve(
+          packageDir,
+          staticTarget.endsWith("/")
+            ? staticTarget
+            : path.dirname(staticTarget),
+        ),
+  };
+}
+
+const importAliasRulesCache = new Map<string, ImportAliasRule[]>();
+
+function readImportAliasRules(packageJsonPath: string): ImportAliasRule[] {
+  const cachedRules = importAliasRulesCache.get(packageJsonPath);
+  if (cachedRules) return cachedRules;
+
+  const packageDir = path.dirname(packageJsonPath);
+  let rules: ImportAliasRule[] = [];
+
+  try {
+    const packageJson = readJsonFile<{ imports?: Record<string, unknown> }>(
+      packageJsonPath,
+    );
+    rules = Object.entries(packageJson.imports ?? {}).flatMap(
+      ([pattern, target]) => {
+        const rule = parseImportAliasRule(packageDir, pattern, target);
+        return rule ? [rule] : [];
+      },
+    );
+  } catch {
+    // unreadable package.json — treat the package as alias-free
+  }
+
+  importAliasRulesCache.set(packageJsonPath, rules);
+  return rules;
+}
+
+function findNearestPackageJson(fromDir: string): string | null {
+  let currentDir: string | null = fromDir;
+  while (currentDir) {
+    const candidate = path.join(currentDir, "package.json");
+    if (fs.existsSync(candidate)) return candidate;
+
+    const parentDir = path.dirname(currentDir);
+    currentDir = parentDir === currentDir ? null : parentDir;
+  }
+
+  return null;
+}
+
+// node picks exact keys first, then the longest static prefix, then the longest suffix
+function selectImportAliasRule(
+  rules: readonly ImportAliasRule[],
+  specifier: string,
+): ImportAliasRule | null {
+  let patternRule: ImportAliasRule | null = null;
+
+  for (const rule of rules) {
+    if (!rule.isPattern) {
+      // an exact key wins over any wildcard, whatever the declaration order
+      if (rule.patternPrefix === specifier) return rule;
+      continue;
+    }
+
+    if (
+      specifier.length <
+        rule.patternPrefix.length + rule.patternSuffix.length ||
+      !specifier.startsWith(rule.patternPrefix) ||
+      !specifier.endsWith(rule.patternSuffix)
+    ) {
+      continue;
+    }
+
+    if (
+      !patternRule ||
+      rule.patternPrefix.length > patternRule.patternPrefix.length ||
+      (rule.patternPrefix.length === patternRule.patternPrefix.length &&
+        rule.patternSuffix.length > patternRule.patternSuffix.length)
+    ) {
+      patternRule = rule;
+    }
+  }
+
+  return patternRule;
+}
+
+function resolveAliasTarget(rule: ImportAliasRule, specifier: string): string {
+  if (!rule.isPattern) return rule.target;
+
+  const matchedPart = specifier.slice(
+    rule.patternPrefix.length,
+    specifier.length - rule.patternSuffix.length,
+  );
+  return rule.target.replace("*", matchedPart);
+}
+
+function isInsideDirectory(directory: string, candidatePath: string): boolean {
+  const relativePath = path.relative(directory, candidatePath);
+  return (
+    relativePath === "" ||
+    (!relativePath.startsWith("..") && !path.isAbsolute(relativePath))
+  );
+}
+
+function resolveImportAlias(
+  specifier: string,
+  importerDir: string,
+): string | null {
+  const packageJsonPath = findNearestPackageJson(importerDir);
+  if (!packageJsonPath) return null;
+
+  const rule = selectImportAliasRule(
+    readImportAliasRules(packageJsonPath),
+    specifier,
+  );
+  // the winning rule decides, a missing file never falls back to a broader alias
+  if (!rule || rule.isExternal || !rule.targetRoot) return null;
+
+  const targetPath = path.resolve(
+    rule.packageDir,
+    resolveAliasTarget(rule, specifier),
+  );
+  // aliases must not escape the folder they map into
+  if (!isInsideDirectory(rule.targetRoot, targetPath)) return null;
+
+  return findModuleFile(targetPath);
+}
+
+function resolveLocalModule(
+  importerPath: string,
+  specifier: string,
+): string | null {
+  if (isRawImport(specifier)) return null;
+
+  const pathname = normalizeImportSpecifier(specifier);
+  const importerDir = path.dirname(importerPath);
+
+  if (pathname.startsWith(".")) {
+    return findModuleFile(path.resolve(importerDir, pathname));
+  }
+
+  // "#..." is a package.json#imports alias, anything else is an external package
+  if (!pathname.startsWith("#")) return null;
+
+  return resolveImportAlias(pathname, importerDir);
 }
 
 function collectLocalDependencies(
