@@ -4,8 +4,8 @@ import { VOTVideoManager } from "../src/core/videoManager";
 import type { Status } from "../src/types/components/votButton";
 import { handleTranslationButtonCommand } from "../src/ui/translationCommands";
 import type { VideoHandler } from "../src/VideoHandler";
-import { initExtraEvents } from "../src/videoHandler/modules/events";
-import { translateFunc as translatePlayback } from "../src/videoHandler/modules/translationPlayback";
+import { initExtraEvents } from "../src/videoHandler/events";
+import { translateFunc as translatePlayback } from "../src/videoHandler/playback/translation";
 
 afterEach(() => vi.unstubAllGlobals());
 

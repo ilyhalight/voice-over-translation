@@ -1,5 +1,5 @@
-import type { OverlayViewControls } from "../components/OverlayView/OverlayView";
-import logger from "../utils/logger";
+import type { OverlayViewControls } from "#components/OverlayView/OverlayView.tsx";
+import logger from "#utils/logger.ts";
 
 export type LifecycleTranslationResetHost = {
   videoData?: unknown;

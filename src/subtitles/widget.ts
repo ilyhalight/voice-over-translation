@@ -38,7 +38,7 @@ import {
   applyWrapWidthGuard,
   computeTokenWrapPlan as computeTokenWrapPlanUtil,
 } from "./smartWrap";
-import { SubtitleStyleController } from "./subtitleStyleController";
+import { SubtitleStyleController } from "./styleController";
 import { TokenLayoutProcessor } from "./tokenLayoutProcessor";
 import { TokenTooltipController } from "./tokenTooltipController";
 import { computeNextWakeMs } from "./wakeSchedule";

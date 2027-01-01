@@ -2,13 +2,15 @@ import type { VideoDataSubtitle } from "@vot.js/core/types/client";
 import type { ServiceConf, VideoService } from "@vot.js/ext/types/service";
 import type { RequestLang, ResponseLang } from "@vot.js/shared/types/data";
 
-import type { OverlayViewControls } from "../components/OverlayView/OverlayView";
-import type { StorageData } from "../types/storage";
-import type { VideoData } from "../types/videoHandler";
-import debug from "../utils/debug";
-import { containsCrossShadow } from "../utils/dom";
-import { findConnectedContainerBySelector } from "./containerResolution";
-import { hideLifecycleOverlay, resetAndHideLifecycle } from "./lifecycleShared";
+import type { OverlayViewControls } from "#components/OverlayView/OverlayView.tsx";
+import type { StorageData } from "#types/storage.ts";
+import type { VideoData } from "#types/videoHandler.ts";
+import debug from "#utils/debug.ts";
+import {
+  containsCrossShadow,
+  findConnectedContainerBySelector,
+} from "#utils/dom.ts";
+import { hideLifecycleOverlay, resetAndHideLifecycle } from "./reset";
 
 export interface VideoLifecycleHost {
   video: HTMLVideoElement;

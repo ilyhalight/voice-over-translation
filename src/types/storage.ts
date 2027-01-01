@@ -5,7 +5,7 @@ import type {
   TranslateTextService,
 } from "#modules/translateText/types.ts";
 import type { UpdaterInfoStore } from "#modules/updater/store.ts";
-import type { LangOverride } from "../localization/localizationProvider";
+import type { LangOverride } from "../localization/provider.ts";
 import type { QuickAction } from "../ui/quickAction.ts";
 import type { LanguageSelectKey } from "./components/select";
 import type { Position } from "./components/votButton";

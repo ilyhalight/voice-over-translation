@@ -6,10 +6,10 @@ import {
   WEB_ABR_STRATEGY,
   WEB_MSE_PROXY_STRATEGY,
 } from "../src/audioDownloader/strategies";
-import { VOTTranslationHandler } from "../src/core/translationHandler";
+import { VOTTranslationHandler } from "../src/core/translation/handler";
 import type { AudioDownloadFailureReason } from "../src/types/audioDownloader";
 import VOTLocalizedError from "../src/VOTLocalizedError";
-import { requestTranslationAudio } from "../src/videoHandler/modules/translationShared";
+import { requestTranslationAudio } from "../src/videoHandler/playback/request";
 
 // `isSupportGMXhr` is a module-level const, so per-test GM XHR availability has
 // to be exposed as a live getter instead of a snapshot value.

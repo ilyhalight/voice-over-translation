@@ -3,7 +3,7 @@ import type { VideoHandler } from "../src/VideoHandler";
 
 Object.assign(globalThis, { DEBUG_MODE: false });
 const { changeSubtitlesLang, ensureSubtitlesForCurrentLangPair } = await import(
-  "../src/videoHandler/modules/subtitles"
+  "../src/videoHandler/subtitles"
 );
 
 test("invalid subtitle selection resets the overlay state", async () => {

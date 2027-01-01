@@ -1,45 +1,60 @@
 import type { RequestLang, ResponseLang } from "@vot.js/shared/types/data";
 
-import { isTranslationDownloadHost } from "../../core/hostPolicies";
-import { notifyTranslationFailureIfNeeded } from "../../core/translationErrors";
-import { t } from "../../localization/localizationProvider";
-import { captureException } from "../../modules/telemetry/client";
+import { isTranslationDownloadHost } from "#core/hostPolicies.ts";
+import { notifyTranslationFailureIfNeeded } from "#core/translation/errors.ts";
+import { t } from "#localization/provider.ts";
+import { captureException } from "#modules/telemetry/client.ts";
 import {
   getAudioFailureTags,
   getTranslationTags,
-} from "../../modules/telemetry/context";
-import { VolumeSyncMode } from "../../types/storage";
-import type { VideoData } from "../../types/videoHandler";
-import debug from "../../utils/debug";
-import { toErrorMessage } from "../../utils/errors";
-import type { VideoHandler } from "../../VideoHandler";
-import VOTLocalizedError from "../../VOTLocalizedError";
-import {
-  applyTranslationPlaybackVolume,
-  isLinkedPlaybackMuted,
-  rearmMediaVolumeGuard,
-} from "../translationVolume";
+} from "#modules/telemetry/context.ts";
+import { VolumeSyncMode } from "#types/storage.ts";
+import type { VideoData } from "#types/videoHandler.ts";
+import debug from "#utils/debug.ts";
+import { toErrorMessage } from "#utils/errors.ts";
 import {
   isYandexAudioUrlOrProxy,
   proxifyYandexAudioUrl,
   unproxifyYandexAudioUrl,
-} from "./proxyShared";
+} from "#utils/mediaProxy.ts";
+import type { VideoHandler } from "../../VideoHandler";
+import VOTLocalizedError from "../../VOTLocalizedError";
 import {
   getIndexedSubtitleDescriptors,
   pickBestSubtitlesIndex,
-} from "./subtitlesShared";
+} from "../subtitleOptions";
 import {
+  applyTranslationPlaybackVolume,
+  isLinkedPlaybackMuted,
+  rearmMediaVolumeGuard,
+} from "../volume/translatedAudio";
+import {
+  type ActionContext,
   normalizeTranslationHelp,
   requestTranslationAudio,
   setTranslationCacheValue,
   type TranslationAudioResult,
   updateTranslationIfFresh,
   withStaleGuard,
-} from "./translationShared";
-import type {
-  ActionContext,
-  ApplyTranslationSourceResult,
-} from "./translationTypes";
+} from "./request";
+
+export type ApplyTranslationSourceResult =
+  | {
+      status: "success";
+      didSetSource: boolean;
+      appliedSourceUrl: string | null;
+    }
+  | {
+      status: "stale";
+      didSetSource: boolean;
+      appliedSourceUrl: string | null;
+    }
+  | {
+      status: "error";
+      didSetSource: boolean;
+      appliedSourceUrl: string | null;
+      error: unknown;
+    };
 
 async function resumePlayerAudioContextIfNeeded(
   handler: VideoHandler,

@@ -1,5 +1,5 @@
-import type { SubtitleFontFamily } from "../types/subtitles";
-import { clamp } from "../utils/number";
+import type { SubtitleFontFamily } from "#types/subtitles.ts";
+import { clamp } from "#utils/number.ts";
 import {
   ensureGoogleSubtitleFontLoaded,
   getSubtitleFontFamilyCssValue,

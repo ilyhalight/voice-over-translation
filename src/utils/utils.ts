@@ -1,6 +1,6 @@
 import { isAbortError } from "./errors";
 
-export { calculatedResLang } from "./localization";
+export { calculatedResLang } from "./language";
 
 const DEFAULT_OBJECT_URL_REVOKE_DELAY_MS = 30_000;
 const ASCII_CONTROL_CHARS_RE = /\p{Cc}/gu;

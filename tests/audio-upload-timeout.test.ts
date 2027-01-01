@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { VOTTranslationHandler } from "../src/core/translationHandler";
+import { VOTTranslationHandler } from "../src/core/translation/handler";
 
 const handlerCtor = VOTTranslationHandler as unknown as {
   AUDIO_UPLOAD_RETRY_DELAY_MS: number;

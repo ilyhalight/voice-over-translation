@@ -114,3 +114,28 @@ export function isInputElement(element: HTMLElement | null): boolean {
 export function getHostElement(root: ShadowRoot | HTMLElement): HTMLElement {
   return root instanceof ShadowRoot ? (root.host as HTMLElement) : root;
 }
+
+export function findConnectedContainerBySelector(
+  video: HTMLVideoElement,
+  selector?: string,
+): HTMLElement | null {
+  if (!selector) {
+    return null;
+  }
+
+  const matched = closestCrossShadow(video, selector);
+  if (
+    matched instanceof HTMLElement &&
+    matched.isConnected &&
+    containsCrossShadow(matched, video)
+  ) {
+    return matched;
+  }
+
+  return null;
+}
+
+/**
+ * Runtime frame detection helper
+ */
+export const isIframe = () => globalThis.self !== globalThis.top;

@@ -8,9 +8,7 @@ async function normalize(input?: string | null) {
     writable: true,
     value: false,
   });
-  const { normalizeMediaProxyHost } = await import(
-    "../src/videoHandler/modules/proxyShared"
-  );
+  const { normalizeMediaProxyHost } = await import("../src/utils/mediaProxy");
   return normalizeMediaProxyHost(input);
 }
 

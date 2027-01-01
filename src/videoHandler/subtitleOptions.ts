@@ -1,14 +1,11 @@
-import {
-  localizationProvider,
-  t,
-} from "../../localization/localizationProvider";
-import { parseSubtitleDescriptor } from "../../subtitles/types";
+import { localizationProvider, t } from "#localization/provider.ts";
+import { parseSubtitleDescriptor } from "#subtitles/types.ts";
 import {
   AUTO_SUBTITLE_LANGUAGE_VALUE,
   ORIGINAL_SUBTITLE_LANGUAGE_VALUE,
   type ResponseLanguageSubtitles,
-} from "../../types/storage";
-import type { SubtitleDescriptor } from "../../types/subtitles";
+} from "#types/storage.ts";
+import type { SubtitleDescriptor } from "#types/subtitles.ts";
 
 export type IndexedSubtitleDescriptor = {
   descriptor: SubtitleDescriptor;

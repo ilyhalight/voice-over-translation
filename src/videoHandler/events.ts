@@ -1,26 +1,25 @@
 import YoutubeHelper from "@vot.js/ext/helpers/youtube";
 import { getVideoID } from "@vot.js/ext/utils/videoData";
-import { getYouTubeRuntimeAudioTrack } from "../../audioDownloader/selection/youtube";
-import { DEFAULT_AUTO_HIDE_DELAY } from "../../config/config";
+import { DEFAULT_AUTO_HIDE_DELAY } from "#config/config.ts";
 import {
   isDesktopYouTubeLikeSite,
   isMuteSyncDisabledHost,
   isYouTubeLikeHost,
-} from "../../core/hostPolicies";
-import { resetAndHideLifecycle } from "../../core/lifecycleShared";
-import { getPlatformEventConfig } from "../../core/platformEvents";
-import { VolumeSyncMode } from "../../types/storage";
-import debug from "../../utils/debug";
-import { containsCrossShadow } from "../../utils/dom";
-import { GM_fetch } from "../../utils/gm";
-import { isIframe } from "../../utils/iframeConnector";
-import { volume01ToPercent } from "../../utils/volume";
-import type { VideoHandler } from "../../VideoHandler";
+} from "#core/hostPolicies.ts";
+import { resetAndHideLifecycle } from "#core/lifecycle/reset.ts";
+import { getPlatformEventConfig } from "#core/platformEvents.ts";
+import { VolumeSyncMode } from "#types/storage.ts";
+import debug from "#utils/debug.ts";
+import { containsCrossShadow, isIframe } from "#utils/dom.ts";
+import { GM_fetch } from "#utils/gm.ts";
+import { volume01ToPercent } from "#utils/volume.ts";
+import { getYouTubeRuntimeAudioTrack } from "../audioDownloader/selection/youtube";
+import type { VideoHandler } from "../VideoHandler";
+import { handlePlaybackResumedTranslationRefresh } from "./playback/translation";
 import {
   isLinkedPlaybackMuted,
   rearmMediaVolumeGuard,
-} from "../translationVolume";
-import { handlePlaybackResumedTranslationRefresh } from "./translation";
+} from "./volume/translatedAudio";
 
 type ScopedAddListener = (
   element: EventTarget,

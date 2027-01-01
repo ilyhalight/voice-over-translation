@@ -1,9 +1,13 @@
 ﻿import type { RequestLang, ResponseLang } from "@vot.js/shared/types/data";
 
 import type { CacheTranslationSuccess } from "#modules/cache/types.ts";
+import type { VideoData } from "#types/videoHandler.ts";
 import { isSupportGMXhr } from "#utils/gm.ts";
-import type { VideoData } from "../../types/videoHandler";
-import type { ActionContext } from "./translationTypes";
+
+export type ActionContext = {
+  gen: number;
+  videoId: string;
+};
 
 export type TranslationAudioResult = {
   url: string;

@@ -1,6 +1,6 @@
-import { t } from "../localization/localizationProvider";
-import { formatTranslationEta } from "../utils/timeFormatting";
-import VOTLocalizedError from "../VOTLocalizedError";
+import { t } from "#localization/provider.ts";
+import { formatTranslationEta } from "#utils/timeFormatting.ts";
+import VOTLocalizedError from "../../VOTLocalizedError";
 
 type TimeoutId = ReturnType<typeof setTimeout>;
 

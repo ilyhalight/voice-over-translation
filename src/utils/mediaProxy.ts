@@ -1,5 +1,5 @@
-﻿import { MEDIA_PROXY_HOST, PROXY_WORKER_HOST } from "../../config/config";
-import debug from "../../utils/debug";
+﻿import { MEDIA_PROXY_HOST, PROXY_WORKER_HOST } from "#config/config.ts";
+import debug from "./debug";
 
 const AUDIO_SOURCE_PREFIX =
   "https://vtrans.s3-private.mds.yandex.net/tts/prod/";

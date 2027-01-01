@@ -1,7 +1,7 @@
 import type { JSX } from "solid-js";
 
 import { MEDIA_PROXY_HOST, PROXY_WORKER_HOST } from "../../config/config";
-import { t } from "../../localization/localizationProvider";
+import { t } from "../../localization/provider";
 import { settings } from "../../stores/settings";
 import { IS_PROXY_ONLY_EXTENSION } from "../../utils/gm";
 import { Select, type SelectOption } from "../Control/Select";

@@ -8,104 +8,74 @@ import type { ClientSession, SessionModule } from "@vot.js/shared/types/secure";
 import Chaimu from "chaimu/client";
 import { initAudioContext } from "chaimu/player";
 import {
-  CacheManager,
-  VOTSessionStorageCache,
-} from "#modules/cache/manager.ts";
-import { FullscreenHelper } from "#modules/fullscreen/helper.ts";
-import { translate } from "#modules/translateText/service.ts";
-import { getHostElement } from "#utils/dom.ts";
-import logger from "#utils/logger.ts";
-import {
   minLongWaitingCount,
   PROXY_ONLY_COUNTRIES,
   proxyWorkerHostMode1,
   workerHost,
-} from "./config/config";
-import { resolveOverlayMountTargets } from "./core/overlayMountTargets";
-import { isMacSafariYouTube } from "./core/safariYoutubeAudio";
-import { VOTTranslationHandler } from "./core/translationHandler";
-import { TranslationOrchestrator } from "./core/translationOrchestrator";
-import { VideoLifecycleController } from "./core/videoLifecycleController";
-import { createVideoLifecycleHost } from "./core/videoLifecycleHost";
-import { VOTVideoManager } from "./core/videoManager";
-import { localizationProvider, t } from "./localization/localizationProvider";
-import { HotkeyController } from "./modules/hotkeys/controller";
-import { captureException } from "./modules/telemetry/client";
+} from "#config/config.ts";
+import { VideoLifecycleController } from "#core/lifecycle/controller.ts";
+import { createVideoLifecycleHost } from "#core/lifecycle/host.ts";
+import { isMacSafariYouTube } from "#core/safariYoutubeAudio.ts";
+import { VOTTranslationHandler } from "#core/translation/handler.ts";
+import { TranslationOrchestrator } from "#core/translation/orchestrator.ts";
+import { VOTVideoManager } from "#core/videoManager.ts";
+import { localizationProvider, t } from "#localization/provider.ts";
+import {
+  CacheManager,
+  VOTSessionStorageCache,
+} from "#modules/cache/manager.ts";
+import { FullscreenHelper } from "#modules/fullscreen/helper.ts";
+import { HotkeyController } from "#modules/hotkeys/controller.ts";
+import { captureException } from "#modules/telemetry/client.ts";
 import {
   getSessionFailureTags,
   getTranslationTags,
-} from "./modules/telemetry/context";
-import { toPublicHost } from "./modules/telemetry/reporter";
-import { Notifier } from "./notify";
-import { setSettings } from "./stores/settings";
-import { SubtitlesWidget } from "./subtitles/widget";
+} from "#modules/telemetry/context.ts";
+import { toPublicHost } from "#modules/telemetry/reporter.ts";
+import { translate } from "#modules/translateText/service.ts";
+import { setSettings } from "#stores/settings.ts";
+import { SubtitlesWidget } from "#subtitles/widget.ts";
 import {
   type ResponseLanguageSubtitles,
   type StorageData,
   VolumeSyncMode,
-} from "./types/storage";
-import type { ProcessedSubtitles } from "./types/subtitles";
-import type { OverlayMount } from "./types/uiManager";
-import type { VideoData } from "./types/videoHandler";
-import { UIManager } from "./ui/manager";
-import { isSameOverlayMount } from "./ui/mount";
-import { OverlayVisibilityController } from "./ui/overlayVisibilityController";
-import { hasValidAccountToken } from "./utils/account";
-import debug from "./utils/debug";
-import { getEnvironmentInfo as getEnvironmentInfoImpl } from "./utils/environment";
-import { GM_fetch, isSupportGMXhr } from "./utils/gm";
-import { IntervalIdleChecker } from "./utils/intervalIdleChecker";
-import { stringifyCircularSafe } from "./utils/json";
-import { calculatedResLang, fnv1a32ToKeyPart } from "./utils/utils";
-import {
-  clampPercentInt,
-  snapVolume01,
-  volume01ToPercent,
-} from "./utils/volume";
-import VOTLocalizedError from "./VOTLocalizedError";
-import {
-  getAutoHideDelay as getAutoHideDelayImpl,
-  initExtraEvents as initExtraEventsImpl,
-  isOverlayInteractiveNode as isOverlayInteractiveNodeImpl,
-  rebindOverlayVisibilityTargets as rebindOverlayVisibilityTargetsImpl,
-  releaseExtraEvents as releaseExtraEventsImpl,
-} from "./videoHandler/modules/events";
-import { init as initVideoHandler } from "./videoHandler/modules/init";
+} from "#types/storage.ts";
+import type { ProcessedSubtitles } from "#types/subtitles.ts";
+import type { OverlayMount } from "#types/uiManager.ts";
+import type { VideoData } from "#types/videoHandler.ts";
+import { UIManager } from "#ui/manager.ts";
+import { isSameOverlayMount, resolveOverlayMountTargets } from "#ui/mount.ts";
+import { OverlayVisibilityController } from "#ui/overlayVisibilityController.ts";
+import { hasValidAccountToken } from "#utils/account.ts";
+import debug from "#utils/debug.ts";
+import { getHostElement } from "#utils/dom.ts";
+import { getEnvironmentInfo } from "#utils/environment.ts";
+import { GM_fetch, isSupportGMXhr } from "#utils/gm.ts";
+import { IntervalIdleChecker } from "#utils/intervalIdleChecker.ts";
+import { stringifyCircularSafe } from "#utils/json.ts";
+import logger from "#utils/logger.ts";
 import {
   isProxyClientEnabled,
   resolveProxyWorkerHost,
   shouldForceProxyClientGmXhr,
-} from "./videoHandler/modules/proxyShared";
+} from "#utils/mediaProxy.ts";
+import { calculatedResLang, fnv1a32ToKeyPart } from "#utils/utils.ts";
 import {
-  changeSubtitlesLang as changeSubtitlesLangImpl,
-  enableSubtitlesForCurrentLangPair as enableSubtitlesForCurrentLangPairImpl,
-  ensureSubtitlesForCurrentLangPair as ensureSubtitlesForCurrentLangPairImpl,
-  loadSubtitles as loadSubtitlesImpl,
-  refreshAutoSubtitlesForCurrentLangPair as refreshAutoSubtitlesForCurrentLangPairImpl,
-  resolveSubtitlesLanguage,
-  toggleSubtitlesForCurrentLangPair as toggleSubtitlesForCurrentLangPairImpl,
-  updateSubtitlesLangSelect as updateSubtitlesLangSelectImpl,
-} from "./videoHandler/modules/subtitles";
-import {
-  applyManualVideoVolumeOverride as applyManualVideoVolumeOverrideImpl,
-  cancelDeferredTranslationResume as cancelDeferredTranslationResumeImpl,
-  handleProxySettingsChanged as handleProxySettingsChangedImpl,
-  isMultiMethodS3 as isMultiMethodS3Impl,
-  isYouTubeHosts as isYouTubeHostsImpl,
-  proxifyAudio as proxifyAudioImpl,
-  refreshTranslationAudio as refreshTranslationAudioImpl,
-  setupAudioSettings as setupAudioSettingsImpl,
-  stopSmartVolumeDucking as stopSmartVolumeDuckingImpl,
-  syncTranslationPlaybackVolume as syncTranslationPlaybackVolumeImpl,
-  translateFunc as translateFuncImpl,
-  unproxifyAudio as unproxifyAudioImpl,
-  updateTranslation as updateTranslationImpl,
-} from "./videoHandler/modules/translation";
-import { ensureCountryCode, getCountryCode } from "./videoHandler/shared";
-import {
-  isLinkedPlaybackMuted,
-  rearmMediaVolumeGuard,
-} from "./videoHandler/translationVolume";
+  clampPercentInt,
+  snapVolume01,
+  volume01ToPercent,
+} from "#utils/volume.ts";
+import { Notifier } from "./notify";
+import VOTLocalizedError from "./VOTLocalizedError";
+import { ensureCountryCode, getCountryCode } from "./videoHandler/countryCode";
+
+import * as events from "./videoHandler/events.ts";
+import { init as initVideoHandler } from "./videoHandler/init";
+import type { ActionContext } from "./videoHandler/playback/request.ts";
+import * as playback from "./videoHandler/playback/translation.ts";
+import { resolveSubtitlesLanguage } from "./videoHandler/subtitleOptions.ts";
+import * as subtitles from "./videoHandler/subtitles.ts";
+import * as ducking from "./videoHandler/volume/duckingRuntime.ts";
 import {
   type ApplyVolumeLinkDeltaResult,
   applyProportionalVideoVolume,
@@ -115,16 +85,13 @@ import {
   syncTranslationLinkSnapshot,
   syncVideoLinkSnapshot,
   type VolumeLinkState,
-} from "./videoHandler/volumeLink";
+} from "./videoHandler/volume/link.ts";
+import {
+  isLinkedPlaybackMuted,
+  rearmMediaVolumeGuard,
+} from "./videoHandler/volume/translatedAudio";
 
 const RESOLVED_VOID_PROMISE: Promise<void> = Promise.resolve();
-const TRANSLATION_LOADING_MESSAGES = new Set([
-  "Подготавливаем перевод",
-  "Видео передано в обработку",
-  "Ожидаем перевод видео",
-  "Загружаем переведенное аудио",
-]);
-
 export type UpdateTranslationErrorMsgOptions = {
   /**
    * Only fresh server responses should increment the long-wait counter.
@@ -373,9 +340,6 @@ export class VideoHandler {
    * Builds a stable cache key for translations.
    *
    * NOTE: Keep this in sync with CacheManager expectations.
-   * @param {string} videoId
-   * @param {string} from
-   * @param {string} to
    */
   getTranslationCacheKey(
     videoId: string,
@@ -399,9 +363,6 @@ export class VideoHandler {
    * Builds a stable cache key for subtitles.
    *
    * Bugfix: subtitles cache key must match the key used by loadSubtitles().
-   * @param {string} videoId
-   * @param {string} detectedLanguage
-   * @param {string} subtitleLanguage
    */
   getSubtitlesCacheKey(
     videoId: string,
@@ -429,7 +390,7 @@ export class VideoHandler {
     );
   }
 
-  isActionStale(actionContext?: { gen: number; videoId: string }): boolean {
+  isActionStale(actionContext?: ActionContext): boolean {
     if (!actionContext) return false;
     return (
       this.actionsGeneration !== actionContext.gen ||
@@ -554,9 +515,8 @@ export class VideoHandler {
 
   /**
    * Lazily creates the subtitles widget.
-   * @returns {SubtitlesWidget}
    */
-  getSubtitlesWidget() {
+  getSubtitlesWidget(): SubtitlesWidget {
     if (!this.subtitlesWidget) {
       const { subtitlesMountContainer } = this.getOverlayMountPoints();
       this.subtitlesWidget = new SubtitlesWidget(
@@ -599,9 +559,8 @@ export class VideoHandler {
 
   /**
    * Determines whether subtitles widget is initialized\.
-   * @returns {boolean}
    */
-  hasSubtitlesWidget() {
+  hasSubtitlesWidget(): boolean {
     return Boolean(this.subtitlesWidget);
   }
 
@@ -651,9 +610,8 @@ export class VideoHandler {
 
   /**
    * Lazily initializes and returns the AudioContext.
-   * @returns {AudioContext | undefined}
    */
-  getAudioContext() {
+  getAudioContext(): AudioContext | undefined {
     if (this.audioContext) return this.audioContext;
     if (!this.isAudioContextSupported) return undefined;
     try {
@@ -892,7 +850,6 @@ export class VideoHandler {
    * Sets the translation button state and text.
    * @param {string} status The new status.
    * @param {string} text The text to display.
-   * @returns {VideoHandler} This instance.
    */
   transformBtn(status: "none" | "success" | "error", text: string): this {
     this.uiManager.transformBtn(status, text);
@@ -900,9 +857,9 @@ export class VideoHandler {
   }
 
   /**
-   * @returns {boolean} True if the extension audio player has active audio source
+   * Checks if the extension audio player has an active audio source.
    */
-  hasActiveSource() {
+  hasActiveSource(): boolean {
     return !!this.audioPlayer?.player?.src;
   }
 
@@ -910,7 +867,7 @@ export class VideoHandler {
    * Initializes extra event listeners (resize, click outside, keydown, etc.).
    */
   initExtraEvents() {
-    return initExtraEventsImpl.call(this);
+    return events.initExtraEvents.call(this);
   }
 
   /**
@@ -942,7 +899,7 @@ export class VideoHandler {
    * The overlay UI gets recreated in some flows (e.g. menu language change),
    * so listeners that were attached to the old DOM nodes must be re-bound.
    */
-  rebindOverlayVisibilityTargets = rebindOverlayVisibilityTargetsImpl;
+  rebindOverlayVisibilityTargets = events.rebindOverlayVisibilityTargets;
 
   /**
    * Called when the video can play.
@@ -950,14 +907,14 @@ export class VideoHandler {
   setCanPlay = () => this.lifecycleController.setCanPlay();
 
   isOverlayInteractiveNode(node: unknown): boolean {
-    return isOverlayInteractiveNodeImpl.call(this, node);
+    return events.isOverlayInteractiveNode.call(this, node);
   }
 
   /**
    * Schedules hiding the overlay button with guard checks for internal navigation.
    */
   getAutoHideDelay(): number {
-    return getAutoHideDelayImpl.call(this);
+    return events.getAutoHideDelay.call(this);
   }
 
   /**
@@ -965,22 +922,23 @@ export class VideoHandler {
    * @param {string} subs The subtitles selection value.
    */
   changeSubtitlesLang: (subs: string) => Promise<this> =
-    changeSubtitlesLangImpl as unknown as (subs: string) => Promise<this>;
+    subtitles.changeSubtitlesLang as unknown as (subs: string) => Promise<this>;
 
   /**
    * Updates the subtitles selection options.
    */
-  updateSubtitlesLangSelect = updateSubtitlesLangSelectImpl;
+  updateSubtitlesLangSelect = subtitles.updateSubtitlesLangSelect;
 
   /**
    * Ensures the in-memory subtitles list matches the current language-pair cache key.
    */
-  ensureSubtitlesForCurrentLangPair = ensureSubtitlesForCurrentLangPairImpl;
+  ensureSubtitlesForCurrentLangPair =
+    subtitles.ensureSubtitlesForCurrentLangPair;
 
   /**
    * Loads subtitles for the current video.
    */
-  loadSubtitles = loadSubtitlesImpl;
+  loadSubtitles = subtitles.loadSubtitles;
 
   /**
    * Enables subtitles that match the currently selected language pair (from -> to).
@@ -989,7 +947,7 @@ export class VideoHandler {
    * then falls back to any captions in the target language.
    */
   enableSubtitlesForCurrentLangPair() {
-    return enableSubtitlesForCurrentLangPairImpl.call(this);
+    return subtitles.enableSubtitlesForCurrentLangPair.call(this);
   }
 
   /**
@@ -997,7 +955,7 @@ export class VideoHandler {
    * but only when auto-subtitles are enabled.
    */
   refreshAutoSubtitlesForCurrentLangPair() {
-    return refreshAutoSubtitlesForCurrentLangPairImpl.call(this);
+    return subtitles.refreshAutoSubtitlesForCurrentLangPair.call(this);
   }
 
   /**
@@ -1008,7 +966,7 @@ export class VideoHandler {
    *   current language pair.
    */
   toggleSubtitlesForCurrentLangPair() {
-    return toggleSubtitlesForCurrentLangPairImpl.call(this);
+    return subtitles.toggleSubtitlesForCurrentLangPair.call(this);
   }
 
   isLivelyVoiceAllowed(
@@ -1022,12 +980,11 @@ export class VideoHandler {
    * Gets the video volume.
    * @returns {number} The video volume (0.0 - 1.0).
    */
-  getVideoVolume = () => this.videoManager.getVideoVolume();
+  getVideoVolume = (): number => this.videoManager.getVideoVolume();
 
   /**
    * Sets the video volume.
    * @param {number} volume A number between 0 and 1.
-   * @returns {VideoHandler} This instance.
    */
   setVideoVolume(
     volume: number,
@@ -1166,10 +1123,9 @@ export class VideoHandler {
   }
 
   /**
-   * Checks if the video is muted.
-   * @returns {boolean} True if muted.
+   * Checks if the video is muted
    */
-  isMuted = () => this.videoManager.isMuted();
+  isMuted = (): boolean => this.videoManager.isMuted();
 
   /**
    * Syncs the video volume slider.
@@ -1308,7 +1264,7 @@ export class VideoHandler {
 
     const cleanup = async () => {
       // Before the awaits: a visibilitychange during them must not play the video.
-      cancelDeferredTranslationResumeImpl(this);
+      playback.cancelDeferredTranslationResume(this);
       if (this.audioPlayer?.player) {
         try {
           this.audioPlayer.player.removeVideoEvents();
@@ -1328,7 +1284,7 @@ export class VideoHandler {
       this.hadAsyncWait = false;
       this.translationHandler?.stopTranslationEtaCountdown();
       this.transformBtn("none", t("translateVideo"));
-      stopSmartVolumeDuckingImpl(this);
+      ducking.stopSmartVolumeDucking(this);
       this.clearVolumeLinkState();
       this.volumeOnStart = undefined;
       this.autoVolumeMutedOnStart = undefined;
@@ -1388,13 +1344,6 @@ export class VideoHandler {
       return;
     }
     this.transformBtn("error", resolvedMessage);
-
-    if (signal?.aborted) {
-      return;
-    }
-    if (TRANSLATION_LOADING_MESSAGES.has(errorMessage)) {
-      this.uiManager.votOverlayView.overlayViewControls?.setIsLoading(true);
-    }
   }
 
   private async resolveTranslationErrorDisplayMessage(
@@ -1485,7 +1434,7 @@ export class VideoHandler {
    * Called after translation is updated.
    * @param {string} audioUrl The URL of the translation audio.
    */
-  afterUpdateTranslation(audioUrl) {
+  afterUpdateTranslation(audioUrl: string): void {
     const overlayView = this.uiManager.votOverlayView;
     const overlayViewControls = overlayView?.overlayViewControls;
     const isSuccess = overlayViewControls?.getStatus() === "success";
@@ -1508,7 +1457,7 @@ export class VideoHandler {
     }
   }
 
-  refreshTranslationAudio = refreshTranslationAudioImpl;
+  refreshTranslationAudio = playback.refreshTranslationAudio;
 
   /**
    * Proxifies the audio URL if needed.
@@ -1516,7 +1465,7 @@ export class VideoHandler {
    * @returns {string} The proxified audio URL.
    */
   proxifyAudio(audioUrl: string): string {
-    return proxifyAudioImpl.call(this, audioUrl);
+    return playback.proxifyAudio.call(this, audioUrl);
   }
 
   /**
@@ -1527,7 +1476,7 @@ export class VideoHandler {
    * src.
    */
   unproxifyAudio(audioUrl: string): string {
-    return unproxifyAudioImpl.call(this, audioUrl);
+    return playback.unproxifyAudio.call(this, audioUrl);
   }
 
   /**
@@ -1538,20 +1487,20 @@ export class VideoHandler {
    * - Best-effort refreshes the active audio source so the new proxy host/mode
    *   takes effect immediately.
    */
-  handleProxySettingsChanged = handleProxySettingsChangedImpl;
+  handleProxySettingsChanged = playback.handleProxySettingsChanged;
 
   isMultiMethodS3(url: string): boolean {
-    return isMultiMethodS3Impl.call(this, url);
+    return playback.isMultiMethodS3.call(this, url);
   }
 
   /**
    * Updates the translation audio source.
    * @param {string} audioUrl The audio URL.
    */
-  updateTranslation = updateTranslationImpl;
+  updateTranslation = playback.updateTranslation;
 
   syncTranslationPlaybackVolume() {
-    return syncTranslationPlaybackVolumeImpl.call(this);
+    return playback.syncTranslationPlaybackVolume.call(this);
   }
 
   /**
@@ -1569,7 +1518,7 @@ export class VideoHandler {
     responseLang: string,
     translationHelp?: any,
   ): Promise<void> {
-    return translateFuncImpl.call(
+    return playback.translateFunc.call(
       this,
       VIDEO_ID,
       isStream,
@@ -1583,18 +1532,18 @@ export class VideoHandler {
    * used for enable audio downloader on this hosts
    */
   isYouTubeHosts() {
-    return isYouTubeHostsImpl.call(this);
+    return playback.isYouTubeHosts.call(this);
   }
 
   /**
    * Configures audio settings such as volume.
    */
   setupAudioSettings() {
-    return setupAudioSettingsImpl.call(this);
+    return ducking.setupAudioSettings.call(this);
   }
 
   applyManualVideoVolumeOverride(volume: number) {
-    return applyManualVideoVolumeOverrideImpl.call(this, volume);
+    return ducking.applyManualVideoVolumeOverride.call(this, volume);
   }
 
   /**
@@ -1618,7 +1567,7 @@ export class VideoHandler {
 
     debug.log("[VideoHandler] replaceVideo", video);
     // Before the await: a visibilitychange during it must not play the old video.
-    cancelDeferredTranslationResumeImpl(this);
+    playback.cancelDeferredTranslationResume(this);
     await this.audioPlayer.replaceVideo(video);
     this.abortController.abort();
     this.releaseExtraEvents();
@@ -1660,10 +1609,9 @@ export class VideoHandler {
 
   /**
    * Collects report information for bug reporting.
-   * @returns {Object} Report info object.
    */
   collectReportInfo() {
-    const info = getEnvironmentInfoImpl();
+    const info = getEnvironmentInfo();
     const detectedLanguage = this.videoData?.detectedLanguage ?? "unknown";
     const responseLanguage = this.videoData?.responseLanguage ?? "unknown";
     const additionalInfo = `<details>
@@ -1692,5 +1640,5 @@ export class VideoHandler {
   /**
    * Releases extra event listeners.
    */
-  releaseExtraEvents = releaseExtraEventsImpl;
+  releaseExtraEvents = events.releaseExtraEvents;
 }

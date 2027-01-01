@@ -1,19 +1,19 @@
 import YoutubeHelper from "@vot.js/ext/helpers/youtube";
-import logger from "#utils/logger.ts";
-import { localizationProvider } from "../../localization/localizationProvider";
-import { captureException } from "../../modules/telemetry/client";
-import { getTranslationTags } from "../../modules/telemetry/context";
+import { localizationProvider } from "#localization/provider.ts";
+import { captureException } from "#modules/telemetry/client.ts";
+import { getTranslationTags } from "#modules/telemetry/context.ts";
 import {
   SubtitlesProcessor,
   SubtitlesRequestError,
-} from "../../subtitles/processor";
+} from "#subtitles/processor.ts";
 import type {
   SubtitleDescriptor,
   VideoDataForSubtitles,
-} from "../../types/subtitles";
-import debug from "../../utils/debug";
-import type { VideoHandler } from "../../VideoHandler";
-import { proxifyYandexSubtitlesUrl } from "./proxyShared";
+} from "#types/subtitles.ts";
+import debug from "#utils/debug.ts";
+import logger from "#utils/logger.ts";
+import { proxifyYandexSubtitlesUrl } from "#utils/mediaProxy.ts";
+import type { VideoHandler } from "../VideoHandler";
 import {
   buildSubtitlesSelectOptions,
   DISABLED_SUBTITLES_VALUE,
@@ -21,9 +21,7 @@ import {
   getSubtitleDescriptorAtIndex,
   parseSubtitlesOptionIndex,
   pickBestSubtitlesIndex,
-} from "./subtitlesShared";
-
-export { resolveSubtitlesLanguage } from "./subtitlesShared";
+} from "./subtitleOptions";
 
 const subtitlesSelectionRequestVersion = new WeakMap<VideoHandler, number>();
 

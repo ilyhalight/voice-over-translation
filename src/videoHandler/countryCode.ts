@@ -1,5 +1,5 @@
+import { GM_fetch } from "#utils/gm.ts";
 import logger from "#utils/logger.ts";
-import { GM_fetch } from "../utils/gm";
 
 let _countryCode: string | undefined;
 let countryCodeRequest: Promise<void> | undefined;

@@ -17,24 +17,18 @@ import {
 } from "../src/utils/volume";
 import { VideoHandler } from "../src/VideoHandler";
 import {
-  computeSmartDuckingStep,
-  initSmartDuckingRuntime,
-  SMART_DUCKING_DEFAULT_CONFIG,
-} from "../src/videoHandler/modules/ducking";
-import {
   bindVideoVolumeChangeEvents,
   syncAudioTranslationVolumeFromVideo,
-} from "../src/videoHandler/modules/events";
+} from "../src/videoHandler/events";
 import {
   syncTranslationPlaybackVolume,
   updateTranslation,
-} from "../src/videoHandler/modules/translationPlayback";
+} from "../src/videoHandler/playback/translation";
 import {
-  applyTranslationPlaybackVolume,
-  isLinkedPlaybackMuted,
-  rearmMediaVolumeGuard,
-  safeSetPlayerVolume,
-} from "../src/videoHandler/translationVolume";
+  computeSmartDuckingStep,
+  initSmartDuckingRuntime,
+  SMART_DUCKING_DEFAULT_CONFIG,
+} from "../src/videoHandler/volume/ducking";
 import {
   applyProportionalVideoVolume,
   applyVolumeLinkDelta,
@@ -43,7 +37,13 @@ import {
   syncTranslationLinkSnapshot,
   syncVideoLinkSnapshot,
   type VolumeLinkState,
-} from "../src/videoHandler/volumeLink";
+} from "../src/videoHandler/volume/link";
+import {
+  applyTranslationPlaybackVolume,
+  isLinkedPlaybackMuted,
+  rearmMediaVolumeGuard,
+  safeSetPlayerVolume,
+} from "../src/videoHandler/volume/translatedAudio";
 
 // These imports require browser APIs or Solid's JSX transform in Node tests.
 vi.mock("chaimu/client", () => ({}));
@@ -2082,7 +2082,7 @@ describe("smartDuckingRuntime + translation volume integration", () => {
   test("applyManualVideoVolumeOverride updates baseline (including 0%) only while autoVolume is active", async () => {
     (globalThis as unknown as { DEBUG_MODE: boolean }).DEBUG_MODE = false;
     const { applyManualVideoVolumeOverride } = await import(
-      "../src/videoHandler/modules/smartDuckingRuntime.ts"
+      "../src/videoHandler/volume/duckingRuntime.ts"
     );
 
     const handler = {

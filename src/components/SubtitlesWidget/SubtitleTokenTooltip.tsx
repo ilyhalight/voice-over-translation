@@ -1,6 +1,6 @@
 import { createSignal, type JSX } from "solid-js";
 
-import { localizationProvider } from "../../localization/localizationProvider";
+import { localizationProvider } from "../../localization/provider";
 import { render } from "../../ui/solid/renderer";
 import { Tooltip, type TooltipControls } from "../Utils/Tooltip";
 

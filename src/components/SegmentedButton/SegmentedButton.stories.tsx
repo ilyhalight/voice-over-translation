@@ -1,7 +1,7 @@
 import { createSignal, Show } from "solid-js";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
-import { t } from "../../localization/localizationProvider";
+import { t } from "../../localization/provider";
 import type { Status } from "../../types/components/votButton";
 import { SegmentedButton } from "./SegmentedButton";
 import { SegmentedButtonOverlay } from "./SegmentedButtonOverlay";

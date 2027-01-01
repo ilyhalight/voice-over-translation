@@ -41,6 +41,19 @@ You SHOULD be careful with `!important;` CSS rules as they might have been set f
 
 You SHOULD use `em` or `px` instead of `rem`.
 
+## File naming and structure
+
+- Avoid repeating the parent directory name in file names.
+  Prefer `translation/handler.ts` over `translation/translationHandler.ts`.
+  SolidJS components are exempt from this rule. Follow their own naming conventions.
+
+- Use specific, descriptive file names that reflect their purpose.
+  Avoid generic names like `shared.ts`, `common.ts`, `misc.ts`, or `helpers.ts`.
+
+- Do not create `index.ts` files solely for re-exports.
+  Use them only when they define a meaningful public API for a module.
+  Otherwise, prefer direct imports.
+
 ## Localization
 
 You MUST use `t("key")` for all user-facing localized strings.

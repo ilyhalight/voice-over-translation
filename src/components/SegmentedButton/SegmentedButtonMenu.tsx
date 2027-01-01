@@ -6,7 +6,7 @@ import { createSignal, type JSX, mergeProps, Show } from "solid-js";
 import { effect } from "solid-js/web";
 import { clamp } from "#utils/number.ts";
 import { AudioDownloader } from "../../audioDownloader";
-import { t } from "../../localization/localizationProvider";
+import { t } from "../../localization/provider";
 import { setSettings, settings } from "../../stores/settings";
 import type { AudioDownloadFailureReason } from "../../types/audioDownloader";
 import type { Status } from "../../types/components/votButton";

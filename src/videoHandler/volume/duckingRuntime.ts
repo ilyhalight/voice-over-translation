@@ -1,12 +1,12 @@
-import { clamp } from "#utils/number.ts";
 import {
   DEFAULT_AUTO_VOLUME,
   DEFAULT_SMART_DUCKING_STRENGTH,
-} from "../../config/config";
-import { VolumeSyncMode } from "../../types/storage";
-import { browserInfo } from "../../utils/browserInfo";
-import debug from "../../utils/debug";
-import { snapVolume01 } from "../../utils/volume";
+} from "#config/config.ts";
+import { VolumeSyncMode } from "#types/storage.ts";
+import { browserInfo } from "#utils/browserInfo.ts";
+import debug from "#utils/debug.ts";
+import { clamp } from "#utils/number.ts";
+import { snapVolume01 } from "#utils/volume.ts";
 import type { VideoHandler } from "../../VideoHandler";
 import {
   computeSmartDuckingStep,
@@ -14,8 +14,10 @@ import {
   SMART_DUCKING_DEFAULT_CONFIG,
   type SmartDuckingRuntime,
 } from "./ducking";
-import type { StopSmartVolumeDuckingOptions } from "./translationTypes";
 
+type StopSmartVolumeDuckingOptions = {
+  restoreVolume?: number;
+};
 type AutoVolumeMode = "off" | "classic" | "smart";
 
 type AudioPlayerLike = {

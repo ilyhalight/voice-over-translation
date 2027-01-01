@@ -10,7 +10,7 @@ import {
   Show,
 } from "solid-js";
 import logger from "#utils/logger.ts";
-import { t } from "../../localization/localizationProvider";
+import { t } from "../../localization/provider";
 import { setSettings, settings } from "../../stores/settings";
 import type { Position, Status } from "../../types/components/votButton";
 import {

@@ -1,5 +1,5 @@
 import type { JSX } from "solid-js";
-import { t } from "../../localization/localizationProvider";
+import { t } from "../../localization/provider";
 import { AboutSection } from "../About/AboutSection";
 import { AccountMenu, type AccountMenuProps } from "../Account/AccountMenu";
 import { Dialog, type DialogProps } from "../Dialog/Dialog";

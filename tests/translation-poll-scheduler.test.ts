@@ -3,7 +3,7 @@ import {
   createTranslationPollState,
   getTranslationPollDelayMs,
   isTranslationEtaStale,
-} from "../src/core/translationPollScheduler";
+} from "../src/core/translation/pollScheduler";
 
 const mid = () => 0.5; // jitter factor = 1
 

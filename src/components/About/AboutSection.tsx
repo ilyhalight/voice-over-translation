@@ -1,17 +1,15 @@
 import type { TMInfoScriptMeta } from "@toil/gm-types/types/info/tampermonkey";
 import { createResource, type JSX, Match, Show, Switch } from "solid-js";
+
 import { LoadingDotsIcon } from "#components/Icons/LoadingDotsIcon.tsx";
-import { LATEST_RELEASE_URL } from "#modules/updater/const.ts";
+import { localizationProvider, t } from "#localization/provider.ts";
+import { LATEST_RELEASE_URL } from "#modules/updater/consts.ts";
 import { checkUpdate } from "#modules/updater/service.ts";
+import { locale } from "#stores/locale.ts";
+import { getEnvironmentInfo } from "#utils/environment.ts";
 import { getGMInfo } from "#utils/gm.ts";
-import {
-  localizationProvider,
-  t,
-} from "../../localization/localizationProvider";
-import { locale } from "../../stores/locale";
-import { getEnvironmentInfo } from "../../utils/environment";
-import { votStorage } from "../../utils/storage";
-import { formatDateTime } from "../../utils/timeFormatting";
+import { votStorage } from "#utils/storage.ts";
+import { formatDateTime } from "#utils/timeFormatting.ts";
 import { OutlinedButton } from "../Button/OutlinedButton";
 import { AboutItem } from "./AboutItem";
 

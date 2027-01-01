@@ -1,5 +1,5 @@
 import type { JSX } from "solid-js";
-import { t } from "../../localization/localizationProvider";
+import { t } from "../../localization/provider";
 import { AccountLogout } from "./AccountLogout";
 import { AccountRefreshButton } from "./AccountRefreshButton";
 

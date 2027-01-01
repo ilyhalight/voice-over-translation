@@ -22,7 +22,10 @@
     "#config/*": "./src/config/*",
     "#stores/*": "./src/stores/*",
     "#components/*": "./src/components/*",
-    "#extension/*": "./src/extension/*"
+    "#extension/*": "./src/extension/*",
+    "#localization/*": "./src/localization/*",
+    "#subtitles/*": "./src/subtitles/*",
+    "#ui/*": "./src/ui/*"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.8",

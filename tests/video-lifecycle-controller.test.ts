@@ -3,7 +3,7 @@ import { describe, expect, test } from "vitest";
 async function loadGetYouTubeSourceKey() {
   (globalThis as unknown as { DEBUG_MODE: boolean }).DEBUG_MODE = false;
   const { getYouTubeSourceKey } = await import(
-    "../src/core/videoLifecycleController"
+    "../src/core/lifecycle/controller"
   );
   return getYouTubeSourceKey;
 }

@@ -1,5 +1,5 @@
-import { clamp } from "../utils/number";
-import { clampInt, clampPercentInt } from "../utils/volume";
+import { clamp } from "#utils/number.ts";
+import { clampInt, clampPercentInt } from "#utils/volume.ts";
 
 export const DEFAULT_SYNC_VOLUME_RATIO = 3;
 export const MIN_SYNC_VOLUME_RATIO = 0.1;

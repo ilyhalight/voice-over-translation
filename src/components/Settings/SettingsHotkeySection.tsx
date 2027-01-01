@@ -1,6 +1,6 @@
 import { For, type JSX } from "solid-js";
 
-import { t } from "../../localization/localizationProvider";
+import { t } from "../../localization/provider";
 import type { HotkeyController } from "../../modules/hotkeys/controller";
 import type { RawHotkey } from "../../modules/hotkeys/types";
 import { setSettings, settings } from "../../stores/settings";

@@ -1,6 +1,6 @@
-import { VolumeSyncMode } from "../types/storage";
-import { clamp } from "../utils/number";
-import { clampPercentInt } from "../utils/volume";
+import { VolumeSyncMode } from "#types/storage.ts";
+import { clamp } from "#utils/number.ts";
+import { clampPercentInt } from "#utils/volume.ts";
 
 type MediaElementLike = {
   volume: number;

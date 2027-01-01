@@ -1,11 +1,11 @@
-import { YANDEX_AUTH_ORIGIN } from "#modules/auth/consts.ts";
 import {
   ensureLocalizationProviderReady,
   localizationProvider,
-} from "../localization/localizationProvider";
-import { handleAuthCallbackPage } from "../modules/auth/message";
-import debug from "../utils/debug";
-import { isIframe } from "../utils/iframeConnector";
+} from "#localization/provider.ts";
+import { YANDEX_AUTH_ORIGIN } from "#modules/auth/consts.ts";
+import { handleAuthCallbackPage } from "#modules/auth/message.ts";
+import debug from "#utils/debug.ts";
+import { isIframe } from "#utils/dom.ts";
 
 type LogBootstrap = (
   message: string,

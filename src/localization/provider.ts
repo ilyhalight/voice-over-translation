@@ -4,7 +4,7 @@ import { contentUrl } from "../config/config";
 import type { FlatPhrases, Locale, Phrase } from "../types/localization";
 import type { LocaleStorageKey } from "../types/storage";
 import { GM_fetch, getGMInfo } from "../utils/gm";
-import { lang } from "../utils/localization";
+import { lang } from "../utils/language";
 import { votStorage } from "../utils/storage";
 import { toFlatObj } from "../utils/utils";
 import rawDefaultLocale from "./locales/en.json";

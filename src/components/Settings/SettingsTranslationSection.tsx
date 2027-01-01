@@ -1,6 +1,8 @@
 import { availableLangs } from "@vot.js/shared/consts";
 import { createMemo, type JSX, mergeProps, Show } from "solid-js";
+
 import { Textfield } from "#components/Textfield/Textfield.tsx";
+import { localizationProvider, t } from "#localization/provider.ts";
 import {
   DETECT_SERVICES,
   TRANSLATE_TEXT_SERVICES,
@@ -9,19 +11,15 @@ import type {
   DetectService,
   TranslateTextService,
 } from "#modules/translateText/types.ts";
-import {
-  localizationProvider,
-  t,
-} from "../../localization/localizationProvider";
-import { setSettings, settings } from "../../stores/settings";
-import type { LanguageSelectKey } from "../../types/components/select";
-import { VolumeSyncMode } from "../../types/storage";
-import { isSupportGMXhr } from "../../utils/gm";
+import { setSettings, settings } from "#stores/settings.ts";
+import type { LanguageSelectKey } from "#types/components/select.ts";
+import { VolumeSyncMode } from "#types/storage.ts";
+import { isSupportGMXhr } from "#utils/gm.ts";
 import {
   getSyncVolumeRatio,
   MAX_SYNC_VOLUME_RATIO,
   MIN_SYNC_VOLUME_RATIO,
-} from "../../videoHandler/volumeLink";
+} from "../../videoHandler/volume/link";
 import {
   genSelectOptionsByLangs,
   Select,

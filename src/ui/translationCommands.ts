@@ -1,5 +1,5 @@
 import logger from "#utils/logger.ts";
-import { t } from "../localization/localizationProvider";
+import { t } from "../localization/provider";
 import { openAuthWindow } from "../modules/auth/window";
 import { deleteExpiredAccount } from "../stores/account";
 import type { Status } from "../types/components/votButton";

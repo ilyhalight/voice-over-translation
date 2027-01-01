@@ -1,7 +1,8 @@
 import type { ResponseLang } from "@vot.js/shared/types/data";
-import type { OverlayMount } from "../types/uiManager";
-import type { VideoHandler } from "../VideoHandler";
-import type { VideoLifecycleHost } from "./videoLifecycleController";
+
+import type { OverlayMount } from "#types/uiManager.ts";
+import type { VideoHandler } from "../../VideoHandler";
+import type { VideoLifecycleHost } from "./controller";
 
 export function createVideoLifecycleHost(
   handler: VideoHandler,

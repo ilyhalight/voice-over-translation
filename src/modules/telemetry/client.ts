@@ -1,8 +1,8 @@
+import { browserInfo } from "#utils/browserInfo.ts";
+import { isIframe } from "#utils/dom.ts";
+import { GM_fetch, getGMInfo, setGmFetchFailureHandler } from "#utils/gm.ts";
 import logger from "#utils/logger.ts";
-import { browserInfo } from "../../utils/browserInfo";
-import { GM_fetch, getGMInfo, setGmFetchFailureHandler } from "../../utils/gm";
-import { isIframe } from "../../utils/iframeConnector";
-import { votStorage } from "../../utils/storage";
+import { votStorage } from "#utils/storage.ts";
 import { getDefaultSendErrorReports } from "./consent";
 import type { EnvironmentInfo } from "./context";
 import { readDebugIdRegistry } from "./debug-ids";

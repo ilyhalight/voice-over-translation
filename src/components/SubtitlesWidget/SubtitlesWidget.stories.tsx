@@ -1,7 +1,7 @@
 import { expect, fn, waitFor } from "storybook/test";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 
-import { localizationProvider } from "../../localization/localizationProvider";
+import { localizationProvider } from "../../localization/provider";
 import { setSettings, settings } from "../../stores/settings";
 import { TokenTooltipController } from "../../subtitles/tokenTooltipController";
 import { SubtitlesWidget as SubtitlesController } from "../../subtitles/widget";

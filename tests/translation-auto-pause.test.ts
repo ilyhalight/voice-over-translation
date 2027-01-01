@@ -1,12 +1,12 @@
 import { describe, expect, test } from "vitest";
 
-import { VOTTranslationHandler } from "../src/core/translationHandler";
+import { VOTTranslationHandler } from "../src/core/translation/handler";
+import { requestTranslationAudio } from "../src/videoHandler/playback/request";
 import {
   cancelDeferredTranslationResume,
   pauseVideoForTranslation,
   resumeVideoAfterTranslation,
-} from "../src/videoHandler/modules/translationPlayback";
-import { requestTranslationAudio } from "../src/videoHandler/modules/translationShared";
+} from "../src/videoHandler/playback/translation";
 
 type FakeListenerOptions = { once?: boolean; signal?: AbortSignal };
 

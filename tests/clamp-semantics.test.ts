@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { clamp } from "../src/utils/number.ts";
-import { safeSetPlayerVolume } from "../src/videoHandler/translationVolume.ts";
+import { safeSetPlayerVolume } from "../src/videoHandler/volume/translatedAudio.ts";
 
 describe("clamp", () => {
   test("clamps finite and infinite values into bounds", () => {

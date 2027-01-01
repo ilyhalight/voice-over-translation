@@ -5,43 +5,47 @@ import {
   VideoTranslationStatus,
 } from "@vot.js/core/types/providers/yandex";
 import type { RequestLang, ResponseLang } from "@vot.js/shared/types/data";
-import { isSupportGMXhr } from "#utils/gm.ts";
-import logger from "#utils/logger.ts";
-import { AudioDownloader } from "../audioDownloader";
-import { STREAM_TIMEOUT_MS } from "../audioDownloader/bridge/client";
-import { t } from "../localization/localizationProvider";
-import { openAuthWindow } from "../modules/auth/window";
-import { captureException } from "../modules/telemetry/client";
+import { t } from "#localization/provider.ts";
+import { openAuthWindow } from "#modules/auth/window.ts";
+import { captureException } from "#modules/telemetry/client.ts";
 import {
   getAudioFailureTags,
   getTranslationTags,
-} from "../modules/telemetry/context";
-import { deleteAccount } from "../stores/account";
+} from "#modules/telemetry/context.ts";
+import { deleteAccount } from "#stores/account.ts";
 import type {
   AudioDownloadFailureReason,
   DownloadedAudioData,
   DownloadedPartialAudioData,
-} from "../types/audioDownloader";
-import type { VideoData } from "../types/videoHandler";
+} from "#types/audioDownloader.ts";
+import type { VideoData } from "#types/videoHandler.ts";
 import {
   createAbortableDelay,
   createAbortableWaiter,
   NEVER_ABORTED_SIGNAL,
   throwIfAborted,
-} from "../utils/abort";
-import { hasAccountToken } from "../utils/account";
-import debug from "../utils/debug";
-import { getErrorMessage, isAbortError, makeAbortError } from "../utils/errors";
-import type { VideoHandler } from "../VideoHandler";
-import VOTLocalizedError from "../VOTLocalizedError";
+} from "#utils/abort.ts";
+import { hasAccountToken } from "#utils/account.ts";
+import debug from "#utils/debug.ts";
+import {
+  getErrorMessage,
+  isAbortError,
+  makeAbortError,
+} from "#utils/errors.ts";
+import { isSupportGMXhr } from "#utils/gm.ts";
+import logger from "#utils/logger.ts";
+import { AudioDownloader } from "../../audioDownloader";
+import { STREAM_TIMEOUT_MS } from "../../audioDownloader/bridge/client";
+import type { VideoHandler } from "../../VideoHandler";
+import VOTLocalizedError from "../../VOTLocalizedError";
 import {
   getTranslationServerErrorMessage,
   isTranslationAuthError,
-} from "./translationAuthError";
-import { mapVotClientErrorForUi } from "./translationClientError";
-import { notifyTranslationFailureIfNeeded } from "./translationErrors";
-import { TranslationEtaCountdown } from "./translationEtaCountdown";
-import { createTranslationPollState } from "./translationPollScheduler";
+  mapVotClientErrorForUi,
+  notifyTranslationFailureIfNeeded,
+} from "./errors";
+import { TranslationEtaCountdown } from "./etaCountdown";
+import { createTranslationPollState } from "./pollScheduler";
 
 type TranslateVideoImplOptions = {
   disableLivelyVoice?: boolean;
@@ -474,8 +478,6 @@ export class VOTTranslationHandler {
     }
     throw lastError;
   }
-
-  // Cancellation helpers live in utils/abort.ts.
 
   /**
    * Detector for cases when server rejects the request because
