@@ -47,36 +47,36 @@ import {
   on,
   type Setter,
 } from "solid-js";
-import type { TranslateTextService } from "#modules/translateText/types.ts";
-import { SettingsDialog } from "../components/Settings/SettingsDialog";
-import { PROXY_WORKER_HOST } from "../config/config";
+import { SettingsDialog } from "#components/Settings/SettingsDialog.tsx";
+import { PROXY_WORKER_HOST } from "#config/config.ts";
 import {
   type LangOverride,
   localizationProvider,
-} from "../localization/localizationProvider";
-import { isAuthDataMessage } from "../modules/auth/message";
-import { openAuthWindow } from "../modules/auth/window";
-import { updateAccountByCallbackData } from "../modules/auth/yandex";
-import type { HotkeyActionItem } from "../modules/hotkeys/types";
-import { account, resetAccount, updateAccount } from "../stores/account";
-import { setLocale } from "../stores/locale";
-import { setSettings, settings } from "../stores/settings";
-import type { Position } from "../types/components/votButton";
+} from "#localization/provider.ts";
+import { isAuthDataMessage } from "#modules/auth/message.ts";
+import { openAuthWindow } from "#modules/auth/window.ts";
+import { updateAccountByCallbackData } from "#modules/auth/yandex.ts";
+import type { HotkeyActionItem } from "#modules/hotkeys/types.ts";
+import type { TranslateTextService } from "#modules/translateText/types.ts";
+import { account, resetAccount, updateAccount } from "#stores/account.ts";
+import { setLocale } from "#stores/locale.ts";
+import { setSettings, settings } from "#stores/settings.ts";
+import type { Position } from "#types/components/votButton.ts";
 import type {
   Account,
   ResponseLanguageSubtitles,
   StorageData,
   TranslateProxyStatus,
-} from "../types/storage";
-import type { SubtitleFontFamily, SubtitleFormat } from "../types/subtitles";
-import debug from "../utils/debug";
-import { EventImpl } from "../utils/eventImpl";
-import { votStorage } from "../utils/storage";
-import { isPiPAvailable } from "../utils/utils";
+} from "#types/storage.ts";
+import type { SubtitleFontFamily, SubtitleFormat } from "#types/subtitles.ts";
+import type { QuickAction } from "#ui/quickAction.ts";
+import { render } from "#ui/solid/renderer.ts";
+import debug from "#utils/debug.ts";
+import { isPiPAvailable } from "#utils/dom.ts";
+import { EventImpl } from "#utils/eventImpl.ts";
+import { normalizeMediaProxyHost } from "#utils/mediaProxy.ts";
+import { votStorage } from "#utils/storage.ts";
 import type { VideoHandler } from "../VideoHandler";
-import { normalizeMediaProxyHost } from "../videoHandler/modules/proxyShared";
-import type { QuickAction } from "./quickAction";
-import { render } from "./solid/renderer";
 
 type SettingsControllerProps = {
   globalPortal: HTMLElement;

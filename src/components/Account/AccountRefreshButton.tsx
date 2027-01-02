@@ -1,5 +1,5 @@
 import type { JSX } from "solid-js";
-import { t } from "../../localization/localizationProvider";
+import { t } from "../../localization/provider";
 import { updateAccountInfo } from "../../modules/auth/yandex";
 import { account, updateAccountFromStorage } from "../../stores/account";
 import { IconButton } from "../Button/IconButton";

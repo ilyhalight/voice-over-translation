@@ -5,7 +5,7 @@ import {
   mountSubtitleTokenTooltip,
   type SubtitleTokenTooltipHandle,
 } from "../components/SubtitlesWidget/SubtitleTokenTooltip";
-import { localizationProvider, t } from "../localization/localizationProvider";
+import { localizationProvider, t } from "../localization/provider";
 import { settings } from "../stores/settings";
 import {
   createShadowMount,

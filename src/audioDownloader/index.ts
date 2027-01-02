@@ -1,33 +1,34 @@
-import {
-  categorizeFailure,
-  isAbortError,
-  makeAbortError,
-  toErrorMessage,
-} from "#utils/errors.ts";
-import logger from "#utils/logger.ts";
-import { captureException } from "../modules/telemetry/client";
-import {
-  getAudioFailureTags,
-  type StrategyFailure,
-  selectStrategyFailuresToReport,
-} from "../modules/telemetry/context";
-import type {
-  AudioDownloadRequestOptions,
-  DownloadedAudioData,
-  DownloadedPartialAudioData,
-} from "../types/audioDownloader";
-import { throwIfAborted } from "../utils/abort";
-import debug from "../utils/debug";
-import { EventImpl } from "../utils/eventImpl";
-
+import type { AudioChunk } from "#audioDownloader/core/chunks.ts";
 import {
   type AvailableAudioDownloadType,
   SABR_STRATEGY,
   strategies,
   WEB_ABR_STRATEGY,
   WEB_MSE_PROXY_STRATEGY,
-} from "./strategies";
-import type { AudioChunk } from "./strategies/audioChunks";
+} from "#audioDownloader/strategies/index.ts";
+import { normalizeAudioLanguageTag } from "#audioDownloader/youtube/selection.ts";
+import { captureException } from "#modules/telemetry/client.ts";
+import {
+  getAudioFailureTags,
+  type StrategyFailure,
+  selectStrategyFailuresToReport,
+} from "#modules/telemetry/context.ts";
+import type {
+  AudioDownloadFailureReason,
+  AudioDownloadRequestOptions,
+  DownloadedAudioData,
+  DownloadedPartialAudioData,
+} from "#types/audioDownloader.ts";
+import { throwIfAborted } from "#utils/abort.ts";
+import debug from "#utils/debug.ts";
+import {
+  categorizeFailure,
+  isAbortError,
+  makeAbortError,
+  toErrorMessage,
+} from "#utils/errors.ts";
+import { EventImpl } from "#utils/eventImpl.ts";
+import logger from "#utils/logger.ts";
 
 // Not keyed by video: a broken strategy affects every video, and one warning
 // per strategy and outcome keeps the session event budget for other errors.
@@ -217,7 +218,7 @@ type AudioDownloaderEventMap = {
   downloadAudioError: [
     translationId: string,
     videoId: string,
-    signInSuggested: boolean,
+    reason?: AudioDownloadFailureReason,
   ];
 };
 
@@ -325,8 +326,7 @@ export class AudioDownloader {
     signal: AbortSignal,
     sourceLanguage?: string,
   ) {
-    const languageKey =
-      sourceLanguage?.trim().toLowerCase().replaceAll("_", "-") ?? "";
+    const languageKey = normalizeAudioLanguageTag(sourceLanguage);
     if (
       await this.replayCachedAudio(videoId, translationId, signal, languageKey)
     ) {
@@ -346,7 +346,7 @@ export class AudioDownloader {
       logger.error("Audio downloader. All audio download strategies failed", {
         videoId,
       });
-      this.onDownloadAudioError.dispatch(translationId, videoId, false);
+      this.onDownloadAudioError.dispatch(translationId, videoId);
       return;
     }
 
@@ -374,7 +374,7 @@ export class AudioDownloader {
           ? [SABR_STRATEGY, WEB_ABR_STRATEGY, WEB_MSE_PROXY_STRATEGY]
           : [this.strategy];
       const failures: StrategyFailure[] = [];
-      let signInSuggested = false;
+      let signInHint = false;
       for (const attemptedStrategy of attempts) {
         try {
           await handleCommonAudioDownloadRequest({
@@ -406,7 +406,7 @@ export class AudioDownloader {
             error.message.includes("YOUTUBE_SIGN_IN_SUGGESTED")
           ) {
             // A client-level login hint must not suppress the native MSE fallback.
-            signInSuggested = true;
+            signInHint = true;
           }
           failures.push({ strategy: attemptedStrategy, error });
           logger.error("Audio downloader. Strategy failed", {
@@ -420,6 +420,10 @@ export class AudioDownloader {
       logger.error("Audio downloader. All audio download strategies failed", {
         videoId,
       });
+      // only the sign-in hint needs its own message
+      const reason: AudioDownloadFailureReason | undefined = signInHint
+        ? "sign-in-suggested"
+        : undefined;
       const representativeError =
         failures.findLast(({ error }) => {
           const cat = categorizeFailure(error);
@@ -440,11 +444,7 @@ export class AudioDownloader {
           audio_strategies: attempts.join(","),
         },
       });
-      this.onDownloadAudioError.dispatch(
-        translationId,
-        videoId,
-        signInSuggested,
-      );
+      this.onDownloadAudioError.dispatch(translationId, videoId, reason);
     } finally {
       if (collecting && this.collectingChunks.get(videoId) === collecting) {
         this.collectingChunks.delete(videoId);

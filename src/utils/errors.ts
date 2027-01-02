@@ -104,6 +104,12 @@ export function isAbortError(err: unknown): boolean {
   );
 }
 
+export class AudioTrackSelectionError extends Error {
+  constructor(message: string, options?: ErrorOptions) {
+    super(message, options);
+  }
+}
+
 /**
  * Coarse, content-free failure class (safe to send in telemetry). Raw errors
  * may carry response data, so only fixed labels are ever derived from them.
@@ -141,6 +147,16 @@ export function categorizeFailure(error: unknown): string {
     );
   if (statusMatch) return `status:${statusMatch[1] ?? statusMatch[2]}`;
 
+  // Content-free, fixed markers. Checked before timeout/network: the tail of
+  // a solver message ("no solutions: ...") may carry arbitrary transport text.
+  if (
+    /challenge solve|no solutions:|invalid solutions:|Unexpected YouTube player structure|player code is unavailable|Challenge solver/i.test(
+      text,
+    )
+  ) {
+    return "challenge";
+  }
+
   if (
     /time[-_\s]?out|timed\s*out|\bstall(?:s|ed|ing)?\b/i.test(text) ||
     err.name === "TimeoutError"
@@ -172,7 +188,7 @@ export function categorizeFailure(error: unknown): string {
     return "decode";
   }
   if (
-    /no\s+(?:[\w-]+\s+){0,3}audio\s+track|could\s+not\s+resolve\s+[\w-]+\s+audio\s+language|no\s+compatible\s+[\w-]+\s+format/i.test(
+    /no\s+(?:[\w-]+\s+){0,3}audio\s+track|no\s+compatible\s+[\w-]+\s+format/i.test(
       text,
     )
   ) {

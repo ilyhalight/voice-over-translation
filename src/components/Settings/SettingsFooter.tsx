@@ -1,6 +1,6 @@
 import type { JSX } from "solid-js";
 
-import { t } from "../../localization/localizationProvider";
+import { t } from "../../localization/provider";
 import { GeneralButton } from "../Button/GeneralButton";
 import { OutlinedButton } from "../Button/OutlinedButton";
 

@@ -7,7 +7,7 @@ import {
   test,
 } from "vitest";
 
-import { localizationProvider } from "../src/localization/localizationProvider";
+import { localizationProvider } from "../src/localization/provider";
 import { votStorage } from "../src/utils/storage";
 
 const originalFetch = globalThis.fetch;

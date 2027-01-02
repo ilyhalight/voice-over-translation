@@ -1,9 +1,7 @@
 import { type JSX, mergeProps } from "solid-js";
-import type {
-  DataAttributes,
-  OnClickEvent,
-} from "../../types/components/shared";
-import { isKeyboardActivation } from "../componentShared";
+
+import type { DataAttributes, OnClickEvent } from "#types/components/shared.ts";
+import { isKeyboardActivation } from "../interaction";
 
 export type RawButtonProps = {
   class: string;

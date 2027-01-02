@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 
 Object.assign(globalThis, { DEBUG_MODE: false });
 const { SubtitleStyleController } = await import(
-  "../src/subtitles/subtitleStyleController"
+  "../src/subtitles/styleController"
 );
 
 test("subtitle style settings survive attachment and avoid duplicate writes", () => {

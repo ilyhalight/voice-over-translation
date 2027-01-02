@@ -1,5 +1,5 @@
 import type { GMNotificationOptions } from "@toil/gm-types/types/notification/index";
-import { localizationProvider, t } from "./localization/localizationProvider";
+import { localizationProvider, t } from "./localization/provider";
 import type { Phrase } from "./types/localization";
 import debug from "./utils/debug";
 import { getErrorMessage, isAbortError } from "./utils/errors";

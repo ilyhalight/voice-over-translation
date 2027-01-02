@@ -28,3 +28,6 @@ export type DownloadedPartialAudioData = {
   index: number;
   amount: number;
 };
+
+/** extra failure detail that the generic error text can't express */
+export type AudioDownloadFailureReason = "sign-in-suggested";

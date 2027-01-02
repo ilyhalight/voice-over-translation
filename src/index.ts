@@ -1,21 +1,20 @@
 import type { ServiceConf } from "@vot.js/ext/types/service";
 import { getService } from "@vot.js/ext/utils/videoData";
+import { resolveBootstrapMode } from "#core/bootstrapPolicy.ts";
 import { YANDEX_AUTH_ORIGIN } from "#modules/auth/consts.ts";
 import { captureException } from "#modules/telemetry/client.ts";
+import debug from "#utils/debug.ts";
+import { findConnectedContainerBySelector, isIframe } from "#utils/dom.ts";
+import { IntervalIdleChecker } from "#utils/intervalIdleChecker.ts";
 import logger from "#utils/logger.ts";
+import { VideoObserver } from "#utils/VideoObserver.ts";
 import { getOrCreateBootState } from "./bootstrap/bootState";
 import { initIframeInteractor } from "./bootstrap/iframeInteractor";
 import { ensureRuntimeActivated } from "./bootstrap/runtimeActivation";
 import { bindObserverListeners } from "./bootstrap/videoObserverBinding";
-import { resolveBootstrapMode } from "./core/bootstrapPolicy";
-import { findConnectedContainerBySelector } from "./core/containerResolution";
-import debug from "./utils/debug";
-import { isIframe } from "./utils/iframeConnector";
-import { createIntervalIdleChecker } from "./utils/intervalIdleChecker";
-import { VideoObserver } from "./utils/VideoObserver";
 import { VideoHandler } from "./VideoHandler";
 
-const videoObserverChecker = createIntervalIdleChecker();
+const videoObserverChecker = new IntervalIdleChecker();
 const videoObserver = new VideoObserver(videoObserverChecker);
 const videosWrappers = new WeakMap<HTMLVideoElement, VideoHandler>();
 let servicesCache: ServiceConf[] | null = null;

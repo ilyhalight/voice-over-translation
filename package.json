@@ -22,7 +22,11 @@
     "#config/*": "./src/config/*",
     "#stores/*": "./src/stores/*",
     "#components/*": "./src/components/*",
-    "#extension/*": "./src/extension/*"
+    "#extension/*": "./src/extension/*",
+    "#localization/*": "./src/localization/*",
+    "#subtitles/*": "./src/subtitles/*",
+    "#ui/*": "./src/ui/*",
+    "#audioDownloader/*": "./src/audioDownloader/*"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.8",
@@ -81,6 +85,7 @@
     "zip:firefox": "wxt zip -b firefox"
   },
   "dependencies": {
+    "@toil/ergo": "^0.0.1",
     "@toil/gm-types": "^1.0.6",
     "@vot.js/core": "^3.3.1",
     "@vot.js/ext": "^3.3.1",
@@ -89,7 +94,7 @@
     "bowser": "^2.15.0",
     "chaimu": "^1.2.0",
     "googlevideo": "^5.0.1",
-    "meriyah": "7.4.0",
+    "meriyah": "7.4.2",
     "solid-js": "^1.9.19"
   },
   "engines": {

@@ -1,12 +1,12 @@
 import type { GetAudioFromAPIOptions } from "../../types/audioDownloader";
+import { getAudioFromBridge } from "../bridge/client";
 import {
   SABR_STRATEGY,
   WEB_ABR_STRATEGY,
   WEB_MSE_PROXY_STRATEGY,
-} from "./audioStrategy";
-import { getAudioFromBridge } from "./webAudioBridge";
+} from "../core/strategy";
 
-import "./mseProxyHandler";
+import "./mse/handler";
 
 export { SABR_STRATEGY, WEB_ABR_STRATEGY, WEB_MSE_PROXY_STRATEGY };
 

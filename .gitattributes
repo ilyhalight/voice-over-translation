@@ -1,0 +1,4 @@
+src/localization/locales/*.json linguist-generated=true
+src/localization/locales/en.json linguist-generated=false
+src/localization/hashes.json linguist-generated=true
+src/types/localization.ts linguist-generated=true

@@ -1,4 +1,4 @@
-import { getNowMs, isDocumentHidden } from "./environment";
+import { isDocumentHidden } from "./environment";
 
 type IntervalIdleMode = "active" | "idle" | "hidden";
 type IntervalIdleTickSource = "start" | "interval" | "immediate";
@@ -52,17 +52,8 @@ type IntervalIdleSubscription = {
   hasPendingWork?: () => boolean;
 };
 
-type IntervalIdleRuntime = {
-  nowMs: () => number;
-  setInterval: typeof setInterval;
-  clearInterval: typeof clearInterval;
-  queueMicrotask: (fn: () => void) => void;
-  onVisibilityChange: (listener: () => void) => () => void;
-};
-
 type IntervalIdleCheckerOptions = {
   profile?: Partial<IntervalIdleProfile>;
-  runtime?: Partial<IntervalIdleRuntime>;
 };
 
 const DEFAULT_PROFILE: IntervalIdleProfile = {
@@ -77,7 +68,7 @@ function normalizeMs(
   fallback: number,
   minimum = 1,
 ): number {
-  if (typeof value !== "number" || !Number.isFinite(value)) {
+  if (!Number.isFinite(value)) {
     return fallback;
   }
   return Math.max(minimum, Math.trunc(value));
@@ -108,35 +99,8 @@ function normalizeProfile(
   };
 }
 
-function getDefaultRuntime(): IntervalIdleRuntime {
-  return {
-    nowMs: () => getNowMs(),
-    setInterval: globalThis.setInterval.bind(globalThis),
-    clearInterval: globalThis.clearInterval.bind(globalThis),
-    queueMicrotask: (fn) => {
-      globalThis.queueMicrotask(fn);
-    },
-    onVisibilityChange: (listener) => {
-      if (
-        typeof document === "undefined" ||
-        typeof document.addEventListener !== "function"
-      ) {
-        return () => undefined;
-      }
-
-      document.addEventListener("visibilitychange", listener);
-      return () => {
-        if (typeof document.removeEventListener === "function") {
-          document.removeEventListener("visibilitychange", listener);
-        }
-      };
-    },
-  };
-}
-
 export class IntervalIdleChecker {
   private readonly profile: IntervalIdleProfile;
-  private readonly runtime: IntervalIdleRuntime;
   private readonly subscribers = new Set<IntervalIdleSubscription>();
 
   private intervalId: ReturnType<typeof setInterval> | null = null;
@@ -163,17 +127,13 @@ export class IntervalIdleChecker {
 
   constructor(options: IntervalIdleCheckerOptions = {}) {
     this.profile = normalizeProfile(options.profile);
-    this.runtime = {
-      ...getDefaultRuntime(),
-      ...options.runtime,
-    };
-    this.lastActivityAt = this.runtime.nowMs();
+    this.lastActivityAt = performance.now();
   }
 
   start(): void {
     if (this.destroyed || this.running) return;
     this.running = true;
-    this.lastActivityAt = this.runtime.nowMs();
+    this.lastActivityAt = performance.now();
     this.subscribeVisibilityChange();
     this.armInterval();
     this.runTick("start");
@@ -231,7 +191,7 @@ export class IntervalIdleChecker {
 
   markActivity(_source?: string): void {
     if (this.destroyed) return;
-    this.lastActivityAt = this.runtime.nowMs();
+    this.lastActivityAt = performance.now();
     if (!this.running) return;
 
     const nextMode = this.resolveMode(this.lastActivityAt);
@@ -245,7 +205,7 @@ export class IntervalIdleChecker {
   requestImmediateTick(): void {
     if (this.destroyed || !this.running || this.immediateQueued) return;
     this.immediateQueued = true;
-    this.runtime.queueMicrotask(() => {
+    queueMicrotask(() => {
       this.immediateQueued = false;
       if (this.destroyed || !this.running) return;
       this.runTick("immediate");
@@ -263,7 +223,7 @@ export class IntervalIdleChecker {
 
   private clearIntervalTimer(): void {
     if (this.intervalId === null) return;
-    this.runtime.clearInterval(this.intervalId);
+    clearInterval(this.intervalId);
     this.intervalId = null;
     this.armedIntervalMs = 0;
   }
@@ -299,12 +259,12 @@ export class IntervalIdleChecker {
       if (this.armedIntervalMs === periodMs) return;
       // Mode changed: re-arm at the new period instead of polling at the
       // active rate forever.
-      this.runtime.clearInterval(this.intervalId);
+      clearInterval(this.intervalId);
       this.intervalId = null;
     }
 
     this.armedIntervalMs = periodMs;
-    this.intervalId = this.runtime.setInterval(() => {
+    this.intervalId = setInterval(() => {
       this.runTick("interval");
     }, periodMs);
   }
@@ -313,7 +273,7 @@ export class IntervalIdleChecker {
     if (this.destroyed || !this.running) return;
     if (this.subscribers.size === 0) return;
 
-    const nowMs = this.runtime.nowMs();
+    const nowMs = performance.now();
     const nextMode = this.resolveMode(nowMs);
     if (nextMode !== this.currentMode) {
       this.currentMode = nextMode;
@@ -340,9 +300,21 @@ export class IntervalIdleChecker {
 
   private subscribeVisibilityChange(): void {
     if (this.unsubscribeVisibilityChange !== null) return;
-    this.unsubscribeVisibilityChange = this.runtime.onVisibilityChange(
-      this.onVisibilityChangeHandler,
-    );
+    // no document in node, nothing to listen to
+    if (
+      typeof document === "undefined" ||
+      typeof document.addEventListener !== "function"
+    ) {
+      return;
+    }
+
+    const listener = this.onVisibilityChangeHandler;
+    document.addEventListener("visibilitychange", listener);
+    this.unsubscribeVisibilityChange = () => {
+      if (typeof document === "undefined") return;
+      if (typeof document.removeEventListener !== "function") return;
+      document.removeEventListener("visibilitychange", listener);
+    };
   }
 
   private unsubscribeFromVisibilityChange(): void {
@@ -350,10 +322,4 @@ export class IntervalIdleChecker {
     this.unsubscribeVisibilityChange();
     this.unsubscribeVisibilityChange = null;
   }
-}
-
-export function createIntervalIdleChecker(
-  profile?: Partial<IntervalIdleProfile>,
-): IntervalIdleChecker {
-  return new IntervalIdleChecker({ profile });
 }

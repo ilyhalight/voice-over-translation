@@ -8,7 +8,7 @@ import {
   onCleanup,
 } from "solid-js";
 
-import { t } from "../../localization/localizationProvider";
+import { t } from "../../localization/provider";
 import { render } from "../../ui/solid/renderer";
 import { clamp } from "../../utils/number";
 import { LiveVoiceIcon } from "../Icons/LiveVoiceIcon";
@@ -481,7 +481,6 @@ export function VoicePopover(props: VoicePopoverProps): JSX.Element {
         t("VOTStandardVoicesSubtitle"),
         <StandardVoiceIcon />,
       )}
-      <vot-block class="vot-voice-popover__divider" />
       {voiceItem(
         "live",
         t("VOTLiveVoicesTitle"),

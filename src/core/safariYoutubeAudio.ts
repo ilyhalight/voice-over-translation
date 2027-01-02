@@ -1,5 +1,5 @@
 import type Chaimu from "chaimu/client";
-import { browserInfo } from "../utils/browserInfo";
+import { browserInfo } from "#utils/browserInfo.ts";
 
 export function isMacSafariYouTube(host: string) {
   return (

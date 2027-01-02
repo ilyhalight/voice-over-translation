@@ -15,7 +15,7 @@ import {
 } from "./paths.ts";
 
 const youtubePlayerSolverPath = normalizePath(
-  `${SOURCE_DIR}/audioDownloader/strategies/ytPlayerSolver.js`,
+  `${SOURCE_DIR}/audioDownloader/youtube/vendor/ytPlayerSolver.js`,
 );
 
 const minifiedYouTubePlayerSolverPlugin: Plugin = {

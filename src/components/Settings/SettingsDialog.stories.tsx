@@ -1,10 +1,7 @@
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 import type { Meta, StoryObj } from "storybook-solidjs-vite";
 
-import {
-  localizationProvider,
-  t,
-} from "../../localization/localizationProvider";
+import { localizationProvider, t } from "../../localization/provider";
 import { HotkeyController } from "../../modules/hotkeys/controller";
 import {
   createDefaultSettings,

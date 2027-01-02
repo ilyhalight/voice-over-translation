@@ -1,5 +1,8 @@
 // Extension reloads leave orphaned isolated worlds running. A lifecycle port
 // detects context loss; takeover retires old worlds when a new bridge arrives.
+
+import { browser } from "wxt/browser";
+import { pseudoId } from "#utils/utils.ts";
 import debug from "../../utils/debug";
 import {
   BRIDGE_RESTART_ERROR_CODE,
@@ -11,7 +14,6 @@ import {
   TYPE_BRIDGE_READY,
 } from "../shared/constants";
 import { isSameWindowBridgeEvent, postToPage } from "../shared/transport";
-import { browser } from "wxt/browser";
 import { isContextInvalidatedError, lastErrorMessage } from "../shared/webext";
 
 export type BridgeRetireReason =
@@ -64,7 +66,7 @@ function createInstanceId(): string {
     const bytes = cryptoApi.getRandomValues(new Uint8Array(16));
     return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
   }
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+  return pseudoId();
 }
 
 function getTakeoverInstanceId(event: Event): string | null {

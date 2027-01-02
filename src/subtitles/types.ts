@@ -1,4 +1,5 @@
-import { isRecord } from "#utils/guards.ts";
+import { isRecord } from "@toil/ergo";
+
 import {
   type BuiltInSubtitleFontFamily,
   type SubtitleDescriptor,

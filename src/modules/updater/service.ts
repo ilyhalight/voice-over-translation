@@ -1,8 +1,9 @@
+import { isNewerVersion } from "@toil/ergo";
+
 import { GM_fetch } from "#utils/gm.ts";
 import logger from "#utils/logger.ts";
 import { votStorage } from "#utils/storage.ts";
-import { compareVersions } from "#utils/utils.ts";
-import { REMOTE_VERSION_URL, UPDATE_CHECK_INTERVAL } from "./const.ts";
+import { REMOTE_VERSION_URL, UPDATE_CHECK_INTERVAL } from "./consts.ts";
 import { setUpdaterInfo, type UpdaterInfoStore, updaterInfo } from "./store.ts";
 import type { ReleaseSchema } from "./types.ts";
 
@@ -25,7 +26,7 @@ function canCheckUpdate() {
 }
 
 const getAvailableUpdate = (version: string): string | false =>
-  compareVersions(version, VOT_VERSION) > 0 ? version : false;
+  isNewerVersion(version, VOT_VERSION) ? version : false;
 
 export async function checkUpdate(): Promise<string | false> {
   if (!canCheckUpdate()) {

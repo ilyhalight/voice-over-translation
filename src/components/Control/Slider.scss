@@ -29,6 +29,7 @@
   height: var(--vot-slider-height);
   cursor: pointer;
   touch-action: pan-y;
+  transition: filter var(--vot-duration-fast) var(--vot-easing-standard);
 
   &[aria-disabled="true"] {
     user-select: none;
@@ -84,6 +85,13 @@
     .vot-slider__track-progress,
     .vot-slider__handle {
       transition: none;
+    }
+  }
+
+  &:not([aria-disabled="true"]) {
+    &:hover,
+    &[data-dragging] {
+      filter: brightness(1.08);
     }
   }
 }

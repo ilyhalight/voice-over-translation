@@ -788,6 +788,21 @@ describe("audio failure helpers", () => {
     expect(getMediaErrorCode(null)).toBeUndefined();
   });
 
+  test("challenge failures get a detailed challenge_failure tag", () => {
+    const tags = getAudioFailureTags(
+      new Error(
+        "Audio downloader. YouTube challenge solve failed (no solutions: TypeError: Failed to fetch)",
+      ),
+      "download",
+    );
+
+    expect(tags.audio_failure).toBe("challenge");
+    expect(tags.challenge_failure).toBe("no_solutions");
+    expect(
+      getAudioFailureTags(new Error("Failed to fetch"), "download"),
+    ).not.toHaveProperty("challenge_failure");
+  });
+
   test("getAudioFailureTags never includes the message", () => {
     const tags = getAudioFailureTags(
       Object.assign(new Error("HTTP 403 https://a.b/SECRETID"), {}),

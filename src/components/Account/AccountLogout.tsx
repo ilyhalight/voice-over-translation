@@ -1,6 +1,6 @@
 import type { JSX } from "solid-js";
 
-import { t } from "../../localization/localizationProvider";
+import { t } from "../../localization/provider";
 import { resetAccount } from "../../stores/account";
 import { votStorage } from "../../utils/storage";
 import { TextButton } from "../Button/TextButton";

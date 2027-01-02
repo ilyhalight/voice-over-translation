@@ -12,7 +12,7 @@ import {
   formatKeysCombo,
   formatKeysComboDisplay,
 } from "#modules/hotkeys/utils.ts";
-import { t } from "../../localization/localizationProvider";
+import { t } from "../../localization/provider";
 import { RawButton, type RawButtonProps } from "./RawButton";
 
 export type HotkeyButtonProps = Omit<

@@ -1,11 +1,21 @@
-import { describe, expect, test } from "vitest";
+import type { MockInstance } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   createTranslationPollState,
   getTranslationPollDelayMs,
   isTranslationEtaStale,
-} from "../src/core/translationPollScheduler";
+} from "../src/core/translation/pollScheduler";
 
-const mid = () => 0.5; // jitter factor = 1
+let randomSpy: MockInstance<() => number> | undefined;
+
+beforeEach(() => {
+  randomSpy = vi.spyOn(Math, "random").mockReturnValue(0.5); // jitter factor = 1
+});
+
+afterEach(() => {
+  randomSpy?.mockRestore();
+  randomSpy = undefined;
+});
 
 describe("getTranslationPollDelayMs", () => {
   test("keeps the legacy ETA/unknown schedule without new fields", () => {
@@ -13,21 +23,18 @@ describe("getTranslationPollDelayMs", () => {
       getTranslationPollDelayMs({
         retryAttempt: 0,
         remainingTimeSeconds: 100,
-        random: mid,
       }),
     ).toBe(80_000);
     expect(
       getTranslationPollDelayMs({
         retryAttempt: 0,
         remainingTimeSeconds: 5,
-        random: mid,
       }),
     ).toBe(10_000);
     expect(
       getTranslationPollDelayMs({
         retryAttempt: 2,
         remainingTimeSeconds: null,
-        random: mid,
       }),
     ).toBe(33_750);
   });
@@ -38,7 +45,6 @@ describe("getTranslationPollDelayMs", () => {
         retryAttempt: staleCount,
         remainingTimeSeconds: 10,
         staleCount,
-        random: mid,
       }),
     );
     expect(delays).toEqual([15_000, 22_500, 33_750, 50_625, 60_000, 60_000]);
@@ -50,7 +56,6 @@ describe("getTranslationPollDelayMs", () => {
         retryAttempt: 1,
         remainingTimeSeconds: 10,
         previousRemainingTimeSeconds: 10,
-        random: mid,
       }),
     ).toBe(15_000);
   });
@@ -61,26 +66,25 @@ describe("getTranslationPollDelayMs", () => {
         retryAttempt: 1,
         remainingTimeSeconds: 100,
         staleCount: 1,
-        random: mid,
       }),
     ).toBe(80_000);
   });
 
   test("jitter is deterministic and bounded to ±10%", () => {
+    randomSpy?.mockReturnValue(0);
     expect(
       getTranslationPollDelayMs({
         retryAttempt: 2,
         remainingTimeSeconds: 10,
         staleCount: 2,
-        random: () => 0,
       }),
     ).toBe(20_250);
+    randomSpy?.mockReturnValue(1);
     expect(
       getTranslationPollDelayMs({
         retryAttempt: 2,
         remainingTimeSeconds: 10,
         staleCount: 2,
-        random: () => 1,
       }),
     ).toBe(24_750);
     expect(
@@ -88,7 +92,6 @@ describe("getTranslationPollDelayMs", () => {
         retryAttempt: 9,
         remainingTimeSeconds: 10,
         staleCount: 9,
-        random: () => 1,
       }),
     ).toBe(60_000);
   });
@@ -102,7 +105,6 @@ describe("createTranslationPollState", () => {
         retryAttempt,
         remainingTimeSeconds: eta,
         status,
-        random: mid,
       });
     expect(next(0, 10)).toBe(10_000);
     expect(next(1, 10)).toBe(15_000);
@@ -122,14 +124,12 @@ describe("createTranslationPollState", () => {
       state.nextDelayMs({
         retryAttempt: 0,
         remainingTimeSeconds: 100,
-        random: mid,
       }),
     ).toBe(80_000);
     expect(
       state.nextDelayMs({
         retryAttempt: 1,
         remainingTimeSeconds: 20,
-        random: mid,
       }),
     ).toBe(16_000);
     expect(state.staleCount).toBe(0);
@@ -140,12 +140,10 @@ describe("createTranslationPollState", () => {
     state.nextDelayMs({
       retryAttempt: 0,
       remainingTimeSeconds: 10,
-      random: mid,
     });
     state.nextDelayMs({
       retryAttempt: 1,
       remainingTimeSeconds: 10,
-      random: mid,
     });
     state.reset();
     expect(state.staleCount).toBe(0);
@@ -153,7 +151,6 @@ describe("createTranslationPollState", () => {
       state.nextDelayMs({
         retryAttempt: 0,
         remainingTimeSeconds: 10,
-        random: mid,
       }),
     ).toBe(10_000);
   });

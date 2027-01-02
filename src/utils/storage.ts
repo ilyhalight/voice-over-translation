@@ -1,3 +1,4 @@
+import { tryParseJSON } from "@toil/ergo";
 import { ACTUAL_COMPAT_VERSION } from "../config/config";
 import {
   type CompatibilityVersion,
@@ -34,11 +35,8 @@ function parseStoredValue<T = unknown>(
     return fallback;
   }
 
-  try {
-    return JSON.parse(rawValue);
-  } catch {
-    return fallback;
-  }
+  const val = tryParseJSON<T>(rawValue);
+  return val !== undefined ? val : fallback;
 }
 
 async function migrateAugust2026(

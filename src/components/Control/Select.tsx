@@ -11,7 +11,7 @@ import {
 } from "solid-js";
 import { effect } from "solid-js/web";
 
-import { t } from "../../localization/localizationProvider";
+import { t } from "../../localization/provider";
 import type { LanguageSelectKey } from "../../types/components/select";
 import type { Phrase } from "../../types/localization";
 import { RawButton } from "../Button/RawButton";

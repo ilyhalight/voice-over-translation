@@ -1,8 +1,5 @@
 import type { JSX } from "solid-js";
-import {
-  localizationProvider,
-  t,
-} from "../../localization/localizationProvider";
+import { localizationProvider, t } from "../../localization/provider";
 import { setSettings, settings } from "../../stores/settings";
 import { type Position, positions } from "../../types/components/votButton";
 import { type QuickActionSlot, quickActions } from "../../ui/quickAction";

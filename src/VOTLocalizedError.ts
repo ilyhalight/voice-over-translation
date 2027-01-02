@@ -1,4 +1,4 @@
-import { localizationProvider, t } from "./localization/localizationProvider";
+import { localizationProvider, t } from "./localization/provider";
 import type { Phrase } from "./types/localization";
 
 class VOTLocalizedError extends Error {

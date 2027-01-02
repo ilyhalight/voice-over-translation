@@ -1,8 +1,5 @@
 import { type JSX, mergeProps } from "solid-js";
-import {
-  localizationProvider,
-  t,
-} from "../../localization/localizationProvider";
+import { localizationProvider, t } from "../../localization/provider";
 import { setSettings, settings } from "../../stores/settings";
 import { Switch } from "../Control/Switch";
 import { SettingsSection } from "./SettingsSection";

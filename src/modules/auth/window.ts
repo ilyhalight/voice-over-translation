@@ -7,14 +7,12 @@ const AUTH_WINDOW_HEIGHT = 720;
 
 function getViewportMetric(name: "outerWidth" | "outerHeight"): number | null {
   const value = globalThis[name];
-  return typeof value === "number" && Number.isFinite(value) && value > 0
-    ? value
-    : null;
+  return Number.isFinite(value) && value > 0 ? value : null;
 }
 
 function getScreenOffset(name: "screenX" | "screenY"): number {
   const value = globalThis[name];
-  return typeof value === "number" && Number.isFinite(value) ? value : 0;
+  return Number.isFinite(value) ? value : 0;
 }
 
 function getAuthWindowFeatures(): string {

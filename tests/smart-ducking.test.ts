@@ -7,7 +7,7 @@ import {
   type SmartDuckingConfig,
   type SmartDuckingInput,
   type SmartDuckingRuntime,
-} from "../src/videoHandler/modules/ducking.ts";
+} from "../src/videoHandler/volume/ducking.ts";
 
 type TickState = {
   nowMs: number;
@@ -262,7 +262,7 @@ describe("smart ducking engine", () => {
   test("classic zero auto-volume mutes the original track and restores mute state", async () => {
     (globalThis as unknown as { DEBUG_MODE: boolean }).DEBUG_MODE = false;
     const { setupAudioSettings, stopSmartVolumeDucking } = await import(
-      "../src/videoHandler/modules/smartDuckingRuntime.ts"
+      "../src/videoHandler/volume/duckingRuntime.ts"
     );
     const { handler, volumeWrites, muteWrites } = createAudioSettingsHandler({
       autoVolume: 0,
@@ -291,7 +291,7 @@ describe("smart ducking engine", () => {
   test("classic NaN auto-volume does not take the mute branch", async () => {
     (globalThis as unknown as { DEBUG_MODE: boolean }).DEBUG_MODE = false;
     const { setupAudioSettings } = await import(
-      "../src/videoHandler/modules/smartDuckingRuntime.ts"
+      "../src/videoHandler/volume/duckingRuntime.ts"
     );
     const { handler, volumeWrites, muteWrites } = createAudioSettingsHandler({
       autoVolume: Number.NaN,
@@ -308,7 +308,7 @@ describe("smart ducking engine", () => {
   test("smart ducking ignores classic zero auto-volume", async () => {
     (globalThis as unknown as { DEBUG_MODE: boolean }).DEBUG_MODE = false;
     const { setupAudioSettings, stopSmartVolumeDucking } = await import(
-      "../src/videoHandler/modules/smartDuckingRuntime.ts"
+      "../src/videoHandler/volume/duckingRuntime.ts"
     );
     const { handler, volumeWrites, muteWrites } = createAudioSettingsHandler({
       autoVolume: 0,

@@ -3,7 +3,7 @@ import {
   type LangOverride,
   localizationProvider,
   t,
-} from "../../localization/localizationProvider";
+} from "../../localization/provider";
 import { setSettings, settings } from "../../stores/settings";
 import {
   getGoogleSubtitleFontFamilyName,

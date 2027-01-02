@@ -38,7 +38,7 @@ import {
   applyWrapWidthGuard,
   computeTokenWrapPlan as computeTokenWrapPlanUtil,
 } from "./smartWrap";
-import { SubtitleStyleController } from "./subtitleStyleController";
+import { SubtitleStyleController } from "./styleController";
 import { TokenLayoutProcessor } from "./tokenLayoutProcessor";
 import { TokenTooltipController } from "./tokenTooltipController";
 import { computeNextWakeMs } from "./wakeSchedule";
@@ -515,7 +515,7 @@ export class SubtitlesWidget {
   ): void {
     if (this.abortController.signal.aborted) return;
     if (!this.subtitles) return;
-    if (typeof playbackTimeMs === "number" && Number.isFinite(playbackTimeMs)) {
+    if (Number.isFinite(playbackTimeMs)) {
       this.lastPlaybackTimeMs = Math.max(0, playbackTimeMs);
     } else if (this.video) {
       this.lastPlaybackTimeMs = Math.max(0, this.video.currentTime * 1000);
@@ -538,7 +538,7 @@ export class SubtitlesWidget {
       return false;
     }
     if (this.nextWakeAtMs === null) return false;
-    if (typeof timeMs !== "number" || !Number.isFinite(timeMs)) return false;
+    if (!Number.isFinite(timeMs)) return false;
     // A seek (in either direction) invalidates the deadline.
     if (timeMs < this.wakeBaseTimeMs) return false;
     return timeMs < this.nextWakeAtMs;
@@ -561,10 +561,7 @@ export class SubtitlesWidget {
     });
   }
   private resolvePlaybackTimeMs(): number {
-    if (
-      typeof this.lastPlaybackTimeMs === "number" &&
-      Number.isFinite(this.lastPlaybackTimeMs)
-    ) {
+    if (Number.isFinite(this.lastPlaybackTimeMs)) {
       return this.lastPlaybackTimeMs;
     }
     return this.video ? Math.max(0, this.video.currentTime * 1000) : 0;

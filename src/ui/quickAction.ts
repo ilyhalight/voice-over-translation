@@ -1,5 +1,5 @@
 import type { Phrase } from "#types/localization.ts";
-import { isPiPAvailable } from "#utils/utils.ts";
+import { isPiPAvailable } from "#utils/dom.ts";
 
 export type QuickAction =
   | "none"

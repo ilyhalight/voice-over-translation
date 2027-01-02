@@ -1,4 +1,4 @@
-import { isIframe } from "#utils/iframeConnector.ts";
+import { isIframe } from "#utils/dom.ts";
 import logger from "#utils/logger.ts";
 
 type IframeConfig = {
