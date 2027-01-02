@@ -588,17 +588,6 @@ export class VOTTranslationHandler {
         throw new Error("Failed to get translation response");
       }
 
-      if (
-        isTranslationAuthError(res, {
-          hasAccountToken: hasAccountToken(this.videoHandler.data?.account),
-        })
-      ) {
-        throw mapVotClientErrorForUi(
-          res,
-          hasAccountToken(this.videoHandler.data?.account),
-        );
-      }
-
       debug.log("[Translation] translateVideoImpl response", {
         videoId: videoData.videoId,
         useLivelyVoice,
@@ -726,11 +715,7 @@ export class VOTTranslationHandler {
       });
       // Report the original error: the UI mapping hides server and transport
       // failures behind a generic localized message. Auth states are expected.
-      if (
-        !isTranslationAuthError(err, {
-          hasAccountToken: hasAccountToken(this.videoHandler.data?.account),
-        })
-      ) {
+      if (!isTranslationAuthError(err)) {
         captureException(err, {
           source: "translation",
           operation: "translateVideo",

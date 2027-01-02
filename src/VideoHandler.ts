@@ -996,11 +996,9 @@ export class VideoHandler {
     } = {},
   ): this {
     const snapped = snapVolume01(volume);
-    const suppressSyncMs =
-      typeof options.suppressSyncMs === "number" &&
-      Number.isFinite(options.suppressSyncMs)
-        ? Math.max(0, options.suppressSyncMs)
-        : this.internalVideoVolumeSuppressionMs;
+    const suppressSyncMs = Number.isFinite(options.suppressSyncMs)
+      ? Math.max(0, options.suppressSyncMs)
+      : this.internalVideoVolumeSuppressionMs;
     const now = Date.now();
     const percent = volume01ToPercent(snapped);
 

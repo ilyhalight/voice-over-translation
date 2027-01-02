@@ -1,3 +1,5 @@
+import { clamp } from "#utils/number.ts";
+
 const MIN_POLL_DELAY_MS = 10_000;
 const MAX_ETA_POLL_DELAY_MS = 180_000;
 const UNKNOWN_ETA_BASE_DELAY_MS = 15_000;
@@ -24,17 +26,10 @@ export type TranslationPollDelayInput = {
   staleCount?: number;
   /** Override of the stale backoff cap (bench/tests). */
   staleMaxDelayMs?: number;
-  random?: () => number;
 };
 
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
-}
-
 function toEtaSeconds(value: number | null | undefined): number {
-  return typeof value === "number" && Number.isFinite(value) && value > 0
-    ? value
-    : 0;
+  return Number.isFinite(value) && value > 0 ? value : 0;
 }
 
 export function getTranslationPollDelayMs({
@@ -43,11 +38,10 @@ export function getTranslationPollDelayMs({
   previousRemainingTimeSeconds,
   staleCount,
   staleMaxDelayMs = STALE_ETA_MAX_DELAY_MS,
-  random = Math.random,
 }: TranslationPollDelayInput): number {
   const eta = toEtaSeconds(remainingTimeSeconds);
   // Jitter de-synchronizes many tabs that started waiting at the same moment.
-  const jitter = 1 + (random() * 2 - 1) * JITTER_RATIO;
+  const jitter = 1 + (Math.random() * 2 - 1) * JITTER_RATIO;
 
   if (eta <= 0) {
     const baseDelayMs =
@@ -96,7 +90,6 @@ export type TranslationPollStateInput = {
   retryAttempt: number;
   remainingTimeSeconds: number | null | undefined;
   status?: unknown;
-  random?: () => number;
 };
 
 export type TranslationPollState = {
@@ -123,7 +116,7 @@ export function createTranslationPollState(
       lastDelayMs = 0;
       staleCount = 0;
     },
-    nextDelayMs({ retryAttempt, remainingTimeSeconds, status, random }) {
+    nextDelayMs({ retryAttempt, remainingTimeSeconds, status }) {
       const eta = toEtaSeconds(remainingTimeSeconds);
       const statusChanged =
         previousStatus !== undefined && status !== previousStatus;
@@ -139,7 +132,6 @@ export function createTranslationPollState(
         remainingTimeSeconds,
         staleCount,
         staleMaxDelayMs: options.staleMaxDelayMs,
-        random,
       });
       previousEta = eta > 0 ? eta : null;
       previousStatus = status;

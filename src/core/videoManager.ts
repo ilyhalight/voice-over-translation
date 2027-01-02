@@ -725,7 +725,7 @@ export class VOTVideoManager {
 
     if (isExternalVolumeHost(this.videoHandler.site.host)) {
       const extVolume = YoutubeHelper.getVolume(video.volume);
-      if (typeof extVolume === "number" && Number.isFinite(extVolume)) {
+      if (Number.isFinite(extVolume)) {
         return snapVolume01(extVolume);
       }
     }
@@ -751,8 +751,7 @@ export class VOTVideoManager {
         ? preserveYoutubeVolumeStorage(setExternalVolume)
         : setExternalVolume();
       const ok =
-        (typeof result === "boolean" && result) ||
-        (typeof result === "number" && Number.isFinite(result));
+        (typeof result === "boolean" && result) || Number.isFinite(result);
       if (ok) return this;
     } catch {
       // ignore - fall back to setting the HTMLMediaElement volume below.

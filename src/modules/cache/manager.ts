@@ -26,9 +26,7 @@ function isClientSession(value: unknown): value is ClientSession {
   };
 
   return (
-    typeof candidate.expires === "number" &&
     Number.isFinite(candidate.expires) &&
-    typeof candidate.timestamp === "number" &&
     Number.isFinite(candidate.timestamp) &&
     typeof candidate.uuid === "string" &&
     candidate.uuid.length > 0 &&

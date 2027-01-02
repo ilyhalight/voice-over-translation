@@ -4,21 +4,6 @@ import { VideoTranslationStatus } from "@vot.js/core/types/providers/yandex";
 import { safeNestedGet } from "#utils/errors.ts";
 import VOTLocalizedError from "../../VOTLocalizedError";
 
-export type TranslationAuthErrorKind = "account-required" | "session-expired";
-
-export type TranslationAuthErrorContext = {
-  hasAccountToken?: boolean;
-};
-
-function isSessionRequired(value: unknown): boolean {
-  return (
-    safeNestedGet(value, ["status"]) ===
-      VideoTranslationStatus.SESSION_REQUIRED ||
-    safeNestedGet(value, ["data", "status"]) ===
-      VideoTranslationStatus.SESSION_REQUIRED
-  );
-}
-
 export function getTranslationServerErrorMessage(
   value: unknown,
 ): string | undefined {
@@ -26,22 +11,11 @@ export function getTranslationServerErrorMessage(
   return typeof msg === "string" && msg.length > 0 ? msg : undefined;
 }
 
-export function getTranslationAuthErrorKind(
-  value: unknown,
-  context: TranslationAuthErrorContext = {},
-): TranslationAuthErrorKind | null {
-  if (!isSessionRequired(value)) {
-    return null;
-  }
-
-  return context.hasAccountToken ? "session-expired" : "account-required";
-}
-
-export function isTranslationAuthError(
-  value: unknown,
-  context: TranslationAuthErrorContext = {},
-): boolean {
-  return getTranslationAuthErrorKind(value, context) !== null;
+export function isTranslationAuthError(error: unknown): boolean {
+  return (
+    safeNestedGet(error, ["data", "status"]) ===
+    VideoTranslationStatus.SESSION_REQUIRED
+  );
 }
 
 export function notifyTranslationFailureIfNeeded(options: {
@@ -71,12 +45,9 @@ export function mapVotClientErrorForUi(
   error: unknown,
   hasAccountToken = false,
 ): unknown {
-  const authErrorKind = getTranslationAuthErrorKind(error, { hasAccountToken });
-  if (authErrorKind) {
+  if (isTranslationAuthError(error)) {
     return new VOTLocalizedError(
-      authErrorKind === "session-expired"
-        ? "VOTYandexTokenExpired"
-        : "VOTAccountRequired",
+      hasAccountToken ? "VOTYandexTokenExpired" : "VOTAccountRequired",
     );
   }
 

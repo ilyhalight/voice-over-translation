@@ -68,7 +68,7 @@ function normalizeMs(
   fallback: number,
   minimum = 1,
 ): number {
-  if (typeof value !== "number" || !Number.isFinite(value)) {
+  if (!Number.isFinite(value)) {
     return fallback;
   }
   return Math.max(minimum, Math.trunc(value));

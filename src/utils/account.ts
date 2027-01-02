@@ -10,8 +10,7 @@ export function isAccountExpired(
 ) {
   return (
     hasAccountToken(account) &&
-    typeof account?.expires === "number" &&
-    Number.isFinite(account.expires) &&
+    Number.isFinite(account?.expires) &&
     account.expires <= now
   );
 }

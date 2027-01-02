@@ -41,7 +41,7 @@ function setAudioParamInstant(
   context: BaseAudioContext | undefined,
 ): void {
   const now = context?.currentTime;
-  const hasNow = typeof now === "number" && Number.isFinite(now);
+  const hasNow = Number.isFinite(now);
 
   try {
     if (typeof param.cancelScheduledValues === "function") {
@@ -215,16 +215,11 @@ export function applyTranslationPlaybackVolume(
   fallbackVolumePercent: number | undefined,
   linked = false,
 ): void {
-  const nextVolume =
-    typeof volumePercent === "number" && Number.isFinite(volumePercent)
-      ? volumePercent
-      : fallbackVolumePercent;
+  const nextVolume = Number.isFinite(volumePercent)
+    ? volumePercent
+    : fallbackVolumePercent;
 
-  if (
-    !player ||
-    typeof nextVolume !== "number" ||
-    !Number.isFinite(nextVolume)
-  ) {
+  if (!player || !Number.isFinite(nextVolume)) {
     return;
   }
 

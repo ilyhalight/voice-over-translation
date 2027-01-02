@@ -566,9 +566,7 @@ export function isOverlayInteractiveNode(
 }
 export function getAutoHideDelay(this: VideoHandler): number {
   const delay = this.data?.autoHideButtonDelay;
-  return typeof delay === "number" && Number.isFinite(delay)
-    ? delay
-    : DEFAULT_AUTO_HIDE_DELAY;
+  return Number.isFinite(delay) ? delay : DEFAULT_AUTO_HIDE_DELAY;
 }
 export function releaseExtraEvents(this: VideoHandler) {
   this.overlayVisibilityTargetsAbortController?.abort();

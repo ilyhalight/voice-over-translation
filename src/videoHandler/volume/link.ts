@@ -10,7 +10,7 @@ export const MAX_SYNC_VOLUME_RATIO = 5;
  * default for missing or invalid values.
  */
 export function getSyncVolumeRatio(ratio: number | undefined): number {
-  if (typeof ratio !== "number" || !Number.isFinite(ratio)) {
+  if (!Number.isFinite(ratio)) {
     return DEFAULT_SYNC_VOLUME_RATIO;
   }
   return clamp(ratio, MIN_SYNC_VOLUME_RATIO, MAX_SYNC_VOLUME_RATIO);
