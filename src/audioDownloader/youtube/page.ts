@@ -1,4 +1,4 @@
-import type { WebAbrWindow } from "../strategies/webAbr/client";
+import type { WebAbrWindow } from "#audioDownloader/youtube/player.ts";
 
 declare const unsafeWindow: WebAbrWindow | undefined;
 

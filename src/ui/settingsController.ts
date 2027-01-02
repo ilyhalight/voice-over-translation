@@ -69,14 +69,14 @@ import type {
   TranslateProxyStatus,
 } from "#types/storage.ts";
 import type { SubtitleFontFamily, SubtitleFormat } from "#types/subtitles.ts";
+import type { QuickAction } from "#ui/quickAction.ts";
+import { render } from "#ui/solid/renderer.ts";
 import debug from "#utils/debug.ts";
+import { isPiPAvailable } from "#utils/dom.ts";
 import { EventImpl } from "#utils/eventImpl.ts";
 import { normalizeMediaProxyHost } from "#utils/mediaProxy.ts";
 import { votStorage } from "#utils/storage.ts";
-import { isPiPAvailable } from "#utils/utils.ts";
 import type { VideoHandler } from "../VideoHandler";
-import type { QuickAction } from "./quickAction";
-import { render } from "./solid/renderer";
 
 type SettingsControllerProps = {
   globalPortal: HTMLElement;

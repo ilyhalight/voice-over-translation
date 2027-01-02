@@ -1,5 +1,6 @@
 import YoutubeHelper from "@vot.js/ext/helpers/youtube";
 import { getVideoID } from "@vot.js/ext/utils/videoData";
+import { getYouTubeRuntimeAudioTrack } from "#audioDownloader/youtube/selection.ts";
 import { DEFAULT_AUTO_HIDE_DELAY } from "#config/config.ts";
 import {
   isDesktopYouTubeLikeSite,
@@ -13,7 +14,6 @@ import debug from "#utils/debug.ts";
 import { containsCrossShadow, isIframe } from "#utils/dom.ts";
 import { GM_fetch } from "#utils/gm.ts";
 import { volume01ToPercent } from "#utils/volume.ts";
-import { getYouTubeRuntimeAudioTrack } from "../audioDownloader/selection/youtube";
 import type { VideoHandler } from "../VideoHandler";
 import { handlePlaybackResumedTranslationRefresh } from "./playback/translation";
 import {

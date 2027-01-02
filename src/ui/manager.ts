@@ -9,40 +9,40 @@ import {
   getAudioFailureTags,
   getTranslationTags,
 } from "#modules/telemetry/context.ts";
+import { serializeProcessedSubtitles } from "#subtitles/standards.ts";
 import type { Status } from "#types/components/votButton.ts";
 import { type StorageData, VolumeSyncMode } from "#types/storage.ts";
 import type { OverlayMount, UIManagerProps } from "#types/uiManager.ts";
 import type { VideoData } from "#types/videoHandler.ts";
-import debug from "#utils/debug.ts";
-import { downloadTranslation } from "#utils/download.ts";
-import { GM_fetch } from "#utils/gm.ts";
-import { matchesMedia } from "#utils/inputDevice.ts";
-import type { IntervalIdleChecker } from "#utils/intervalIdleChecker.ts";
-import logger from "#utils/logger.ts";
-import { votStorage } from "#utils/storage.ts";
-import {
-  clearFileName,
-  clickDownloadAnchor,
-  type DownloadBlobOptions,
-  downloadBlob,
-} from "#utils/utils.ts";
-import { serializeProcessedSubtitles } from "../subtitles/standards";
-import type { VideoHandler } from "../VideoHandler";
-import {
-  rearmMediaVolumeGuard,
-  safeSetPlayerVolume,
-} from "../videoHandler/volume/translatedAudio";
-import { applyOverlayMountUpdate } from "./mount";
-import { OverlayController } from "./overlayController";
-import type { QuickAction } from "./quickAction";
-import { SettingsController } from "./settingsController";
+import { applyOverlayMountUpdate } from "#ui/mount.ts";
+import { OverlayController } from "#ui/overlayController.ts";
+import type { QuickAction } from "#ui/quickAction.ts";
+import { SettingsController } from "#ui/settingsController.ts";
 import {
   createShadowMount,
   destroyShadowMount,
   reparentShadowMount,
   type ShadowMount,
-} from "./shadowMount";
-import { handleTranslationButtonCommand } from "./translationCommands";
+} from "#ui/shadowMount.ts";
+import { handleTranslationButtonCommand } from "#ui/translationCommands.ts";
+import debug from "#utils/debug.ts";
+import {
+  clearFileName,
+  clickDownloadAnchor,
+  type DownloadBlobOptions,
+  downloadBlob,
+  downloadTranslation,
+} from "#utils/download.ts";
+import { GM_fetch } from "#utils/gm.ts";
+import { matchesMedia } from "#utils/inputDevice.ts";
+import type { IntervalIdleChecker } from "#utils/intervalIdleChecker.ts";
+import logger from "#utils/logger.ts";
+import { votStorage } from "#utils/storage.ts";
+import type { VideoHandler } from "../VideoHandler";
+import {
+  rearmMediaVolumeGuard,
+  safeSetPlayerVolume,
+} from "../videoHandler/volume/translatedAudio";
 
 export class UIManager {
   mount: OverlayMount;

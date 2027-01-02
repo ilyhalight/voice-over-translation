@@ -1,15 +1,16 @@
 import {
   type AudioBridgeStrategy,
   isAudioBridgeStrategy,
-} from "../core/strategy";
+} from "#audioDownloader/core/strategy.ts";
 import type {
   getYouTubeAudioConstraints,
   YouTubeAudioPreference,
-} from "../selection/youtube";
+} from "#audioDownloader/youtube/selection.ts";
 
 export const MSE_BRIDGE_MESSAGE_TYPE = "get-audio-chunks-by-mse-in-main-world";
 export const MSE_BRIDGE_READY_MESSAGE_TYPE = "vot-mse-proxy-ready";
 export const MSE_BRIDGE_MESSAGE_TIMEOUT_MS = 5 * 60_000;
+export const STREAM_TIMEOUT_MS = 30 * 60_000;
 // long SABR/WebABR runs ping the bridge so it can extend its own timeout
 export const MSE_BRIDGE_HEARTBEAT_MS = 30_000;
 

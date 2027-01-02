@@ -25,7 +25,8 @@
     "#extension/*": "./src/extension/*",
     "#localization/*": "./src/localization/*",
     "#subtitles/*": "./src/subtitles/*",
-    "#ui/*": "./src/ui/*"
+    "#ui/*": "./src/ui/*",
+    "#audioDownloader/*": "./src/audioDownloader/*"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.8",

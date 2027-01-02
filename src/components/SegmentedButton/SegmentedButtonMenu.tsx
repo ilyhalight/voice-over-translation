@@ -4,31 +4,31 @@ import { availableLangs, availableTTS } from "@vot.js/shared/consts";
 import type { RequestLang, ResponseLang } from "@vot.js/shared/types/data";
 import { createSignal, type JSX, mergeProps, Show } from "solid-js";
 import { effect } from "solid-js/web";
-import { clamp } from "#utils/number.ts";
-import { AudioDownloader } from "../../audioDownloader";
-import { t } from "../../localization/provider";
-import { setSettings, settings } from "../../stores/settings";
-import type { AudioDownloadFailureReason } from "../../types/audioDownloader";
-import type { Status } from "../../types/components/votButton";
-import debug from "../../utils/debug";
-import { GM_fetch } from "../../utils/gm";
-import { downloadBlob } from "../../utils/utils";
-import { IconButton } from "../Button/IconButton";
-import { ProgressIconButton } from "../Button/ProgressIconButton";
+import { AudioDownloader } from "#audioDownloader/index.ts";
+import { IconButton } from "#components/Button/IconButton.tsx";
+import { ProgressIconButton } from "#components/Button/ProgressIconButton.tsx";
 import {
   genSelectOptionsByLangs,
   Select,
   type SelectControls,
   type SelectOption,
-} from "../Control/Select";
-import { Slider } from "../Control/Slider";
-import { SliderLabel } from "../Control/SliderLabel";
-import { SliderWrapper } from "../Control/SliderWrapper";
-import { ArrowRightIcon } from "../Icons/ArrowRightIcon";
-import { DownloadIcon } from "../Icons/DownloadIcon";
-import { GearIcon } from "../Icons/GearIcon";
-import { SubtitlesIcon } from "../Icons/SubtitlesIcon";
-import { Menu } from "../Utils/Menu";
+} from "#components/Control/Select.tsx";
+import { Slider } from "#components/Control/Slider.tsx";
+import { SliderLabel } from "#components/Control/SliderLabel.tsx";
+import { SliderWrapper } from "#components/Control/SliderWrapper.tsx";
+import { ArrowRightIcon } from "#components/Icons/ArrowRightIcon.tsx";
+import { DownloadIcon } from "#components/Icons/DownloadIcon.tsx";
+import { GearIcon } from "#components/Icons/GearIcon.tsx";
+import { SubtitlesIcon } from "#components/Icons/SubtitlesIcon.tsx";
+import { Menu } from "#components/Utils/Menu.tsx";
+import { t } from "#localization/provider.ts";
+import { setSettings, settings } from "#stores/settings.ts";
+import type { AudioDownloadFailureReason } from "#types/audioDownloader.ts";
+import type { Status } from "#types/components/votButton.ts";
+import debug from "#utils/debug.ts";
+import { downloadBlob } from "#utils/download.ts";
+import { GM_fetch } from "#utils/gm.ts";
+import { clamp } from "#utils/number.ts";
 
 export type MenuHeaderContentControls = {
   setTranslationProgress: (progress: number) => void;

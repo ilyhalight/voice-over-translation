@@ -4,6 +4,15 @@ import votConfig from "@vot.js/shared/config";
 import { availableLangs } from "@vot.js/shared/consts";
 import type { RequestLang, ResponseLang } from "@vot.js/shared/types/data";
 import { normalizeLang } from "@vot.js/shared/utils/utils";
+import {
+  getPlayerFormats,
+  getYouTubeRuntimeAudioTrack,
+  getYoutubeAudioFormatLanguage as getYoutubeAudioFormatLanguageTag,
+  resolveYouTubeAudioPreference,
+  selectSmallestAudioFormat,
+  type YouTubeAudioFormat,
+} from "#audioDownloader/youtube/selection.ts";
+import { isExternalVolumeHost } from "#core/hostPolicies.ts";
 import { localizationProvider } from "#localization/provider.ts";
 import { detectMusicYT } from "#modules/detectMusic/service.ts";
 import { captureException } from "#modules/telemetry/client.ts";
@@ -15,17 +24,8 @@ import { GM_fetch } from "#utils/gm.ts";
 import { normalizeMediaProxyHost } from "#utils/mediaProxy.ts";
 import { cleanText } from "#utils/text.ts";
 import { snapVolume01, volume01ToPercent } from "#utils/volume.ts";
-import {
-  getPlayerFormats,
-  getYouTubeRuntimeAudioTrack,
-  getYoutubeAudioFormatLanguage as getYoutubeAudioFormatLanguageTag,
-  resolveYouTubeAudioPreference,
-  selectSmallestAudioFormat,
-  type YouTubeAudioFormat,
-} from "../audioDownloader/selection/youtube";
 import type { VideoHandler } from "../VideoHandler";
 import VOTLocalizedError from "../VOTLocalizedError";
-import { isExternalVolumeHost } from "./hostPolicies";
 
 const FORCED_DETECTED_LANGUAGE_BY_HOST: Record<string, RequestLang> = {
   rutube: "ru",

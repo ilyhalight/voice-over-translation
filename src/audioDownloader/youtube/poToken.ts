@@ -1,8 +1,8 @@
-import { createAbortableDelay } from "../../utils/abort";
-import debug from "../../utils/debug";
-import { requestSafariPagePoToken } from "../bridge/safariPage";
-import type { WebAbrWindow } from "../strategies/webAbr/client";
-import { getTopPageWindow } from "./page";
+import { requestSafariPagePoToken } from "#audioDownloader/bridge/safariPage.ts";
+import { getTopPageWindow } from "#audioDownloader/youtube/page.ts";
+import type { WebAbrWindow } from "#audioDownloader/youtube/player.ts";
+import { createAbortableDelay } from "#utils/abort.ts";
+import debug from "#utils/debug.ts";
 
 /** Mint a GVS PO token in the native YouTube page realm when possible. */
 export async function mintPagePoToken(

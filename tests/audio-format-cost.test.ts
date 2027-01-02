@@ -3,7 +3,7 @@ import {
   selectCheapestAudioFormat,
   selectSmallestAudioFormat,
   selectYouTubeAudioFormat,
-} from "../src/audioDownloader/selection/youtube";
+} from "#audioDownloader/youtube/selection.ts";
 
 const format = (bitrate: number, contentLength: number) => ({
   itag: 249,

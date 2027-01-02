@@ -1,34 +1,34 @@
-import {
-  categorizeFailure,
-  isAbortError,
-  makeAbortError,
-  toErrorMessage,
-} from "#utils/errors.ts";
-import logger from "#utils/logger.ts";
-import { captureException } from "../modules/telemetry/client";
-import {
-  getAudioFailureTags,
-  type StrategyFailure,
-  selectStrategyFailuresToReport,
-} from "../modules/telemetry/context";
-import type {
-  AudioDownloadFailureReason,
-  AudioDownloadRequestOptions,
-  DownloadedAudioData,
-  DownloadedPartialAudioData,
-} from "../types/audioDownloader";
-import { throwIfAborted } from "../utils/abort";
-import debug from "../utils/debug";
-import { EventImpl } from "../utils/eventImpl";
-import type { AudioChunk } from "./core/chunks";
-import { normalizeAudioLanguageTag } from "./selection/youtube";
+import type { AudioChunk } from "#audioDownloader/core/chunks.ts";
 import {
   type AvailableAudioDownloadType,
   SABR_STRATEGY,
   strategies,
   WEB_ABR_STRATEGY,
   WEB_MSE_PROXY_STRATEGY,
-} from "./strategies";
+} from "#audioDownloader/strategies/index.ts";
+import { normalizeAudioLanguageTag } from "#audioDownloader/youtube/selection.ts";
+import { captureException } from "#modules/telemetry/client.ts";
+import {
+  getAudioFailureTags,
+  type StrategyFailure,
+  selectStrategyFailuresToReport,
+} from "#modules/telemetry/context.ts";
+import type {
+  AudioDownloadFailureReason,
+  AudioDownloadRequestOptions,
+  DownloadedAudioData,
+  DownloadedPartialAudioData,
+} from "#types/audioDownloader.ts";
+import { throwIfAborted } from "#utils/abort.ts";
+import debug from "#utils/debug.ts";
+import {
+  categorizeFailure,
+  isAbortError,
+  makeAbortError,
+  toErrorMessage,
+} from "#utils/errors.ts";
+import { EventImpl } from "#utils/eventImpl.ts";
+import logger from "#utils/logger.ts";
 
 // Not keyed by video: a broken strategy affects every video, and one warning
 // per strategy and outcome keeps the session event budget for other errors.

@@ -1,21 +1,11 @@
 import { config } from "@vot.js/shared";
 import { concatenateChunks } from "googlevideo/utils";
-import { isAbortError, toErrorMessage } from "#utils/errors.ts";
-import debug from "../../../utils/debug";
 import {
   getMseBridgeSourceLanguage,
   MSE_BRIDGE_HEARTBEAT_MS,
   type MseBridgeMessage,
-} from "../../bridge/protocol";
-import type { AudioChunk } from "../../core/chunks";
-import {
-  audioLanguageMatches,
-  getYouTubeAudioConstraints,
-  normalizeYouTubeAudioLanguage,
-  resolveYouTubeAudioPreference,
-  type YouTubeAudioPreference,
-} from "../../selection/youtube";
-import { getCurrentAudioTrackContext } from "../webAbr/client";
+} from "#audioDownloader/bridge/protocol.ts";
+import type { AudioChunk } from "#audioDownloader/core/chunks.ts";
 import {
   type CapturedEvent,
   installMediaSourceProxy,
@@ -25,7 +15,17 @@ import {
   STORE_KEY,
   waitFor,
   type YouTubePlayer,
-} from "./capture";
+} from "#audioDownloader/strategies/mse/capture.ts";
+import {
+  audioLanguageMatches,
+  getYouTubeAudioConstraints,
+  normalizeYouTubeAudioLanguage,
+  resolveYouTubeAudioPreference,
+  type YouTubeAudioPreference,
+} from "#audioDownloader/youtube/selection.ts";
+import { getCurrentAudioTrackContext } from "#audioDownloader/youtube/tracks.ts";
+import debug from "#utils/debug.ts";
+import { isAbortError, toErrorMessage } from "#utils/errors.ts";
 
 function matchesPreference(
   track: ReturnType<typeof readAudioTrack>,

@@ -139,3 +139,5 @@ export function findConnectedContainerBySelector(
  * Runtime frame detection helper
  */
 export const isIframe = () => globalThis.self !== globalThis.top;
+
+export const isPiPAvailable = () => Boolean(document.pictureInPictureEnabled);

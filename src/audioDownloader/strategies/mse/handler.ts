@@ -1,6 +1,4 @@
 import { AudioDownloadType } from "@vot.js/core/types/providers/yandex";
-import { isAbortError, toErrorMessage } from "#utils/errors.ts";
-import debug from "../../../utils/debug";
 import {
   getMseBridgeDownloadType,
   getMseBridgeSourceLanguage,
@@ -10,27 +8,38 @@ import {
   MSE_BRIDGE_READY_MESSAGE_TYPE,
   type MseBridgeDirection,
   type MseBridgeMessage,
-} from "../../bridge/protocol";
-import { type AudioChunk, toLocalUint8Array } from "../../core/chunks";
-import { type AudioBridgeStrategy, SABR_STRATEGY } from "../../core/strategy";
+} from "#audioDownloader/bridge/protocol.ts";
 import {
-  normalizeYouTubeAudioLanguage,
-  resolveYouTubeAudioPreference,
-  resolveYouTubeDownloadLanguage,
-} from "../../selection/youtube";
-import { getSabrAudioChunks } from "../sabr/adapter";
-import { getWebAbrAudioChunks } from "../webAbr/adapter";
+  type AudioChunk,
+  toLocalUint8Array,
+} from "#audioDownloader/core/chunks.ts";
 import {
-  getActiveYouTubeAudioTrack,
-  getCurrentAudioTrackContext,
-} from "../webAbr/client";
+  type AudioBridgeStrategy,
+  SABR_STRATEGY,
+} from "#audioDownloader/core/strategy.ts";
 import {
   installMediaSourceProxy,
   type MseWindow,
   readTrackList,
   type YouTubePlayer,
-} from "./capture";
-import { createAudioChunkStream, readAudioConstraints } from "./stream";
+} from "#audioDownloader/strategies/mse/capture.ts";
+import {
+  createAudioChunkStream,
+  readAudioConstraints,
+} from "#audioDownloader/strategies/mse/stream.ts";
+import { getSabrAudioChunks } from "#audioDownloader/strategies/sabr/adapter.ts";
+import { getWebAbrAudioChunks } from "#audioDownloader/strategies/webAbr/adapter.ts";
+import {
+  normalizeYouTubeAudioLanguage,
+  resolveYouTubeAudioPreference,
+  resolveYouTubeDownloadLanguage,
+} from "#audioDownloader/youtube/selection.ts";
+import {
+  getActiveYouTubeAudioTrack,
+  getCurrentAudioTrackContext,
+} from "#audioDownloader/youtube/tracks.ts";
+import debug from "#utils/debug.ts";
+import { isAbortError, toErrorMessage } from "#utils/errors.ts";
 
 const IFRAME_HASH = "ya_iframe";
 const BOOT_KEY = "__VOT_MSE_PROXY_HANDLER__";

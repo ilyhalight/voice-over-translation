@@ -4,18 +4,25 @@ import { expect, test, vi } from "vitest";
 (globalThis as unknown as { DEBUG_MODE: boolean }).DEBUG_MODE = false;
 
 const { buildMediaRanges, downloadMediaRanges, probeContentLength } =
-  await import("../src/audioDownloader/strategies/webAbr/media");
+  await import("#audioDownloader/strategies/webAbr/media.ts");
+const { selectWebEmbeddedAudioFormat } = await import(
+  "#audioDownloader/strategies/webAbr/client.ts"
+);
+const { collectPageSolutions } = await import(
+  "#audioDownloader/youtube/challenges.ts"
+);
+const { getConfigValue, resolveYtcfg } = await import(
+  "#audioDownloader/youtube/config.ts"
+);
 const {
-  buildSidAuthorization,
   buildTvDowngradedPlayerRequest,
   buildWebCreatorPlayerRequest,
   buildWebEmbeddedPlayerRequest,
   buildWebPlayerRequest,
-  collectPageSolutions,
-  selectWebEmbeddedAudioFormat,
-} = await import("../src/audioDownloader/strategies/webAbr/client");
-const { mintPagePoToken } = await import(
-  "../src/audioDownloader/youtube/poToken"
+} = await import("#audioDownloader/youtube/innertube.ts");
+const { mintPagePoToken } = await import("#audioDownloader/youtube/poToken.ts");
+const { buildSidAuthorization } = await import(
+  "#audioDownloader/youtube/session.ts"
 );
 
 test("builds YouTube's ramped media ranges", () => {
@@ -49,6 +56,30 @@ test("mints a page GVS PO token", async () => {
     await mintPagePoToken(realm, "data-sync-id", new AbortController().signal),
   ).toBe("po-token");
   expect(receivedBinding).toBe("data-sync-id");
+});
+
+test("recovers both ytcfg.set forms from inline scripts without fetching", async () => {
+  const fetch = vi.fn();
+  const page = {
+    document: {
+      querySelectorAll: () => [
+        { textContent: 'ytcfg.set({"INNERTUBE_API_KEY":"test"});' },
+        {
+          textContent:
+            'ytcfg.set("INNERTUBE_CONTEXT", {"client":{"visitorData":"a}b"}});',
+        },
+      ],
+    },
+    location: { href: "https://www.youtube.com/" },
+    fetch,
+  } as unknown as Window;
+
+  const config = await resolveYtcfg(page, new AbortController().signal);
+  expect(getConfigValue(config, "INNERTUBE_API_KEY")).toBe("test");
+  expect(getConfigValue(config, "INNERTUBE_CONTEXT")).toEqual({
+    client: { visitorData: "a}b" },
+  });
+  expect(fetch).not.toHaveBeenCalled();
 });
 
 test("builds the yt-dlp web_embedded request", async () => {

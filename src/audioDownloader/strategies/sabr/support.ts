@@ -1,7 +1,11 @@
 import type { SabrFormat } from "googlevideo/shared-types";
 import { buildSabrFormat } from "googlevideo/utils";
-import { createAbortableDelay } from "../../../utils/abort";
-import { AudioTrackSelectionError } from "../../../utils/errors";
+import { getTopPageWindow } from "#audioDownloader/youtube/page.ts";
+import type {
+  WebAbrWindow,
+  WebEmbeddedFormat,
+  YouTubePagePlayer,
+} from "#audioDownloader/youtube/player.ts";
 import {
   audioLanguageMatches,
   getPlayerFormats,
@@ -15,14 +19,10 @@ import {
   resolveYouTubeAudioPreference,
   resolveYouTubeDownloadLanguage,
   selectYouTubeAudioFormat,
-} from "../../selection/youtube";
-import { getTopPageWindow } from "../../youtube/page";
-import type { YouTubePagePlayer } from "../../youtube/player";
-import {
-  getActiveYouTubeAudioTrack,
-  type WebAbrWindow,
-  type WebEmbeddedFormat,
-} from "../webAbr/client";
+} from "#audioDownloader/youtube/selection.ts";
+import { getActiveYouTubeAudioTrack } from "#audioDownloader/youtube/tracks.ts";
+import { createAbortableDelay } from "#utils/abort.ts";
+import { AudioTrackSelectionError } from "#utils/errors.ts";
 
 export function toSabrFormat(
   format: WebEmbeddedFormat,

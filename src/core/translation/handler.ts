@@ -5,6 +5,16 @@ import {
   VideoTranslationStatus,
 } from "@vot.js/core/types/providers/yandex";
 import type { RequestLang, ResponseLang } from "@vot.js/shared/types/data";
+import { STREAM_TIMEOUT_MS } from "#audioDownloader/bridge/protocol.ts";
+import { AudioDownloader } from "#audioDownloader/index.ts";
+import {
+  getTranslationServerErrorMessage,
+  isTranslationAuthError,
+  mapVotClientErrorForUi,
+  notifyTranslationFailureIfNeeded,
+} from "#core/translation/errors.ts";
+import { TranslationEtaCountdown } from "#core/translation/etaCountdown.ts";
+import { createTranslationPollState } from "#core/translation/pollScheduler.ts";
 import { t } from "#localization/provider.ts";
 import { openAuthWindow } from "#modules/auth/window.ts";
 import { captureException } from "#modules/telemetry/client.ts";
@@ -34,18 +44,8 @@ import {
 } from "#utils/errors.ts";
 import { isSupportGMXhr } from "#utils/gm.ts";
 import logger from "#utils/logger.ts";
-import { AudioDownloader } from "../../audioDownloader";
-import { STREAM_TIMEOUT_MS } from "../../audioDownloader/bridge/client";
 import type { VideoHandler } from "../../VideoHandler";
 import VOTLocalizedError from "../../VOTLocalizedError";
-import {
-  getTranslationServerErrorMessage,
-  isTranslationAuthError,
-  mapVotClientErrorForUi,
-  notifyTranslationFailureIfNeeded,
-} from "./errors";
-import { TranslationEtaCountdown } from "./etaCountdown";
-import { createTranslationPollState } from "./pollScheduler";
 
 type TranslateVideoImplOptions = {
   disableLivelyVoice?: boolean;

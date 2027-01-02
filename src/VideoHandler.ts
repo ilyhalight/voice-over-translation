@@ -53,13 +53,14 @@ import { getEnvironmentInfo } from "#utils/environment.ts";
 import { GM_fetch, isSupportGMXhr } from "#utils/gm.ts";
 import { IntervalIdleChecker } from "#utils/intervalIdleChecker.ts";
 import { stringifyCircularSafe } from "#utils/json.ts";
+import { calculatedResLang } from "#utils/language.ts";
 import logger from "#utils/logger.ts";
 import {
   isProxyClientEnabled,
   resolveProxyWorkerHost,
   shouldForceProxyClientGmXhr,
 } from "#utils/mediaProxy.ts";
-import { calculatedResLang, fnv1a32ToKeyPart } from "#utils/utils.ts";
+import { fnv1a32ToKeyPart } from "#utils/utils.ts";
 import {
   clampPercentInt,
   snapVolume01,
@@ -71,6 +72,7 @@ import { ensureCountryCode, getCountryCode } from "./videoHandler/countryCode";
 
 import * as events from "./videoHandler/events.ts";
 import { init as initVideoHandler } from "./videoHandler/init";
+import * as autoPause from "./videoHandler/playback/autoPause.ts";
 import type { ActionContext } from "./videoHandler/playback/request.ts";
 import * as playback from "./videoHandler/playback/translation.ts";
 import { resolveSubtitlesLanguage } from "./videoHandler/subtitleOptions.ts";
@@ -1264,7 +1266,7 @@ export class VideoHandler {
 
     const cleanup = async () => {
       // Before the awaits: a visibilitychange during them must not play the video.
-      playback.cancelDeferredTranslationResume(this);
+      autoPause.cancelDeferredTranslationResume(this);
       if (this.audioPlayer?.player) {
         try {
           this.audioPlayer.player.removeVideoEvents();
@@ -1567,7 +1569,7 @@ export class VideoHandler {
 
     debug.log("[VideoHandler] replaceVideo", video);
     // Before the await: a visibilitychange during it must not play the old video.
-    playback.cancelDeferredTranslationResume(this);
+    autoPause.cancelDeferredTranslationResume(this);
     await this.audioPlayer.replaceVideo(video);
     this.abortController.abort();
     this.releaseExtraEvents();

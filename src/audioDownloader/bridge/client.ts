@@ -1,16 +1,15 @@
-import type { GetAudioFromAPIOptions } from "../../types/audioDownloader";
-import debug from "../../utils/debug";
-import { makeAbortError } from "../../utils/errors";
-import type { AudioChunk } from "../core/chunks";
-import type { AudioBridgeStrategy } from "../core/strategy";
 import {
   MSE_BRIDGE_MESSAGE_TIMEOUT_MS,
   MSE_BRIDGE_MESSAGE_TYPE,
   type MseBridgeMessage,
   type MseBridgeRequestPayload,
-} from "./protocol";
-
-export const STREAM_TIMEOUT_MS = 30 * 60_000;
+  STREAM_TIMEOUT_MS,
+} from "#audioDownloader/bridge/protocol.ts";
+import type { AudioChunk } from "#audioDownloader/core/chunks.ts";
+import type { AudioBridgeStrategy } from "#audioDownloader/core/strategy.ts";
+import type { GetAudioFromAPIOptions } from "#types/audioDownloader.ts";
+import debug from "#utils/debug.ts";
+import { makeAbortError } from "#utils/errors.ts";
 
 function parseAudioBridgeChunk(payload: unknown): AudioChunk {
   if (!payload || typeof payload !== "object" || !("buffer" in payload)) {

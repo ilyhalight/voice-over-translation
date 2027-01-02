@@ -1,43 +1,50 @@
 import { config as votConfig } from "@vot.js/shared";
 import { SabrStream } from "googlevideo/sabr-stream";
 import { EnabledTrackTypes } from "googlevideo/utils";
-import debug from "../../../utils/debug";
-import { AudioTrackSelectionError } from "../../../utils/errors";
 import {
   type AudioChunk,
   AudioChunkBatcher,
   toLocalUint8Array,
-} from "../../core/chunks";
+} from "#audioDownloader/core/chunks.ts";
+import {
+  getNativePlayerResponse,
+  resolveSabrStreamingUrl,
+} from "#audioDownloader/strategies/sabr/player.ts";
+import {
+  selectSabrAudioFormat,
+  toSabrFormat,
+  waitForSabrAudioTrackId,
+} from "#audioDownloader/strategies/sabr/support.ts";
+import {
+  getConfigValue,
+  getPageExperimentFlags,
+  resolveYtcfg,
+} from "#audioDownloader/youtube/config.ts";
+import {
+  buildWebPlayerRequest,
+  postInnertubePlayer,
+} from "#audioDownloader/youtube/innertube.ts";
+import type { WebAbrWindow } from "#audioDownloader/youtube/player.ts";
+import {
+  mintPagePoToken,
+  selectGvsPoTokenBinding,
+} from "#audioDownloader/youtube/poToken.ts";
 import {
   getPlayerFormats,
   isUsableYouTubeAudioFormat,
   normalizeAudioLanguageTag as normalizeAudioLanguage,
   resolveYouTubeAudioPreference,
   resolveYouTubeDownloadLanguage,
-} from "../../selection/youtube";
-import { toPrimitiveString } from "../../shared/utils";
+} from "#audioDownloader/youtube/selection.ts";
+import { resolveYouTubeSessionAuth } from "#audioDownloader/youtube/session.ts";
 import {
-  mintPagePoToken,
-  selectGvsPoTokenBinding,
-} from "../../youtube/poToken";
-import {
-  buildWebPlayerRequest,
   getActiveYouTubeAudioTrack,
   getAvailableYouTubeAudioTrackLanguages,
-  getConfigValue,
   getCurrentAudioTrackContext,
-  getPageExperimentFlags,
-  postInnertubePlayer,
-  resolveYouTubeSessionAuth,
-  resolveYtcfg,
-  type WebAbrWindow,
-} from "../webAbr/client";
-import { getNativePlayerResponse, resolveSabrStreamingUrl } from "./player";
-import {
-  selectSabrAudioFormat,
-  toSabrFormat,
-  waitForSabrAudioTrackId,
-} from "./support";
+} from "#audioDownloader/youtube/tracks.ts";
+import debug from "#utils/debug.ts";
+import { AudioTrackSelectionError } from "#utils/errors.ts";
+import { toPrimitiveString } from "#utils/text.ts";
 
 // `acceptLanguage` is not part of googlevideo's `ClientInfo` schema, but the
 // legacy SABR payload carried it there, so it stays in the forwarded shape.

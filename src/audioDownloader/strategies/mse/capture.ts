@@ -1,11 +1,13 @@
-import { isAbortError } from "#utils/errors.ts";
-import { toLocalUint8Array } from "../../core/chunks";
+import { toLocalUint8Array } from "#audioDownloader/core/chunks.ts";
+import type {
+  WebEmbeddedPlayerResponse,
+  YouTubePagePlayer,
+} from "#audioDownloader/youtube/player.ts";
 import {
   getYouTubeAudioRole,
   getYouTubeRuntimeAudioTrack,
-} from "../../selection/youtube";
-import type { YouTubePagePlayer } from "../../youtube/player";
-import type { WebEmbeddedPlayerResponse } from "../webAbr/client";
+} from "#audioDownloader/youtube/selection.ts";
+import { isAbortError } from "#utils/errors.ts";
 
 export const STORE_KEY = "__VOT_MSE_CAPTURE_STORE__";
 

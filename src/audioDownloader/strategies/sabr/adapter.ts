@@ -1,13 +1,10 @@
-import { createAbortableDelay } from "../../../utils/abort";
-import debug from "../../../utils/debug";
-import {
-  AudioTrackSelectionError,
-  toErrorMessage,
-} from "../../../utils/errors";
-import type { AudioChunk } from "../../core/chunks";
-import { getQueuedAudioChunks } from "../../core/queue";
-import type { WebAbrWindow } from "../webAbr/client";
-import { trySabrAudioChunks } from "./client";
+import type { AudioChunk } from "#audioDownloader/core/chunks.ts";
+import { getQueuedAudioChunks } from "#audioDownloader/core/queue.ts";
+import { trySabrAudioChunks } from "#audioDownloader/strategies/sabr/client.ts";
+import type { WebAbrWindow } from "#audioDownloader/youtube/player.ts";
+import { createAbortableDelay } from "#utils/abort.ts";
+import debug from "#utils/debug.ts";
+import { AudioTrackSelectionError, toErrorMessage } from "#utils/errors.ts";
 
 const SABR_MAX_ATTEMPTS = 2;
 const SABR_RETRY_DELAY_MS = 750;

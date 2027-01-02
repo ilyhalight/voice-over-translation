@@ -1,17 +1,21 @@
-import { createTimeoutSignal } from "../../../utils/abort";
-import { isAbortError } from "../../../utils/errors";
-import { getTopPageWindow } from "../../youtube/page";
-import type { YouTubePagePlayer } from "../../youtube/player";
 import {
-  findJsonValueEnd,
-  getPlayerUrl,
   N_PATTERN,
   solveYouTubeChallenges,
   validPageValue,
-  type WebAbrWindow,
-  type WebEmbeddedPlayerResponse,
-  type YouTubeConfig,
-} from "../webAbr/client";
+} from "#audioDownloader/youtube/challenges.ts";
+import {
+  findJsonValueEnd,
+  getPlayerUrl,
+} from "#audioDownloader/youtube/config.ts";
+import { getTopPageWindow } from "#audioDownloader/youtube/page.ts";
+import type {
+  WebAbrWindow,
+  WebEmbeddedPlayerResponse,
+  YouTubeConfig,
+  YouTubePagePlayer,
+} from "#audioDownloader/youtube/player.ts";
+import { createTimeoutSignal } from "#utils/abort.ts";
+import { isAbortError } from "#utils/errors.ts";
 
 function readInitialPlayerResponseFromDocument(
   targetWindow: WebAbrWindow,

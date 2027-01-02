@@ -14,9 +14,9 @@ import {
 import type { LanguageSelectKey } from "#types/components/select.ts";
 import { normalizeButtonPosition } from "#ui/buttonPlacement.ts";
 import { IS_PROXY_ONLY_EXTENSION } from "#utils/gm.ts";
+import { calculatedResLang } from "#utils/language.ts";
 import logger from "#utils/logger.ts";
 import { updateConfig, votStorage } from "#utils/storage.ts";
-import { calculatedResLang } from "#utils/utils.ts";
 import type { VideoHandler } from "../VideoHandler";
 
 export async function init(this: VideoHandler) {

@@ -1,25 +1,25 @@
 import { FormatXTags, VideoPlaybackAbrRequest } from "googlevideo/protos";
 import { expect, test, vi } from "vitest";
+import type {
+  WebAbrWindow,
+  WebEmbeddedFormat,
+} from "#audioDownloader/youtube/player.ts";
 import {
   getYoutubeAudioFormatLanguage,
   resolveYouTubeAudioPreference,
   resolveYouTubeDownloadLanguage,
   sameYouTubeAudioTrack,
   selectYouTubeAudioFormat,
-} from "../src/audioDownloader/selection/youtube";
-import type {
-  WebAbrWindow,
-  WebEmbeddedFormat,
-} from "../src/audioDownloader/strategies/webAbr/client";
+} from "#audioDownloader/youtube/selection.ts";
 
 (globalThis as unknown as { DEBUG_MODE: boolean }).DEBUG_MODE = false;
 const { getWebAbrAudioChunks, selectWebEmbeddedAudioFormat } = await import(
-  "../src/audioDownloader/strategies/webAbr/client"
+  "#audioDownloader/strategies/webAbr/client.ts"
 );
 const { selectSabrAudioFormat, toSabrFormat, waitForSabrAudioTrackId } =
-  await import("../src/audioDownloader/strategies/sabr/support");
+  await import("#audioDownloader/strategies/sabr/support.ts");
 const { trySabrAudioChunks } = await import(
-  "../src/audioDownloader/strategies/sabr/client"
+  "#audioDownloader/strategies/sabr/client.ts"
 );
 
 const audio = {

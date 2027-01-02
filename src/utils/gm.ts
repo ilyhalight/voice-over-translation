@@ -5,20 +5,19 @@ import type {
   XHResponseType,
 } from "@toil/gm-types/types/xmlHttpRequest/index";
 
-import { EXT_NAME_FALLBACK } from "../config/config";
-import type { FetchOpts } from "../types/utils/gm";
-import { createTimeoutSignal } from "./abort";
-import { browserInfo } from "./browserInfo";
-import debug from "./debug";
+import { EXT_NAME_FALLBACK } from "#config/config.ts";
+import type { FetchOpts } from "#types/utils/gm.ts";
+import { createTimeoutSignal } from "#utils/abort.ts";
+import { browserInfo } from "#utils/browserInfo.ts";
+import debug from "#utils/debug.ts";
 import {
   categorizeFailure,
   getErrorMessage,
   isAbortError,
   makeAbortError,
-} from "./errors";
-import { normalizeHttpMethod } from "./http";
-import { executeWithResponseCache } from "./responseCache";
-import { getHeaders } from "./utils";
+} from "#utils/errors.ts";
+import { getHeaders, normalizeHttpMethod } from "#utils/http.ts";
+import { executeWithResponseCache } from "#utils/responseCache.ts";
 
 const YANDEX_API_HOST = "api.browser.yandex.ru";
 const GOOGLEVIDEO_HOST_SUFFIX = "googlevideo.com";
