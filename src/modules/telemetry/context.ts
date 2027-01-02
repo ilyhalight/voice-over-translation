@@ -96,6 +96,34 @@ export function getMediaErrorCode(value: unknown): number | undefined {
   return undefined;
 }
 
+/**
+ * Fixed-set challenge solver failure label; never the error message.
+ * Markers are ordered from specific to generic: the first match wins.
+ */
+export function getChallengeFailure(error: unknown): string | undefined {
+  const err = error as { message?: unknown; cause?: { message?: unknown } };
+  const parts = [err?.message, err?.cause?.message];
+  const text = parts
+    .filter((part): part is string => typeof part === "string")
+    .join(" ");
+  if (!text) return undefined;
+
+  const markers: [RegExp, string][] = [
+    [/Unexpected YouTube player structure/i, "player_structure"],
+    [/no solutions:/i, "no_solutions"],
+    [/invalid solutions:/i, "invalid_solutions"],
+    [/challenge solver returned none/i, "solver_returned_none"],
+    [/challenge solve invalid/i, "solve_invalid"],
+    [/challenge solve failed/i, "solve_failed"],
+    [/player code is unavailable/i, "player_code_unavailable"],
+    [/sandbox is unavailable/i, "sandbox_unavailable"],
+  ];
+  for (const [marker, label] of markers) {
+    if (marker.test(text)) return label;
+  }
+  return undefined;
+}
+
 /** Content-free description of an audio failure; never the error message. */
 export function getAudioFailureTags(error: unknown, stage: string): Tags {
   const mediaErrorCode = getMediaErrorCode(error);
@@ -104,6 +132,7 @@ export function getAudioFailureTags(error: unknown, stage: string): Tags {
     audio_failure: categorizeFailure(error),
     media_error_code:
       mediaErrorCode === undefined ? undefined : String(mediaErrorCode),
+    challenge_failure: getChallengeFailure(error),
   });
 }
 

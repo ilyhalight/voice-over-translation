@@ -65,6 +65,19 @@ describe("categorizeFailure", () => {
     ).toBe("unknown");
   });
 
+  test("challenge solver failures are not reclassified by their tail", () => {
+    expect(
+      categorizeFailure(
+        new Error(
+          "Audio downloader. YouTube challenge solve failed (no solutions: TypeError: Failed to fetch 'https://x/y')",
+        ),
+      ),
+    ).toBe("challenge");
+    expect(
+      categorizeFailure(new Error("Unexpected YouTube player structure")),
+    ).toBe("challenge");
+  });
+
   test("plain network and timeout failures keep their category", () => {
     expect(
       categorizeFailure(

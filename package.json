@@ -94,7 +94,7 @@
     "bowser": "^2.15.0",
     "chaimu": "^1.2.0",
     "googlevideo": "^5.0.1",
-    "meriyah": "7.4.0",
+    "meriyah": "7.4.2",
     "solid-js": "^1.9.19"
   },
   "engines": {

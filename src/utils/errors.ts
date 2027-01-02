@@ -147,6 +147,16 @@ export function categorizeFailure(error: unknown): string {
     );
   if (statusMatch) return `status:${statusMatch[1] ?? statusMatch[2]}`;
 
+  // Content-free, fixed markers. Checked before timeout/network: the tail of
+  // a solver message ("no solutions: ...") may carry arbitrary transport text.
+  if (
+    /challenge solve|no solutions:|invalid solutions:|Unexpected YouTube player structure|player code is unavailable|Challenge solver/i.test(
+      text,
+    )
+  ) {
+    return "challenge";
+  }
+
   if (
     /time[-_\s]?out|timed\s*out|\bstall(?:s|ed|ing)?\b/i.test(text) ||
     err.name === "TimeoutError"
